@@ -1,6 +1,6 @@
 # Dataset v2 Certification, Enriched BTs (`production-v2-20261120`), and Token-Budget Audit (2026-11-20)
 
-This note records the completed simulation certification of `dataset-v2`, grouped dev compression selection, enriched behavior tree publication, and lossless prompt token-budget measurements. Held-out `test` predictions, telemetry, and text remain unopened.
+This note records the completed simulation certification of `dataset-v2`, grouped dev compression selection, enriched behavior tree publication, and lossless prompt token-budget measurements. Mechanical replay certification and lossless BT production cover all splits. Held-out `test` model predictions and human decisions remain unopened, and test data were not used for method selection.
 
 ## 1. Raw Dataset & Certification (`dataset-v2`)
 
