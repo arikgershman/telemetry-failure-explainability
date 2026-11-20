@@ -110,6 +110,8 @@ def audit_processed_sequences(sequences, datasets, collator):
 
 
 def _runtime(*, tiny=False):
+    os.environ['HF_HUB_OFFLINE'] = '1'
+    os.environ['HF_HUB_DISABLE_TELEMETRY'] = '1'
     versions = {name: metadata.version(name) for name in PINS}
     for name, expected in PINS.items():
         actual = versions[name]
@@ -125,6 +127,13 @@ def _runtime(*, tiny=False):
                'device': 'cpu' if tiny else 'cuda', 'dtype': 'float32' if tiny else 'bfloat16',
                'quantization': 'none', 'cuda_build': torch.version.cuda,
                'package_locations': {name: str(metadata.distribution(name).locate_file('')) for name in PINS}}
+    runtime['installed_distributions'] = {dist.metadata['Name']: dist.version for dist in metadata.distributions()
+                                          if dist.metadata.get('Name')}
+    sdk_files = [('trl', 'trl/trainer/dpo_config.py'), ('trl', 'trl/trainer/dpo_trainer.py'),
+                 ('peft', 'peft/peft_model.py'), ('peft', 'peft/tuners/lora/config.py')]
+    runtime['sdk_implementation_sha256'] = {
+        str(path.resolve()): _hash(path.read_bytes()) for path in (
+            Path(metadata.distribution(package).locate_file(name)) for package, name in sdk_files)}
     if not tiny:
         device = torch.cuda.current_device()
         free, total = torch.cuda.mem_get_info(device)
@@ -159,10 +168,18 @@ def _probe_shapes(sequences):
     return sorted(chosen)
 
 
-def _run_operations(model_factory, tokenizer, sequences, config, output, torch, runtime):
+def _run_operations(model_factory, tokenizer, sequences, rows, config, output, torch, runtime):
+    import inspect
     from datasets import Dataset
     from peft import LoraConfig, PeftModel
     from trl import DPOConfig, DPOTrainer
+    from transformers import set_seed
+    set_seed(config.seed)
+    runtime['sdk_implementation_sha256'] = {
+        str(path.resolve()): _hash(path.read_bytes()) for path in {
+            Path(inspect.getfile(DPOConfig)), Path(inspect.getfile(DPOTrainer)),
+            Path(inspect.getfile(PeftModel)), Path(inspect.getfile(LoraConfig)),
+        }}
     device = runtime['device']
     dtype = torch.float32 if device == 'cpu' else torch.bfloat16
     durations = {}
@@ -185,15 +202,25 @@ def _run_operations(model_factory, tokenizer, sequences, config, output, torch, 
         arguments = DPOConfig(output_dir=str(output / 'trainer'), beta=config.beta, loss_type=['sigmoid'],
                               max_length=None, per_device_train_batch_size=1, per_device_eval_batch_size=1,
                               gradient_accumulation_steps=config.gradient_accumulation_steps,
-                              gradient_checkpointing=True, gradient_checkpointing_kwargs={'use_reentrant': False},
+                              activation_checkpointing=True, activation_checkpointing_kwargs={'use_reentrant': False},
                               bf16=device == 'cuda', fp16=False, use_cpu=device == 'cpu', optim='adamw_torch',
                               learning_rate=config.learning_rate, max_steps=1, report_to=[], push_to_hub=False,
                               save_strategy='no', eval_strategy='no', dataloader_num_workers=0,
-                              dataset_num_proc=1, remove_unused_columns=True, seed=config.seed)
+                              dataset_num_proc=None, remove_unused_columns=True, seed=config.seed)
         trainer = DPOTrainer(model=model, ref_model=None, peft_config=lora, args=arguments,
-                             processing_class=tokenizer, train_dataset=Dataset.from_list(sequences['train']),
-                             eval_dataset=Dataset.from_list(sequences['dev']))
+                             processing_class=tokenizer, train_dataset=Dataset.from_list(rows['train']),
+                             eval_dataset=Dataset.from_list(rows['dev']))
         model = trainer.model
+        model.activation_checkpointing_enable(activation_checkpointing_kwargs={'use_reentrant': False})
+        if not model.is_activation_checkpointing:
+            raise ValueError('declared activation checkpointing was not enabled')
+        effective_arguments = {name: getattr(trainer.args, name) for name in (
+            'max_length', 'per_device_train_batch_size', 'per_device_eval_batch_size',
+            'gradient_accumulation_steps', 'activation_checkpointing', 'activation_checkpointing_kwargs',
+            'bf16', 'fp16', 'optim', 'learning_rate', 'max_grad_norm', 'adam_beta1', 'adam_beta2',
+            'adam_epsilon', 'weight_decay', 'beta', 'loss_type', 'precompute_ref_log_probs',
+            'dataset_num_proc', 'padding_free')}
+        effective_arguments['optim'] = str(effective_arguments['optim'])
     collated = audit_processed_sequences(sequences, {'train': trainer.train_dataset, 'dev': trainer.eval_dataset},
                                           trainer.data_collator)
     if trainer.ref_model is not None:
@@ -203,7 +230,12 @@ def _run_operations(model_factory, tokenizer, sequences, config, output, torch, 
     if not frozen_before or not adapters_before or any('lora_' not in name for name in adapters_before):
         raise ValueError('expected frozen base and only trainable LoRA parameters')
     parameters = [p for p in model.parameters() if p.requires_grad]
-    optimizer = torch.optim.AdamW(parameters, lr=config.learning_rate)
+    optimizer_settings = dict(lr=config.learning_rate, betas=(trainer.args.adam_beta1, trainer.args.adam_beta2),
+                              eps=trainer.args.adam_epsilon, weight_decay=trainer.args.weight_decay)
+    maximum_gradient_norm = trainer.args.max_grad_norm
+    parameter_counts = {'trainable': sum(p.numel() for p in model.parameters() if p.requires_grad),
+                        'frozen': sum(p.numel() for p in model.parameters() if not p.requires_grad)}
+    optimizer = torch.optim.AdamW(parameters, **optimizer_settings)
     losses, references, gradients = [], [], []
     shapes = _probe_shapes(sequences)
     for index in shapes:
@@ -216,7 +248,7 @@ def _run_operations(model_factory, tokenizer, sequences, config, output, torch, 
         optimizer.zero_grad(set_to_none=True)
         model.train()
         for _microstep in range(config.gradient_accumulation_steps):
-            with measured('chosen_rejected_forward'):
+            with trainer.compute_loss_context_manager(), trainer.accelerator.autocast(), measured('chosen_rejected_forward'):
                 loss = trainer.compute_loss(model, dict(batch)) / config.gradient_accumulation_steps
             if not torch.isfinite(loss):
                 raise ValueError('nonfinite DPO loss')
@@ -230,6 +262,8 @@ def _run_operations(model_factory, tokenizer, sequences, config, output, torch, 
         if norm == 0:
             raise ValueError('zero optimizer gradient')
         gradients.append(norm)
+        if trainer.args.max_grad_norm > 0:
+            torch.nn.utils.clip_grad_norm_(parameters, trainer.args.max_grad_norm, error_if_nonfinite=True)
         with measured('optimizer_step'):
             optimizer.step()
         model.eval()
@@ -286,6 +320,10 @@ def _run_operations(model_factory, tokenizer, sequences, config, output, torch, 
         if hashlib.sha256(values).hexdigest() != expected:
             raise ValueError('reloaded adapter parameter bytes changed')
     result = {'operation_seconds': durations, 'optimizer_steps': len(shapes), 'probe_train_rows': shapes,
+              'optimizer_settings': optimizer_settings, 'maximum_gradient_norm': maximum_gradient_norm,
+              'parameter_counts': parameter_counts,
+              'effective_trainer_arguments': effective_arguments,
+              'activation_checkpointing_enabled_for_backward': True,
               'all_train_dev_rows_token_and_mask_audited': len(collated), 'collator_audit': collated,
               'losses': losses, 'gradient_norms': gradients, 'changed_trainable_parameters': changed,
               'frozen_base_unchanged': True, 'frozen_reference_checks': references,
@@ -305,7 +343,7 @@ def _implementation():
     return {str(path.resolve()): _hash(path.read_bytes()) for path in sorted(Path(__file__).parent.glob('*.py'))}
 
 
-def _execute(output, report, factory, tokenizer, sequences, config, torch, runtime):
+def _execute(output, report, factory, tokenizer, sequences, rows, config, torch, runtime):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     report.update(schema_version=1, status='running', started_at=datetime.now(timezone.utc).isoformat(),
@@ -320,14 +358,19 @@ def _execute(output, report, factory, tokenizer, sequences, config, torch, runti
     receipt = output / 'training_qualification.json'
     _write(receipt, report)
     try:
+        if not report['synthetic']:
+            (output / 'training_config.yaml').write_bytes(Path(report['config_path']).read_bytes())
+            (output / 'training_data_manifest.json').write_bytes((Path(report['data_dir']) / 'training_manifest.json').read_bytes())
         _write(output / 'complete_token_sequences.json', sequences)
-        report['measurements'] = _run_operations(factory, tokenizer, sequences, config, output, torch, runtime)
+        report['measurements'] = _run_operations(factory, tokenizer, sequences, rows, config, output, torch, runtime)
         if _implementation() != report['implementation_sha256']:
             raise ValueError('qualification source changed during execution')
         if report.get('input_sha256'):
             root = Path(report['data_dir'])
             if any(_hash((root / name).read_bytes()) != expected for name, expected in report['input_sha256'].items()):
                 raise ValueError('reviewed export changed during qualification')
+        if report.get('config_path') and _hash(Path(report['config_path']).read_bytes()) != report['config_sha256']:
+            raise ValueError('qualification configuration changed during execution')
         report.update(status='completed', completed_at=datetime.now(timezone.utc).isoformat(),
                       optimizer_acceptance='synthetic_api_smoke_only' if report['synthetic'] else 'measured_reviewed_cuda_probe',
                       qualified_for_project_training=not report['synthetic'],
@@ -349,6 +392,8 @@ def qualify_training(data_dir, config_path, variant, output, *, tokenizer_dir=No
     config = load_training_config(config_path)
     if config.profile != PROFILE:
         raise ValueError('qualification requires the explicit practical profile; legacy floors are unchanged')
+    if config.lora_dropout != 0:
+        raise ValueError('this frozen-reference qualification profile requires lora_dropout=0')
     report, rows = check_training(data_dir, config_path, variant, output)
     # check_training refuses every synthetic export before importing any runtime.
     torch, runtime = _runtime()
@@ -365,12 +410,13 @@ def qualify_training(data_dir, config_path, variant, output, *, tokenizer_dir=No
     report.update(synthetic=False, qualification_scope='reviewed_export_cuda_optimizer_probe',
                   profile_id=PROFILE, data_dir=str(Path(data_dir).resolve()), token_lengths=lengths,
                   tokenizer_lock=lock, invocation=[sys.executable, *sys.argv],
+                  config_path=str(Path(config_path).resolve()),
                   config_sha256=_hash(Path(config_path).read_bytes()))
     def factory():
         return AutoModelForCausalLM.from_pretrained(config.model_id, revision=config.revision,
             local_files_only=True, trust_remote_code=False, use_safetensors=True, dtype=torch.bfloat16,
             attn_implementation='sdpa', device_map={'': runtime['cuda_device']})
-    return _execute(output, report, factory, tokenizer, sequences, config, torch, runtime)
+    return _execute(output, report, factory, tokenizer, sequences, rows, config, torch, runtime)
 
 
 def tiny_cpu_smoke(output):
@@ -388,7 +434,7 @@ def tiny_cpu_smoke(output):
     backend.pre_tokenizer = Whitespace()
     tokenizer = PreTrainedTokenizerFast(tokenizer_object=backend, unk_token='[UNK]', bos_token='[BOS]',
                                         eos_token='[EOS]', pad_token='[EOS]')
-    tokenizer.chat_template = "{{ bos_token }} {% for m in messages %}{{ m['role'] }} {{ m['content'] }} {{ eos_token }} {% endfor %}{% if add_generation_prompt %}assistant {% endif %}"
+    tokenizer.chat_template = "{{ bos_token }}{% for m in messages %} {{ m['role'] }} {{ m['content'] }} {{ eos_token }}{% endfor %}{% if add_generation_prompt %} assistant {% endif %}"
     rows = {split: [{'prompt': [{'role': 'system', 'content': 'instructions'},
                                 {'role': 'user', 'content': 'object moved ' + word}],
                       'chosen': [{'role': 'assistant', 'content': 'failure observed now'}],
@@ -410,10 +456,10 @@ def tiny_cpu_smoke(output):
               'model_id': 'random_tiny_llama_no_project_weights', 'revision': None,
               'token_lengths': lengths, 'tiny_model_config': model_config.to_dict(),
               'invocation': [sys.executable, *sys.argv]}
-    return _execute(output, report, factory, tokenizer, sequences, config, torch, runtime)
+    return _execute(output, report, factory, tokenizer, sequences, rows, config, torch, runtime)
 
 
-def verify_qualification(path, *, config_path, data_dir, variant):
+def verify_qualification(path, *, config_path, data_dir, variant, runtime=None):
     """A synthetic/shorter/changed receipt can never admit project training."""
     path = Path(path)
     report = json.loads(path.read_text())
@@ -421,22 +467,57 @@ def verify_qualification(path, *, config_path, data_dir, variant):
             or report.get('qualified_for_project_training') is not True
             or report.get('training_acceptance') != 'reviewed_annotations_supplied'
             or report.get('optimizer_acceptance') != 'measured_reviewed_cuda_probe'
+            or report.get('profile_id') != PROFILE
             or report.get('qualification_scope') != 'reviewed_export_cuda_optimizer_probe'
             or report.get('model_variant') != variant or report.get('runtime', {}).get('device') != 'cuda'):
         raise ValueError('receipt is not genuine reviewed-data CUDA optimizer qualification')
+    if runtime is None:
+        raise ValueError('current measured CUDA runtime is required to admit project training')
+    for name in ('package_versions', 'cuda_build', 'cuda_name', 'cuda_capability', 'cuda_total_bytes',
+                 'device', 'dtype', 'quantization', 'sdk_implementation_sha256'):
+        if name not in runtime or report['runtime'].get(name) != runtime[name]:
+            raise ValueError(f'qualification device/runtime drift: {name}')
+    if report['runtime']['package_versions'] != PINS:
+        raise ValueError('qualification runtime does not match the pinned profile')
+    expected_configuration = load_training_config(config_path).model_dump(mode='json')
+    if report.get('configuration') != expected_configuration:
+        raise ValueError('qualification effective configuration differs')
+    actual_sources = {Path(name).name: value for name, value in _implementation().items()}
+    recorded_sources = {Path(name).name: value for name, value in report.get('implementation_sha256', {}).items()}
+    if recorded_sources != actual_sources:
+        raise ValueError('qualification source changed')
     if report.get('config_sha256') != _hash(Path(config_path).read_bytes()):
         raise ValueError('qualification configuration changed')
     if any(_hash((Path(data_dir) / name).read_bytes()) != expected for name, expected in report['input_sha256'].items()):
         raise ValueError('qualification export changed')
     for name, fingerprint in report['artifacts'].items():
         relative = Path(name)
-        if relative.is_absolute() or '..' in relative.parts or (path.parent / relative).is_symlink():
+        if (relative.is_absolute() or '..' in relative.parts or '\\' in name
+                or not (path.parent / relative).resolve().is_relative_to(path.parent.resolve())
+                or any(parent.is_symlink() for parent in (path.parent / relative, *(path.parent / relative).parents)
+                       if parent != path.parent and path.parent in parent.parents)):
             raise ValueError('unsafe qualification artifact path')
         artifact = path.parent / relative
         if artifact.stat().st_size != fingerprint['size_bytes'] or _hash(artifact.read_bytes()) != fingerprint['sha256']:
             raise ValueError('qualification artifact changed')
     if not report['measurements'].get('adapter_save_reload_inference_matched') or not report['measurements'].get('frozen_base_unchanged'):
         raise ValueError('qualification lacks completed operation checks')
+    measurements = report['measurements']
+    if (type(measurements.get('optimizer_steps')) is not int or measurements['optimizer_steps'] < 1
+            or not measurements.get('changed_trainable_parameters')
+            or measurements.get('optimizer_state_reloaded') is not True
+            or measurements.get('activation_checkpointing_enabled_for_backward') is not True
+            or not measurements.get('frozen_reference_checks')
+            or measurements.get('all_train_dev_rows_token_and_mask_audited') != sum(report['rows'].values())):
+        raise ValueError('qualification lacks actual updates/reference/mask coverage')
+    for name in ('losses', 'gradient_norms'):
+        values = measurements.get(name)
+        if (not isinstance(values, list) or not values
+                or any(type(value) not in (int, float) or not math.isfinite(value) for value in values)
+                or name == 'gradient_norms' and any(value <= 0 for value in values)):
+            raise ValueError('qualification contains missing/nonfinite optimizer measurements')
+    if not math.isfinite(measurements.get('dev_metrics', {}).get('eval_loss', float('nan'))):
+        raise ValueError('qualification lacks finite dev evaluation')
     return report
 
 

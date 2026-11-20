@@ -346,3 +346,31 @@ def test_hf_adapter_full_preflight_failure_cannot_open_base_weights(adapter, mon
     monkeypatch.setattr(backend, "_load_model", lambda: (_ for _ in ()).throw(AssertionError("base weights opened")))
     with pytest.raises(ValueError, match="stale adapter provenance"):
         backend.generate_batch([prompt])
+
+
+@pytest.mark.parametrize("field,value", [("adapter_contract_version", True), ("rows", {"train":True,"dev":1})])
+def test_boolean_contract_versions_and_counts_are_not_integer_evidence(adapter, field, value):
+    adapter["receipt"][field] = value
+    rebind(adapter, receipt=True)
+    with pytest.raises(ValueError):
+        verified(adapter)
+    with pytest.raises(ValueError, match="integer 1"):
+        AdapterSpec.model_validate({**adapter["spec"], "schema_version": True})
+
+
+@pytest.mark.parametrize("name", ["adapter/adapter_config.json", "training_run_manifest.json", "training_data_manifest.json"])
+def test_malformed_nonobject_source_contract_has_clean_refusal(adapter, name):
+    file = adapter["root"] / name
+    file.write_text("[]")
+    adapter["spec"]["files"][name] = hashed(file)
+    adapter["path"].write_text(json.dumps(adapter["spec"]))
+    with pytest.raises(ValueError, match="JSON object"):
+        verified(adapter)
+
+
+@pytest.mark.parametrize("targets", [[None], [42], [["q_proj"]], [" "], ["q_proj","q_proj"]])
+def test_lora_target_modules_are_explicit_unique_nonempty_strings(adapter, targets):
+    adapter["config"]["target_modules"] = targets
+    rebind(adapter, config=True)
+    with pytest.raises(ValueError, match="target_modules"):
+        verified(adapter)

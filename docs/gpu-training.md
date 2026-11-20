@@ -129,3 +129,77 @@ weights or manufactures real reviewed project labels:
 PYTHONPATH=src HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
   python -W error -m pytest tests/test_training.py tests/test_training_data.py
 ```
+
+## Practical qualification preparation (November 20, 2026)
+
+The historical profile above remains unchanged. The separate
+`configs/training-qualification-v1.yaml` and
+`configs/training-qualification-v1.requirements.txt` define a new, currently
+GPU-unqualified BF16 LoRA/DPO candidate. It keeps the demonstrated Torch
+2.14.1+cu130, Transformers 5.23.0, Accelerate 1.15.0 and Hub 2.4.0 runtime, and
+adds TRL 1.18.1, PEFT 0.21.3, Datasets 5.2.0 and PyArrow 24.0.0. Official package
+constraints and versioned API sources are recorded in
+`runs/completion-20261119-r01/training_dependency_metadata_research.json`.
+Datasets 4.8.5 is unsuitable for this candidate because its Hub <2 constraint
+conflicts with Hub 2.4.0. A final Linux wheel inventory and transitive hash lock
+remain required; package metadata alone does not qualify a GPU runtime.
+
+`qualify_training.py` uses genuine reviewed train/dev exports for its CUDA path.
+It compares complete conversational tokens against the exact inference prompt,
+requires the rendered EOS, refuses a token-boundary prompt change or any
+oversized alternative, and inspects every actual trainer-prepared ID and
+collator attention/completion mask. TRL's truncation is disabled with
+`max_length=None` after the explicit complete-sequence fit audit; preprocessing
+runs in one process. No sample may be shortened or silently dropped.
+
+```bash
+# CPU input/tokenizer audit; no model weights or CUDA allocation:
+PYTHONPATH=src python scripts/qualify_training.py \
+  --data-dir "$REVIEWED_EXPORT" --variant main \
+  --tokenizer-dir "$TOKENIZER_DIR" \
+  --config configs/training-qualification-v1.yaml \
+  --output-dir runs/main-training-qualification-v1
+
+# On the Alienware, in a separately installed/pinned training environment:
+PYTHONPATH=src python scripts/qualify_training.py \
+  --data-dir "$REVIEWED_EXPORT" --variant main \
+  --tokenizer-dir "$TOKENIZER_DIR" \
+  --config configs/training-qualification-v1.yaml \
+  --output-dir runs/main-training-qualification-v1 --run
+```
+
+The CUDA probe measures the longest train prompt, chosen completion, rejected
+completion and complete alternative shapes; it evaluates every supplied dev
+row. It performs actual reference/chosen/rejected forwards, checkpointed
+backward, AdamW updates with the declared accumulation and clipping, dev loss,
+optimizer save/reload, adapter save/reload, and adapter inference comparison.
+It hashes frozen parameters in bounded chunks, requires them to remain
+unchanged, rechecks the disabled-adapter reference, and requires finite loss,
+gradients and optimizer state plus changed LoRA parameters. The receipt binds
+source, configuration, export, full token IDs, chat template, tokenizer lock,
+runtime/build, GPU identity, settings and output artifacts. Runtime or data
+changes require new qualification; no resume or resource-floor override exists.
+This bounded probe does not run the declared training experiment or complete
+adapter quality evaluation.
+
+The `--tiny-cpu` command instead constructs a random tiny Llama and synthetic
+conversations locally, without loading project weights or claiming human
+review. It exercises the same real DPO/PEFT operations using a separate CPU
+runtime. Its receipt always records `synthetic_api_smoke_only` and
+`qualified_for_project_training=false`; the genuine training admission verifier
+rejects it. It cannot consume project-data flags. This API smoke has executed
+successfully; genuine reviewed-data CUDA qualification remains pending.
+
+The retained CPU API evidence is
+`runs/completion-20261119-r01/training-qualification-v1`: its immutable 215-file
+source snapshot SHA-256 is
+`26cff0312a6f1e7e9321d3a3935b6a61a7ee35f9f7ec1ad3b14cf027fe7c8cb4`.
+The isolated Python 3.13.3 CPU environment passed 40 training/qualification tests
+(including a corrupt optimizer checkpoint refusal), and `pip check`. The fresh
+tiny smoke completed two real optimizer updates with 128 trainable LoRA
+parameters and 3,056 unchanged frozen parameters. It audited all four synthetic
+train/dev alternatives, retained finite gradients/dev loss, reloaded optimizer
+state, and matched saved/reloaded adapter logits at absolute 1e-6 tolerance.
+The process took 3.28 s and peaked at 451,018,752 resident bytes. These are CPU API
+measurements on a random tiny model, not 8B model fit, real human review, or
+Alienware optimizer qualification.

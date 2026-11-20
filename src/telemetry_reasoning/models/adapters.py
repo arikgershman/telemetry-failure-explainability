@@ -94,6 +94,13 @@ class AdapterSpec(AdapterCompatibility):
     files: dict[str, Artifact]
     tensor_specs: dict[str, TensorSpec]
 
+    @field_validator("schema_version", mode="before")
+    @classmethod
+    def _version(cls, value: Any) -> Any:
+        if type(value) is not int:
+            raise ValueError("adapter schema version must be the integer 1")
+        return value
+
     @field_validator("adapter_dir", "training_run_manifest", "training_data_manifest")
     @classmethod
     def _path(cls, value: str) -> str:
@@ -202,7 +209,10 @@ def safetensors_inventory(path: Path) -> dict[str, dict[str, Any]]:
 def _validate_training(root: Path, spec: AdapterSpec) -> dict[str, Any]:
     receipt = loads(_safe_file(root, spec.training_run_manifest).read_bytes())
     data = loads(_safe_file(root, spec.training_data_manifest).read_bytes())
-    if (receipt.get("adapter_contract_version") != 1 or receipt.get("status") != "completed"
+    if not isinstance(receipt, dict) or not isinstance(data, dict):
+        raise ValueError("adapter training receipts must be JSON objects")
+    if (type(receipt.get("adapter_contract_version")) is not int
+            or receipt["adapter_contract_version"] != 1 or receipt.get("status") != "completed"
             or receipt.get("optimizer_acceptance") != "executed_on_reviewed_data"
             or receipt.get("training_acceptance") != "reviewed_annotations_supplied"
             or receipt.get("inputs_unchanged") is not True
@@ -257,7 +267,9 @@ def _validate_training(root: Path, spec: AdapterSpec) -> dict[str, Any]:
         if record["chosen_sha256"] == record["rejected_sha256"]:
             raise ValueError("adapter chosen/rejected responses must differ")
         counts[split] += 1
-    if not all(counts.values()) or receipt.get("rows") != counts:
+    declared_counts = receipt.get("rows")
+    if (not all(counts.values()) or not isinstance(declared_counts, dict)
+            or any(type(value) is not int for value in declared_counts.values()) or declared_counts != counts):
         raise ValueError("adapter requires nonempty exact reviewed train/dev counts")
     return receipt
 
@@ -302,6 +314,8 @@ def verify_adapter(spec_path: str | Path, *, expected: AdapterCompatibility | Ma
     if actual != declared or any(file.is_symlink() for file in adapter_root.rglob("*")):
         raise ValueError("adapter directory inventory is incomplete or contains unexpected files")
     config = loads(files[spec.adapter_dir + "/adapter_config.json"].read_bytes())
+    if not isinstance(config, dict):
+        raise ValueError("adapter configuration must be a JSON object")
     if (config.get("peft_type") != "LORA" or config.get("task_type") != "CAUSAL_LM"
             or config.get("base_model_name_or_path") != spec.base_model_id
             or config.get("revision") != spec.base_revision or config.get("inference_mode") is not True
@@ -310,7 +324,9 @@ def verify_adapter(spec_path: str | Path, *, expected: AdapterCompatibility | Ma
             or config.get("fan_in_fan_out", False) or config.get("rank_pattern") or config.get("alpha_pattern")):
         raise ValueError("adapter config must be a plain inference LoRA for the exact pinned base")
     rank, targets = config.get("r"), config.get("target_modules")
-    if type(rank) is not int or rank < 1 or not isinstance(targets, list) or not targets or len(set(targets)) != len(targets):
+    if (type(rank) is not int or rank < 1 or not isinstance(targets, list) or not targets
+            or any(not isinstance(target, str) or not target.strip() for target in targets)
+            or len(set(targets)) != len(targets)):
         raise ValueError("adapter requires positive rank and explicit unique target_modules")
     tensors = {}
     weight_files = {tensor.file for tensor in spec.tensor_specs.values()}
