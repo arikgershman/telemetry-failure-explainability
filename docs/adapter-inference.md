@@ -84,3 +84,5 @@ It does not produce a genuine-trained AdapterSpec.
 Implementation references: [PEFT model loading and disable context](https://huggingface.co/docs/peft/package_reference/peft_model),
 [PEFT 0.21.3 release](https://github.com/huggingface/peft/releases/tag/v0.21.3),
 and [safetensors format](https://github.com/huggingface/safetensors#format).
+
+The prospective `bnb_nf4_bf16_v1` condition requires actual NF4 double quantization with BF16 compute, a pinned bitsandbytes version, CUDA-only placement, and original linear-layer dimensions when validating packed 4-bit weights. Both adapter conditions load the same verified package and quantized base. This implementation has CPU contract coverage; target GPU execution and adapter quality remain unverified.

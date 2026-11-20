@@ -21,10 +21,13 @@ def main(argv=None):
     prepare.add_argument("--smoke", action="store_true", help="One pair per represented mode per task from the selected split")
     prepare.add_argument("--final-study", action="store_true", help="Explicitly authorize opening held-out test inputs")
     prepare.add_argument("--llm-config", type=Path)
+    prepare.add_argument("--eval-config", type=Path)
+    prepare.add_argument("--rules-config", type=Path)
     prepare.add_argument("--variants", nargs="+", choices=("baseline_2", "baseline_3", "main"),
                          default=("baseline_2", "baseline_3", "main"))
     prepare.add_argument("--condition", choices=("base", "adapter_enabled", "adapter_disabled"), default="base")
     prepare.add_argument("--adapter-spec", type=Path)
+    prepare.add_argument("--cohort", type=Path, help="source-bound prospective train/dev preference cohort")
     verify = commands.add_parser("verify", help="CPU: check portable bundle and implementation hashes")
     verify.add_argument("--bundle", type=Path, required=True)
     run = commands.add_parser("run", help="Run all HF variants, then evaluate alongside the prepared rule baseline")
@@ -39,8 +42,9 @@ def main(argv=None):
     command = args.pop("command")
     try:
         if command == "prepare":
-            if args["llm_config"] is None:
-                del args["llm_config"]
+            for name in ("llm_config", "eval_config", "rules_config"):
+                if args[name] is None:
+                    del args[name]
             result = prepare_experiment(**args)
             print(json.dumps({key: result[key] for key in ("status", "pair_counts", "request_count", "dataset_release_status")}, indent=2))
             return 0 if result["status"].startswith("ready_for_gpu") else 1

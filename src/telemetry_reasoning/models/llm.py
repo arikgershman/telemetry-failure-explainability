@@ -184,7 +184,7 @@ class LLMConfig(BaseModel):
     attention_implementation: Literal["auto", "sdpa"] = "auto"
     fused_attention_only: Annotated[bool, Field(strict=True)] = False
     local_files_only: Annotated[bool, Field(strict=True)] = True
-    quantization: Literal["none", "metal4"] = "none"
+    quantization: Literal["none", "metal4", "bnb_nf4_bf16_v1"] = "none"
     quantization_group_size: Literal[64] = 64
     metal_kernel_revision: Annotated[str, Field(strict=True, pattern=r"^[0-9a-f]{40}$")] | None = None
     prompt_dir: Path | None = None
@@ -209,6 +209,9 @@ class LLMConfig(BaseModel):
                 raise ValueError("metal4 requires device=mps and dtype=float16; no fallback is supported")
             if self.local_files_only:
                 raise ValueError("metal4 requires local_files_only=false because its kernel loader may access the Hub")
+        if self.quantization == "bnb_nf4_bf16_v1":
+            if self.device != "cuda" or self.dtype != "bfloat16":
+                raise ValueError("bnb_nf4_bf16_v1 requires device=cuda and dtype=bfloat16; no fallback is supported")
         return self
 
 
@@ -245,7 +248,7 @@ def _hash(value: Any) -> str:
 
 def _versions() -> dict[str, str | None]:
     versions = {}
-    for name in ("torch", "transformers", "huggingface-hub", "kernels", "accelerate", "pydantic", "PyYAML"):
+    for name in ("torch", "transformers", "huggingface-hub", "kernels", "accelerate", "bitsandbytes", "pydantic", "PyYAML"):
         try:
             versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
@@ -411,6 +414,7 @@ class HFBackend:
             except Exception as exc:
                 raise ResourceSafetyError("CUDA memory could not be verified before loading") from exc
             required = ((4 * GIB + (kv_cache_bytes or 0)) if self._model is not None
+                        else 12 * GIB if self.config.quantization == "bnb_nf4_bf16_v1"
                         else (40 if self.config.dtype == "float32" else 24) * GIB)
             # Driver-free memory excludes PyTorch's inactive cached blocks.
             # A previous long request may leave little driver-free memory even
@@ -580,6 +584,35 @@ class HFBackend:
             bits=4, group_size=self.config.quantization_group_size, dequantize=False,
         )
 
+    def _prepare_bnb_nf4(self) -> Any:
+        try:
+            bnb = importlib.import_module("bitsandbytes")
+        except Exception as exc:
+            raise RuntimeError("bnb_nf4_bf16_v1 requires compatible bitsandbytes CUDA kernels") from exc
+        bnb_config = getattr(self._transformers, "BitsAndBytesConfig", None)
+        if bnb_config is None:
+            raise RuntimeError("bnb_nf4_bf16_v1 requires transformers BitsAndBytesConfig")
+        self._kernel_diagnostics = {
+            "provider": "bitsandbytes",
+            "bitsandbytes_version": getattr(bnb, "__version__", None),
+            "quant_type": "nf4",
+            "use_double_quant": True,
+            "compute_dtype": "bfloat16",
+        }
+        return bnb_config(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=self._torch.bfloat16,
+        )
+
+    @staticmethod
+    def _is_cuda_device_entry(device: Any) -> bool:
+        if isinstance(device, int) and not isinstance(device, bool):
+            return device >= 0
+        text = str(device).lower()
+        return text == "cuda" or text.startswith("cuda:")
+
     def _validate_adapter_prompt(self, prompt: Prompt) -> None:
         if self._adapter_spec is not None and (
                 prompt.variant.value != self._adapter_spec.trained_variant
@@ -615,6 +648,13 @@ class HFBackend:
         verified = verify_adapter(self._adapter_spec_path, expected=expected)
         if importlib.metadata.version("peft") != verified.spec.peft_version:
             raise ValueError("installed PEFT version differs from the adapter's pinned runtime")
+        if self.config.quantization == "bnb_nf4_bf16_v1":
+            try:
+                actual_bnb = importlib.metadata.version("bitsandbytes")
+            except importlib.metadata.PackageNotFoundError as exc:
+                raise ValueError("bnb_nf4_bf16_v1 adapter requires installed bitsandbytes") from exc
+            if actual_bnb != verified.spec.bitsandbytes_version:
+                raise ValueError("installed bitsandbytes version differs from the adapter's pinned runtime")
         self._verified_adapter = verified
 
     def _load_model(self) -> None:
@@ -631,6 +671,9 @@ class HFBackend:
                 kwargs["attn_implementation"] = self.config.attention_implementation
             if self.config.quantization == "metal4":
                 kwargs.update(quantization_config=self._prepare_metal(), device_map="mps")
+            elif self.config.quantization == "bnb_nf4_bf16_v1":
+                cuda_device = self._torch.cuda.current_device() if callable(getattr(self._torch.cuda, "current_device", None)) else 0
+                kwargs.update(quantization_config=self._prepare_bnb_nf4(), device_map={"": cuda_device})
             model = self._transformers.AutoModelForCausalLM.from_pretrained(self.config.model_id, **kwargs)
             if self.config.quantization == "none":
                 model = model.to(self.config.device)
@@ -646,6 +689,19 @@ class HFBackend:
                 devices = getattr(model, "hf_device_map", {})
                 if any(not str(device).startswith("mps") for device in devices.values()):
                     raise ValueError("Metal quantized weights must remain on MPS without offloading")
+            elif self.config.quantization == "bnb_nf4_bf16_v1":
+                quantizer = getattr(model, "hf_quantizer", None)
+                quant_config = (getattr(quantizer, "quantization_config", None)
+                                or getattr(getattr(model, "config", None), "quantization_config", None))
+                if (getattr(model, "is_loaded_in_4bit", False) is not True
+                        or getattr(quant_config, "load_in_4bit", False) is not True
+                        or getattr(quant_config, "bnb_4bit_quant_type", None) != "nf4"
+                        or getattr(quant_config, "bnb_4bit_use_double_quant", False) is not True
+                        or str(getattr(quant_config, "bnb_4bit_compute_dtype", None)).removeprefix("torch.") != "bfloat16"):
+                    raise ValueError("BnB NF4 quantization was not applied; refusing an unquantized fallback")
+                devices = getattr(model, "hf_device_map", {})
+                if not devices or any(not self._is_cuda_device_entry(device) for device in devices.values()):
+                    raise ValueError("BnB NF4 quantized weights must remain on CUDA without offloading")
             if (self.config.attention_implementation != "auto" and
                     getattr(model.config, "_attn_implementation", None) != self.config.attention_implementation):
                 raise RuntimeError("loaded model attention differs from the requested implementation")
@@ -803,7 +859,23 @@ class HFBackend:
         tokenizer = self._tokenizer
         model_config = self._model.config if self._model is not None else None
         quantizer = getattr(self._model, "hf_quantizer", None)
-        quant_config = getattr(quantizer, "quantization_config", None)
+        quant_config = (getattr(quantizer, "quantization_config", None)
+                        or (getattr(model_config, "quantization_config", None) if self.config.quantization == "bnb_nf4_bf16_v1" else None))
+        if quant_config is None:
+            effective_quantization = None
+        elif self.config.quantization == "bnb_nf4_bf16_v1":
+            effective_quantization = {
+                "load_in_4bit": getattr(quant_config, "load_in_4bit", None),
+                "quant_type": getattr(quant_config, "bnb_4bit_quant_type", None),
+                "use_double_quant": getattr(quant_config, "bnb_4bit_use_double_quant", None),
+                "compute_dtype": str(getattr(quant_config, "bnb_4bit_compute_dtype", None)).removeprefix("torch."),
+            }
+        else:
+            effective_quantization = {
+                "bits": getattr(quant_config, "bits", None),
+                "group_size": getattr(quant_config, "group_size", None),
+                "dequantize": getattr(quant_config, "dequantize", None),
+            }
         result = {
             "implementation": ("transformers_batched_greedy_v4" if self.config.decoding_constraint == "observed_json_v2"
                                else "transformers_batched_greedy_v3" if self.config.prefill_chunk_size is not None
@@ -822,11 +894,7 @@ class HFBackend:
             "runtime": {"torch": getattr(self._torch, "__version__", None),
                         "transformers": getattr(self._transformers, "__version__", None),
                         "platform": platform.platform(), "machine": platform.machine()},
-            "effective_quantization": {
-                "bits": getattr(quant_config, "bits", None),
-                "group_size": getattr(quant_config, "group_size", None),
-                "dequantize": getattr(quant_config, "dequantize", None),
-            } if quant_config is not None else None,
+            "effective_quantization": effective_quantization,
             "device_map": {name: str(device) for name, device in getattr(self._model, "hf_device_map", {}).items()},
             "model": {"id": self.config.model_id, "requested_revision": self.config.revision,
                       "resolved_revision": self._resolved_revision(model_config)},

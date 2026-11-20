@@ -56,6 +56,12 @@ SOURCE_PATHS = (
     "src/telemetry_reasoning/models/adapters.py",
     "src/telemetry_reasoning/eval/review.py",
     "src/telemetry_reasoning/models/training_data.py",
+    "src/telemetry_reasoning/models/qlora_dpo.py",
+    "src/telemetry_reasoning/models/training.py",
+    "src/telemetry_reasoning/models/training_qualification.py",
+    "scripts/compare_conditions.py",
+    "scripts/compare_protocols.py",
+    "scripts/render_review_ui.py",
 )
 
 
@@ -232,6 +238,7 @@ def select_pairs(metadata, task_manifest, *, split="dev", smoke=False, final_stu
 def prepare_experiment(*, batch, handoff, bt_root, tokenizer_dir, output_dir,
                        split="dev", smoke=False, final_study=False,
                        variants=VARIANTS, condition="base", adapter_spec=None,
+                       cohort=None,
                        llm_config=ROOT / "configs/llm.yaml",
                        rules_config=ROOT / "configs/rules.yaml",
                        eval_config=ROOT / "configs/eval.yaml"):
@@ -260,6 +267,31 @@ def prepare_experiment(*, batch, handoff, bt_root, tokenizer_dir, output_dir,
     rules = load_rule_config(rules_config)
     source_before = _sources()
     upstream = {}
+    cohort_record = None
+    if cohort is not None:
+        if smoke or split == "test":
+            raise ValueError("prospective preference cohorts require train/dev without --smoke")
+        cohort_record = _json(Path(cohort))
+        if (type(cohort_record.get("schema_version")) is not int or cohort_record["schema_version"] != 1
+                or cohort_record.get("kind") != "prospective_preference_cohort"
+                or cohort_record.get("dataset_manifest_sha256") != _fingerprint(handoff / "dataset_manifest.json")["sha256"]):
+            raise ValueError("cohort does not bind this exact frozen dataset")
+        if (config.prompt_serialization != "telemetry_columnar_v1"
+                or config.context_window_tokens != cohort_record.get("context_tokens")
+                or config.max_new_tokens != cohort_record.get("reserved_output_tokens")):
+            raise ValueError("cohort representation or context policy differs from the frozen GPU profile")
+        split_index = {(r["task"], r["pair_id"]): (s, str(r["initial_condition_id"]))
+                       for s, records in manifest["splits"]["splits"].items() for r in records}
+        seen_cohort = set()
+        if not isinstance(cohort_record.get("pairs"), list) or not cohort_record["pairs"]:
+            raise ValueError("cohort requires nonempty explicit pairs")
+        for row in cohort_record["pairs"]:
+            key = (row["task"], row["pair_id"])
+            if (key in seen_cohort or row["split"] not in ("train", "dev")
+                    or split_index.get(key) != (row["split"], str(row["initial_condition_id"]))):
+                raise ValueError("cohort changes a frozen group/split, duplicates a pair, or includes test")
+            seen_cohort.add(key)
+        upstream[str(Path(cohort).resolve())] = _fingerprint(Path(cohort))
     counts, requests, tasks = {}, [], {}
     output_dir.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".experiment-", dir=output_dir.parent) as temporary:
@@ -268,6 +300,8 @@ def prepare_experiment(*, batch, handoff, bt_root, tokenizer_dir, output_dir,
         (staged / "configs").mkdir()
         (staged / "prompts").mkdir()
         (staged / "tokenizer").mkdir()
+        if cohort_record is not None:
+            shutil.copyfile(cohort, staged / "cohort.json")
         for name in tokenizer_lock['files']:
             shutil.copyfile(Path(tokenizer_dir) / name, staged / "tokenizer" / name)
         # Resolve custom templates now, then make all paths portable.
@@ -303,6 +337,15 @@ def prepare_experiment(*, batch, handoff, bt_root, tokenizer_dir, output_dir,
             if any(row.task.value != task for row in metadata):
                 raise ValueError(f"Metadata task mismatch: {task}")
             selected = select_pairs(metadata, task_manifest, split=split, smoke=smoke, final_study=final_study)
+            if cohort_record is not None:
+                rows = cohort_record.get("pairs", [])
+                identities = [(r["task"], r["pair_id"], r["split"]) for r in rows]
+                if len(set(identities)) != len(identities) or any(r[2] not in ("train", "dev") for r in identities):
+                    raise ValueError("cohort contains duplicate pairs or forbidden splits")
+                requested = {pid for t, pid, s in identities if t == task and s == split}
+                if not requested or not requested <= {r.pair_id for r in selected}:
+                    raise ValueError("cohort includes missing pairs or changes their frozen split")
+                selected = [r for r in selected if r.pair_id in requested]
             task_dir = staged / "tasks" / task
             (task_dir / "bt").mkdir(parents=True)
             shutil.copyfile(task_manifest_path, task_dir / "task_manifest.json")
@@ -321,7 +364,13 @@ def prepare_experiment(*, batch, handoff, bt_root, tokenizer_dir, output_dir,
                 for variant in selected_condition.variants:
                     prompt = build_prompt(tree, variant, template_dir=templates,
                                           serialization=config.prompt_serialization)
-                    requests.append(request_preflight(config, tokenizer, prompt, task, row.pair_id, variant))
+                    request = request_preflight(config, tokenizer, prompt, task, row.pair_id, variant)
+                    if cohort_record is not None and variant == "main":
+                        audited = next(r for r in cohort_record["pairs"] if r["task"] == task and r["pair_id"] == row.pair_id)
+                        if (request["prompt_sha256"] != audited["prompt_sha256"]
+                                or request["input_tokens"] != audited["input_tokens"] or not request["fits"]):
+                            raise ValueError("cohort audited prompt bytes or token counts changed")
+                    requests.append(request)
                 predictions.append(predict(tree.to_failure_only(), rules))
                 shutil.copyfile(source, task_dir / "bt" / source.name)
                 upstream[str(source.resolve())] = before
@@ -341,6 +390,9 @@ def prepare_experiment(*, batch, handoff, bt_root, tokenizer_dir, output_dir,
         report = {
             "bundle_version": 1, "split": split, "smoke": smoke,
             "condition": selected_condition.model_dump(mode="json"),
+            **({"cohort": {"sha256": upstream[str(Path(cohort).resolve())]["sha256"],
+                           "kind": "prospective_preference_cohort", "scope": "fitting_pairs_within_existing_groups"}}
+               if cohort_record is not None else {}),
             "scope": "final_study" if split == "test" else "development",
             "status": ("ready_for_gpu" if all(r['fits'] for r in requests) else
                        "ready_for_gpu_with_context_refusals" if any(r['fits'] for r in requests) else

@@ -218,6 +218,7 @@ def prepare_training_data(
     output_dir: Path | str, *, synthetic_demo: bool = False,
     template_dir: Path | str | None = None, bt_subdir: str = "enriched-bt",
     config_path: Path | str | None = None, prompt_serialization: str = "legacy_json_v1",
+    response_serialization: str = "canonical_json_v1",
 ) -> dict[str, Any]:
     """Atomically publish DPO and chosen-only SFT exports plus hashed sidecars.
 
@@ -228,6 +229,8 @@ def prepare_training_data(
     """
     root, pref_path, manifest_path, output = map(Path, (bt_dir, preferences, manifest_path, output_dir))
     directory = Path(template_dir) if template_dir is not None else DEFAULT_TEMPLATE_DIR
+    if response_serialization not in ("canonical_json_v1", "observed_json_v2"):
+        raise ValueError("unsupported training response serialization")
     subpath = PurePosixPath(bt_subdir)
     if subpath.is_absolute() or ".." in subpath.parts or "\\" in bt_subdir or subpath.as_posix() != bt_subdir:
         raise ValueError("bt_subdir must be a safe relative POSIX path")
@@ -246,6 +249,8 @@ def prepare_training_data(
                     Path(__file__).parents[1] / "eval/review.py",
                     Path(__file__).parents[1] / "sim/dataset_certification.py",
                     Path(__file__).parents[3] / "scripts/prepare_dpo_data.py"]
+    if response_serialization == "observed_json_v2":
+        source_paths.append(Path(__file__).with_name("constrained_bytes.py"))
     source_files = [_fingerprint(path) for path in source_paths]
     templates = [{"model_variant": variant.value, **_fingerprint(directory / filename)}
                  for variant, filename in TEMPLATE_FILENAMES.items()]
@@ -317,8 +322,18 @@ def prepare_training_data(
             parsed = parse_response(value, prompt, pair_id, "stub")
             if parsed["status"] == "error":
                 raise ValueError("training choices must be usable ok/abstain responses, not input errors")
-            choices.append(_json({name: field for name, field in parsed.items()
-                                  if name not in {"pair_id", "model_variant", "backend"}}))
+            response = {name: parsed[name] for name in (
+                "predicted_failure_mode", "predicted_subtask", "explanation", "evidence", "status")}
+            if response_serialization == "observed_json_v2":
+                # Review binds the response's exact semantic fields; this
+                # versioned wire encoding also matches the decoder's key order.
+                wire = json.dumps(response, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+                from telemetry_reasoning.models.constrained_bytes import validate_completion_text
+                if validate_completion_text(prompt, wire, max_new_tokens=65536).get("complete") is not True:
+                    raise ValueError("reviewed response cannot be emitted by observed_json_v2")
+                choices.append(wire)
+            else:
+                choices.append(_json(response))
         if choices[0] == choices[1]:
             raise ValueError("chosen and rejected must differ semantically after canonical JSON normalization")
         row_number = len(generated[split])
@@ -348,6 +363,7 @@ def prepare_training_data(
                "config": config,
                "effective_configuration": {"bt_subdir": bt_subdir, "response_policy": "strict_json_v1",
                                            "prompt_serialization": prompt_serialization,
+                                           "response_serialization": response_serialization,
                                            "synthetic_demo": synthetic_demo,
                                            "main_requires_computed_divergence": True},
                "artifacts": {}, "input_files_unchanged": False}
@@ -438,6 +454,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", type=Path, help="optional configuration/notes fingerprint")
     parser.add_argument("--prompt-serialization", default="legacy_json_v1",
                         choices=("legacy_json_v1", "telemetry_columnar_v1"))
+    parser.add_argument("--response-serialization", default="canonical_json_v1",
+                        choices=("canonical_json_v1", "observed_json_v2"))
     parser.add_argument("--synthetic-demo", action="store_true")
     parser.add_argument("--verify", type=Path, help="verify a published output and original local inputs")
     parser.add_argument("--artifacts-only", action="store_true", help="with --verify: omit unavailable original-source checks after transfer")
@@ -458,7 +476,8 @@ def main(argv: list[str] | None = None) -> int:
         receipt = prepare_training_data(args.bt_dir, args.preferences, args.manifest, args.output_dir,
                                         synthetic_demo=args.synthetic_demo, template_dir=args.template_dir,
                                         bt_subdir=args.bt_subdir, config_path=args.config,
-                                        prompt_serialization=args.prompt_serialization)
+                                        prompt_serialization=args.prompt_serialization,
+                                        response_serialization=args.response_serialization)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         print(f"training-data error: {exc}", file=sys.stderr)
         return 2

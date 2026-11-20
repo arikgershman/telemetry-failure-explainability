@@ -227,6 +227,11 @@ def _check_recorded_settings(bundle, target, manifest, backend, *, allow_respons
                 or type(provenance.get("native_context_window_tokens")) is not int
                 or provenance["native_context_window_tokens"] < config.context_window_tokens):
             raise ValueError("Real GPU inference requires recorded CUDA weight loading")
+        if (provenance.get("quantization") == "bnb_nf4_bf16_v1"
+                and provenance.get("effective_quantization") != {
+                    "load_in_4bit": True, "quant_type": "nf4",
+                    "use_double_quant": True, "compute_dtype": "bfloat16"}):
+            raise ValueError("Real BnB NF4 GPU inference lacks exact NF4/double-quant/BF16 effective quantization proof")
         adapter = provenance.get("adapter")
         if condition.name == "base":
             if adapter is not None:

@@ -1,0 +1,63 @@
+{
+  "dataset_manifest_sha256": "fa133810dcd7d20aba65ef9a8fee03151ef0bae2c522451ff6455ca92414d528",
+  "dataset_tag": "dataset-v2",
+  "grid": {
+    "k_uniform_samples": [
+      0,
+      2,
+      5
+    ],
+    "threshold_scales": [
+      0.5,
+      1.0,
+      2.0
+    ]
+  },
+  "limitations": [
+    "Source dataset-v2 passed all five simulation certification gates including full 1,000-pair deterministic replay.",
+    "Reconstruction constraints are relative to the base configuration, not a physical-accuracy bound.",
+    "Divergence thresholds are fixed provisional numerical thresholds; not calibrated to physical fault onset."
+  ],
+  "production_config_file": "configs/parser-production-v2.yaml",
+  "production_config_sha256": "f7219618c6503e69ee673aa6786625236cda1b95f3d7515b53341ee97beff12b",
+  "selection_policy": {
+    "constraints": [
+      "all fixed-reference event neighborhoods retained on every selected pair",
+      "all per-feature per-pair maximum reconstruction errors no greater than base"
+    ],
+    "objective": "minimum summed paired_without_divergence payload UTF-8 bytes",
+    "reconstruction_comparison_absolute_tolerance": 1e-12,
+    "tie_break": [
+      "smaller k_uniform_samples",
+      "smaller threshold_scale"
+    ]
+  },
+  "selection_version": 1,
+  "source_config_file": "configs/parser.yaml",
+  "source_config_sha256": "dbd55b5060815886bd44d9b38bb3b8fd6e9e5b491531daf7616c2fe6b88ac443",
+  "tasks": {
+    "pick_up_object": {
+      "candidate_id": "k=5;threshold_scale=1",
+      "config_sha256": "eecce4bc8eeda4f70ad38c378f996d1742a2329f28d6101060d6745fad346f07",
+      "eligible_candidates": [
+        "k=5;threshold_scale=1"
+      ],
+      "paired_payload_utf8_bytes": 7343092,
+      "report_sha256": "2633fbd66a0e1e1e8d1b00f64d6de76a210e87f434384891000a896fb84464e0",
+      "selected_pairs": 50,
+      "split": "dev"
+    },
+    "transport_object": {
+      "candidate_id": "k=5;threshold_scale=1",
+      "config_sha256": "eecce4bc8eeda4f70ad38c378f996d1742a2329f28d6101060d6745fad346f07",
+      "eligible_candidates": [
+        "k=5;threshold_scale=1"
+      ],
+      "paired_payload_utf8_bytes": 6889761,
+      "report_sha256": "872c87fe7fc45d257d316e67726b8ed8a0e3aafe7af8ed37006786ac70f75f57",
+      "selected_pairs": 50,
+      "split": "dev"
+    }
+  },
+  "test_data_used_for_selection": false
+}

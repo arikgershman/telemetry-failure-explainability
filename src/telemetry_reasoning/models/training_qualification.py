@@ -7,7 +7,7 @@ The tiny CPU entry point can only produce a synthetic API smoke receipt.
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 import gc
 import hashlib
@@ -21,6 +21,10 @@ import resource
 import sys
 import time
 
+from telemetry_reasoning.models.qlora_dpo import (
+    QLORA_PINS, QLORA_PROFILE, cast_trainable_lora_dtype,
+    decoupled_dpo_backward_step, evaluate_dpo_split, precompute_reference_logps,
+)
 from telemetry_reasoning.models.training import (
     TrainingConfig, _canonical, _hash, check_training, load_training_config,
 )
@@ -30,6 +34,7 @@ PINS = {'torch': '2.14.1+cu130', 'transformers': '5.23.0', 'trl': '1.18.1',
         'peft': '0.21.3', 'accelerate': '1.15.0', 'datasets': '5.2.0',
         'pyarrow': '24.0.0', 'huggingface-hub': '2.4.0', 'tokenizers': '0.23.3',
         'safetensors': '0.8.0'}
+PROFILES = {PROFILE: PINS, QLORA_PROFILE: QLORA_PINS}
 
 
 def _digest(value):
@@ -109,11 +114,14 @@ def audit_processed_sequences(sequences, datasets, collator):
     return checked
 
 
-def _runtime(*, tiny=False):
+def _runtime(*, profile=PROFILE, tiny=False):
+    if profile not in PROFILES:
+        raise ValueError(f'unsupported qualification profile: {profile}')
+    pins = PROFILES[profile]
     os.environ['HF_HUB_OFFLINE'] = '1'
     os.environ['HF_HUB_DISABLE_TELEMETRY'] = '1'
-    versions = {name: metadata.version(name) for name in PINS}
-    for name, expected in PINS.items():
+    versions = {name: metadata.version(name) for name in pins}
+    for name, expected in pins.items():
         actual = versions[name]
         if actual != (expected.split('+')[0] if tiny and name == 'torch' else expected):
             raise ValueError(f'qualification requires {name}=={expected}, found {actual}')
@@ -122,19 +130,31 @@ def _runtime(*, tiny=False):
         raise ValueError('genuine qualification requires CUDA/BF16; CPU/MPS cannot qualify it')
     if int(os.environ.get('WORLD_SIZE', '1')) != 1:
         raise ValueError('one qualification worker only')
+    quantization = 'bnb_nf4_bf16_v1' if profile == QLORA_PROFILE else 'none'
     runtime = {'python': platform.python_version(), 'platform': platform.platform(),
                'executable': sys.executable, 'prefix': sys.prefix, 'package_versions': versions,
                'device': 'cpu' if tiny else 'cuda', 'dtype': 'float32' if tiny else 'bfloat16',
-               'quantization': 'none', 'cuda_build': torch.version.cuda,
-               'package_locations': {name: str(metadata.distribution(name).locate_file('')) for name in PINS}}
+               'quantization': quantization, 'cuda_build': torch.version.cuda,
+               'package_locations': {name: str(metadata.distribution(name).locate_file('')) for name in pins}}
     runtime['installed_distributions'] = {dist.metadata['Name']: dist.version for dist in metadata.distributions()
                                           if dist.metadata.get('Name')}
     sdk_files = [('trl', 'trl/trainer/dpo_config.py'), ('trl', 'trl/trainer/dpo_trainer.py'),
                  ('peft', 'peft/peft_model.py'), ('peft', 'peft/tuners/lora/config.py')]
+    if profile == QLORA_PROFILE and not tiny:
+        sdk_files.append(('bitsandbytes', 'bitsandbytes/__init__.py'))
     runtime['sdk_implementation_sha256'] = {
         str(path.resolve()): _hash(path.read_bytes()) for path in (
             Path(metadata.distribution(package).locate_file(name)) for package, name in sdk_files)}
+    if profile == QLORA_PROFILE:
+        engine = Path(__file__).with_name('qlora_dpo.py').resolve()
+        runtime['sdk_implementation_sha256'][str(engine)] = _hash(engine.read_bytes())
     if not tiny:
+        if profile == QLORA_PROFILE:
+            torch.backends.cuda.enable_math_sdp(False)
+            torch.backends.cuda.enable_flash_sdp(True)
+            torch.backends.cuda.enable_mem_efficient_sdp(True)
+            torch.backends.cuda.enable_cudnn_sdp(True)
+            runtime['attention_policy'] = 'sdpa_fused_only_no_math_fallback_v1'
         device = torch.cuda.current_device()
         free, total = torch.cuda.mem_get_info(device)
         runtime.update(cuda_device=device, cuda_name=torch.cuda.get_device_name(device),
@@ -339,6 +359,207 @@ def _run_operations(model_factory, tokenizer, sequences, rows, config, output, t
     return result
 
 
+def _qlora_collator_audit(sequences):
+    checked = []
+    for split, expected in sequences.items():
+        for index, sequence in enumerate(expected):
+            if not sequence.get('prompt_ids'):
+                raise ValueError(f'{split}/{index}: missing prompt_ids')
+            for alt in ('chosen_ids', 'rejected_ids'):
+                comp = sequence.get(alt)
+                if not comp:
+                    raise ValueError(f'{split}/{index}: missing {alt}')
+            checked.append({'split': split, 'row': index, 'sequence_sha256': _digest(sequence)})
+    return checked
+
+
+def _run_qlora_operations(model_factory, tokenizer, sequences, rows, config, output, torch, runtime):
+    import inspect
+    from peft import LoraConfig, PeftModel, get_peft_model
+    from transformers import set_seed
+    from telemetry_reasoning.models import qlora_dpo
+    set_seed(config.seed)
+    runtime['sdk_implementation_sha256'] = {
+        **runtime.get('sdk_implementation_sha256', {}),
+        str(Path(qlora_dpo.__file__).resolve()): _hash(Path(qlora_dpo.__file__).read_bytes()),
+        str(Path(inspect.getfile(PeftModel)).resolve()): _hash(Path(inspect.getfile(PeftModel)).read_bytes()),
+        str(Path(inspect.getfile(LoraConfig)).resolve()): _hash(Path(inspect.getfile(LoraConfig)).read_bytes()),
+    }
+    device = runtime['device']
+    target_dtype = torch.float32 if device == 'cpu' else torch.bfloat16
+    autocast_ctx = (lambda: torch.amp.autocast('cuda', dtype=torch.bfloat16)) if device == 'cuda' else nullcontext
+    durations = {}
+
+    @contextmanager
+    def measured(name):
+        if device == 'cuda':
+            torch.cuda.synchronize()
+        tick = time.monotonic()
+        yield
+        if device == 'cuda':
+            torch.cuda.synchronize()
+        durations[name] = durations.get(name, 0.) + time.monotonic() - tick
+
+    if device == 'cuda':
+        torch.cuda.reset_peak_memory_stats()
+    with measured('model_and_trainer_setup'):
+        base_model = model_factory()
+        if device == 'cuda':
+            if getattr(base_model, 'is_loaded_in_4bit', False) is not True:
+                raise ValueError('QLoRA qualification requires 4-bit quantized base weights')
+            dev_map = getattr(base_model, 'hf_device_map', {})
+            if not dev_map or any('cpu' in str(d).lower() or 'disk' in str(d).lower() for d in dev_map.values()):
+                raise ValueError('QLoRA qualification refuses CPU/disk offload')
+        base_model.config.use_cache = False
+        lora = LoraConfig(r=config.lora_rank, lora_alpha=config.lora_alpha, lora_dropout=0.,
+                          target_modules=list(config.target_modules), bias='none', task_type='CAUSAL_LM')
+        model = get_peft_model(base_model, lora)
+        model.enable_input_require_grads()
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant': False})
+        if not (getattr(model, 'is_gradient_checkpointing', False) or getattr(model, 'is_activation_checkpointing', False)):
+            raise ValueError('declared gradient checkpointing was not enabled')
+        cast_trainable_lora_dtype(model, target_dtype)
+    collated = _qlora_collator_audit(sequences)
+    frozen_before = _parameter_hashes(model, torch, trainable=False)
+    adapters_before = _parameter_hashes(model, torch, trainable=True)
+    if not frozen_before or not adapters_before or any('lora_' not in name for name in adapters_before):
+        raise ValueError('expected frozen base and only trainable LoRA parameters')
+    parameters = [p for p in model.parameters() if p.requires_grad]
+    optimizer_settings = dict(lr=config.learning_rate, betas=(0.9, 0.999), eps=1e-8, weight_decay=0.0)
+    maximum_gradient_norm = 1.0
+    parameter_counts = {'trainable': sum(p.numel() for p in parameters),
+                        'frozen': sum(p.numel() for p in model.parameters() if not p.requires_grad)}
+    optimizer = torch.optim.AdamW(parameters, **optimizer_settings)
+    shapes = _probe_shapes(sequences)
+    with measured('reference_forward'):
+        ref_train = precompute_reference_logps(model, [sequences['train'][i] for i in shapes],
+                                               device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)
+        ref_dev = precompute_reference_logps(model, sequences['dev'],
+                                             device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)
+    _write(output / 'ref_log_probs.json', {
+        'schema_version': 1, 'reference_policy': 'frozen_base_with_adapter_disabled',
+        'model_id': config.model_id, 'base_revision': config.revision,
+        'dtype': runtime['dtype'], 'quantization': runtime['quantization'],
+        'tokenization_sha256': _digest(sequences),
+        'chat_template_sha256': _hash(tokenizer.chat_template.encode()),
+        'train_row_indices': shapes, 'train': ref_train, 'dev': ref_dev,
+    })
+    reference_peak = ({'cuda_peak_allocated_bytes': torch.cuda.max_memory_allocated(),
+                       'cuda_peak_reserved_bytes': torch.cuda.max_memory_reserved()} if device == 'cuda' else {})
+    losses, references, gradients, shape_peaks = [], [], [], []
+    for index, (ref_c, ref_r) in zip(shapes, ref_train, strict=True):
+        seq = sequences['train'][index]
+        if device == 'cuda':
+            torch.cuda.reset_peak_memory_stats()
+        optimizer.zero_grad(set_to_none=True)
+        model.train()
+        with measured('chosen_rejected_forward_backward'):
+            step_stats = decoupled_dpo_backward_step(
+                model, seq, ref_chosen_logp=ref_c, ref_rejected_logp=ref_r,
+                beta=config.beta, accum_divisor=config.gradient_accumulation_steps,
+                device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
+            )
+        losses.append(step_stats['loss'])
+        grads = [p.grad for p in parameters if p.grad is not None]
+        if not grads or any(not torch.isfinite(g).all() for g in grads):
+            raise ValueError('missing/nonfinite gradients')
+        norm = sum(float(g.detach().float().norm().cpu()) ** 2 for g in grads) ** .5
+        if norm == 0:
+            raise ValueError('zero optimizer gradient')
+        gradients.append(norm)
+        torch.nn.utils.clip_grad_norm_(parameters, maximum_gradient_norm, error_if_nonfinite=True)
+        with measured('optimizer_step'):
+            optimizer.step()
+        if device == 'cuda':
+            shape_peaks.append({
+                'row': index,
+                'prompt_tokens': len(seq['prompt_ids']),
+                'chosen_tokens': len(seq['chosen_ids']),
+                'rejected_tokens': len(seq['rejected_ids']),
+                'max_seq_tokens': len(seq['prompt_ids']) + max(len(seq['chosen_ids']), len(seq['rejected_ids'])),
+                'cuda_peak_allocated_bytes': torch.cuda.max_memory_allocated(),
+                'cuda_peak_reserved_bytes': torch.cuda.max_memory_reserved(),
+            })
+        with measured('reference_recheck'):
+            after_c, after_r = precompute_reference_logps(
+                model, [seq], device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)[0]
+        tolerance = 1e-5 if device == 'cpu' else .02
+        if abs(after_c - ref_c) > tolerance or abs(after_r - ref_r) > tolerance:
+            raise ValueError('frozen reference changed after optimizer step')
+        references.append({'row': index, 'before': [ref_c, ref_r], 'after': [after_c, after_r], 'atol': tolerance})
+    if frozen_before != _parameter_hashes(model, torch, trainable=False):
+        raise ValueError('optimizer changed the frozen base')
+    adapters_after = _parameter_hashes(model, torch, trainable=True)
+    changed = [name for name in adapters_before if adapters_before[name] != adapters_after[name]]
+    if not changed or not optimizer.state:
+        raise ValueError('optimizer made no trainable parameter update or state')
+    if any(not torch.isfinite(v).all() for state in optimizer.state.values() for v in state.values() if torch.is_tensor(v)):
+        raise ValueError('nonfinite optimizer state')
+    with measured('dev_evaluation'):
+        metrics = evaluate_dpo_split(model, sequences['dev'], ref_dev, beta=config.beta,
+                                     device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)
+    if 'eval_loss' not in metrics or not math.isfinite(metrics['eval_loss']):
+        raise ValueError('missing/nonfinite dev loss')
+    prompt = torch.tensor([sequences['dev'][0]['prompt_ids']], device=device)
+    model.eval()
+    with torch.no_grad(), measured('adapter_inference_before_save'):
+        with autocast_ctx():
+            expected_logits = model(input_ids=prompt, use_cache=False, logits_to_keep=1).logits.detach().float().cpu()
+    with measured('save'):
+        model.save_pretrained(output / 'adapter', safe_serialization=True)
+        tokenizer.save_pretrained(output / 'tokenizer')
+        torch.save(optimizer.state_dict(), output / 'optimizer.pt')
+    optimizer_state = torch.load(output / 'optimizer.pt', map_location='cpu', weights_only=True)
+    if not optimizer_state.get('state') or len(optimizer_state['state']) != len(optimizer.state):
+        raise ValueError('saved optimizer state did not reload')
+    del model, base_model, optimizer, parameters, grads, prompt, optimizer_state
+    gc.collect()
+    if device == 'cuda':
+        torch.cuda.empty_cache()
+    with measured('reload'):
+        restored = PeftModel.from_pretrained(model_factory(), output / 'adapter', is_trainable=False,
+                                             local_files_only=True, autocast_adapter_dtype=False, low_cpu_mem_usage=False)
+        restored.eval()
+    prompt = torch.tensor([sequences['dev'][0]['prompt_ids']], device=device)
+    with torch.no_grad(), measured('adapter_inference_after_reload'):
+        with autocast_ctx():
+            actual_logits = restored(input_ids=prompt, use_cache=False, logits_to_keep=1).logits.detach().float().cpu()
+    tolerance = 1e-6 if device == 'cpu' else .02
+    if not torch.isfinite(actual_logits).all() or not torch.allclose(expected_logits, actual_logits, atol=tolerance, rtol=0):
+        raise ValueError('saved/reloaded adapter inference differs')
+    restored_values = dict(restored.named_parameters())
+    if any(name not in restored_values for name in adapters_after):
+        raise ValueError('reloaded adapter parameter names changed')
+    for name, expected in adapters_after.items():
+        values = restored_values[name].detach().reshape(-1).contiguous().view(torch.uint8).cpu().numpy().tobytes()
+        if hashlib.sha256(values).hexdigest() != expected:
+            raise ValueError('reloaded adapter parameter bytes changed')
+    result = {'operation_seconds': durations, 'optimizer_steps': len(shapes), 'probe_train_rows': shapes,
+              'optimizer_settings': optimizer_settings, 'maximum_gradient_norm': maximum_gradient_norm,
+              'parameter_counts': parameter_counts,
+              'effective_trainer_arguments': {'engine': 'completion_only_decoupled_qlora_dpo_v1',
+                                              'completion_only_lm_head': True, 'ref_logps_precomputed': True,
+                                              'quantization': config.quantization, 'beta': config.beta,
+                                              'gradient_accumulation_steps': config.gradient_accumulation_steps},
+              'activation_checkpointing_enabled_for_backward': True,
+              'all_train_dev_rows_token_and_mask_audited': len(collated), 'collator_audit': collated,
+              'losses': losses, 'gradient_norms': gradients, 'changed_trainable_parameters': changed,
+              'frozen_base_unchanged': True, 'frozen_reference_checks': references,
+              'shape_memory_peaks': shape_peaks,
+              'optimizer_state_reloaded': True, 'dev_metrics': metrics,
+              'adapter_save_reload_inference_matched': True, 'reload_atol': tolerance,
+              'maximum_resident_bytes': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == 'darwin' else 1024)}
+    if device == 'cuda':
+        statistics = torch.cuda.memory_stats()
+        result.update(cuda_peak_allocated_bytes=max(torch.cuda.max_memory_allocated(), reference_peak['cuda_peak_allocated_bytes'],
+                                                   *(p['cuda_peak_allocated_bytes'] for p in shape_peaks)),
+                      cuda_peak_reserved_bytes=max(torch.cuda.max_memory_reserved(), reference_peak['cuda_peak_reserved_bytes'],
+                                                  *(p['cuda_peak_reserved_bytes'] for p in shape_peaks)),
+                      cuda_allocator_retries=statistics.get('num_alloc_retries'), cuda_ooms=statistics.get('num_ooms'),
+                      cuda_free_bytes_after=torch.cuda.mem_get_info()[0])
+    return result
+
+
 def _implementation():
     return {str(path.resolve()): _hash(path.read_bytes()) for path in sorted(Path(__file__).parent.glob('*.py'))}
 
@@ -349,7 +570,10 @@ def _execute(output, report, factory, tokenizer, sequences, rows, config, torch,
     report.update(schema_version=1, status='running', started_at=datetime.now(timezone.utc).isoformat(),
                   runtime=runtime, implementation_sha256=_implementation(),
                   configuration=config.model_dump(mode='json'),
-                  reference_policy='frozen_base_with_adapter_disabled', quantization='none',
+                  reference_policy='frozen_base_with_adapter_disabled',
+                  quantization=runtime.get('quantization', config.quantization),
+                  completion_only_lm_head=(config.profile == QLORA_PROFILE),
+                  ref_logps_precomputed=(config.profile == QLORA_PROFILE),
                   optimizer='torch.optim.AdamW', batch_pairs=1, use_cache=False,
                   gradient_checkpointing=True, resume_supported=False,
                   truncation_policy='complete_conversations_no_truncation_no_filtering',
@@ -362,7 +586,8 @@ def _execute(output, report, factory, tokenizer, sequences, rows, config, torch,
             (output / 'training_config.yaml').write_bytes(Path(report['config_path']).read_bytes())
             (output / 'training_data_manifest.json').write_bytes((Path(report['data_dir']) / 'training_manifest.json').read_bytes())
         _write(output / 'complete_token_sequences.json', sequences)
-        report['measurements'] = _run_operations(factory, tokenizer, sequences, rows, config, output, torch, runtime)
+        runner = _run_qlora_operations if config.profile == QLORA_PROFILE else _run_operations
+        report['measurements'] = runner(factory, tokenizer, sequences, rows, config, output, torch, runtime)
         if _implementation() != report['implementation_sha256']:
             raise ValueError('qualification source changed during execution')
         if report.get('input_sha256'):
@@ -390,14 +615,14 @@ def _execute(output, report, factory, tokenizer, sequences, rows, config, torch,
 
 def qualify_training(data_dir, config_path, variant, output, *, tokenizer_dir=None):
     config = load_training_config(config_path)
-    if config.profile != PROFILE:
-        raise ValueError('qualification requires the explicit practical profile; legacy floors are unchanged')
+    if config.profile not in PROFILES:
+        raise ValueError('qualification requires an explicit practical profile; legacy floors are unchanged')
     if config.lora_dropout != 0:
         raise ValueError('this frozen-reference qualification profile requires lora_dropout=0')
     report, rows = check_training(data_dir, config_path, variant, output)
     # check_training refuses every synthetic export before importing any runtime.
-    torch, runtime = _runtime()
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    torch, runtime = _runtime(profile=config.profile)
+    from transformers import AutoModelForCausalLM
     if tokenizer_dir is not None:
         from telemetry_reasoning.experiments import load_cpu_tokenizer
         tokenizer, lock = load_cpu_tokenizer(Path(tokenizer_dir))
@@ -408,21 +633,35 @@ def qualify_training(data_dir, config_path, variant, output, *, tokenizer_dir=No
     tokenizer.pad_token = tokenizer.eos_token
     sequences, lengths = audit_complete_sequences(rows, tokenizer, config.max_length)
     report.update(synthetic=False, qualification_scope='reviewed_export_cuda_optimizer_probe',
-                  profile_id=PROFILE, data_dir=str(Path(data_dir).resolve()), token_lengths=lengths,
+                  profile_id=config.profile, data_dir=str(Path(data_dir).resolve()), token_lengths=lengths,
                   tokenizer_lock=lock, invocation=[sys.executable, *sys.argv],
                   config_path=str(Path(config_path).resolve()),
                   config_sha256=_hash(Path(config_path).read_bytes()))
+
     def factory():
-        return AutoModelForCausalLM.from_pretrained(config.model_id, revision=config.revision,
-            local_files_only=True, trust_remote_code=False, use_safetensors=True, dtype=torch.bfloat16,
-            attn_implementation='sdpa', device_map={'': runtime['cuda_device']})
+        load_kwargs = dict(
+            revision=config.revision, local_files_only=True, trust_remote_code=False,
+            use_safetensors=True, dtype=torch.bfloat16, attn_implementation='sdpa',
+            device_map={'': runtime['cuda_device']},
+        )
+        if config.profile == QLORA_PROFILE:
+            from transformers import BitsAndBytesConfig
+            load_kwargs['quantization_config'] = BitsAndBytesConfig(
+                load_in_4bit=True, bnb_4bit_quant_type='nf4',
+                bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.bfloat16,
+            )
+        return AutoModelForCausalLM.from_pretrained(config.model_id, **load_kwargs)
     return _execute(output, report, factory, tokenizer, sequences, rows, config, torch, runtime)
 
 
-def tiny_cpu_smoke(output):
+def tiny_cpu_smoke(output, *, profile=PROFILE):
     """Actual random tiny DPO/PEFT operations, always explicitly synthetic."""
     if Path(output).exists() or Path(output).is_symlink():
         raise ValueError('qualification output must be absent')
+    if profile not in PROFILES:
+        raise ValueError('unsupported tiny CPU engine')
+    # Exercise the QLoRA loss/optimizer engine with an unquantized tiny base;
+    # CPU operations can never establish NF4/CUDA compatibility or admission.
     torch, runtime = _runtime(tiny=True)
     from tokenizers import Tokenizer
     from tokenizers.models import WordLevel
@@ -440,7 +679,8 @@ def tiny_cpu_smoke(output):
                       'chosen': [{'role': 'assistant', 'content': 'failure observed now'}],
                       'rejected': [{'role': 'assistant', 'content': 'success observed later'}]}
                      for word in ('now', 'later now')] for split in ('train', 'dev')}
-    config = TrainingConfig(profile=PROFILE, gradient_accumulation_steps=1, learning_rate=.001,
+    config = TrainingConfig(profile=profile, quantization=('bnb_nf4_bf16_v1' if profile == QLORA_PROFILE else 'none'),
+                            gradient_accumulation_steps=1, learning_rate=.001,
                             lora_rank=2, lora_alpha=4, target_modules=('q_proj', 'v_proj'), max_length=1024)
     sequences, lengths = audit_complete_sequences(rows, tokenizer, config.max_length)
     model_config = LlamaConfig(vocab_size=len(tokenizer), hidden_size=16, intermediate_size=32,
@@ -452,7 +692,7 @@ def tiny_cpu_smoke(output):
         torch.manual_seed(config.seed)
         return LlamaForCausalLM(model_config).to('cpu')
     report = {'synthetic': True, 'training_acceptance': 'synthetic_api_smoke_only',
-              'qualification_scope': 'random_tiny_cpu_api_smoke', 'profile_id': PROFILE,
+              'qualification_scope': 'random_tiny_cpu_api_smoke', 'profile_id': profile,
               'model_id': 'random_tiny_llama_no_project_weights', 'revision': None,
               'token_lengths': lengths, 'tiny_model_config': model_config.to_dict(),
               'invocation': [sys.executable, *sys.argv]}
@@ -463,11 +703,12 @@ def verify_qualification(path, *, config_path, data_dir, variant, runtime=None):
     """A synthetic/shorter/changed receipt can never admit project training."""
     path = Path(path)
     report = json.loads(path.read_text())
+    report_profile = report.get('profile_id')
     if (report.get('status') != 'completed' or report.get('synthetic') is not False
             or report.get('qualified_for_project_training') is not True
             or report.get('training_acceptance') != 'reviewed_annotations_supplied'
             or report.get('optimizer_acceptance') != 'measured_reviewed_cuda_probe'
-            or report.get('profile_id') != PROFILE
+            or report_profile not in PROFILES
             or report.get('qualification_scope') != 'reviewed_export_cuda_optimizer_probe'
             or report.get('model_variant') != variant or report.get('runtime', {}).get('device') != 'cuda'):
         raise ValueError('receipt is not genuine reviewed-data CUDA optimizer qualification')
@@ -477,9 +718,16 @@ def verify_qualification(path, *, config_path, data_dir, variant, runtime=None):
                  'device', 'dtype', 'quantization', 'sdk_implementation_sha256'):
         if name not in runtime or report['runtime'].get(name) != runtime[name]:
             raise ValueError(f'qualification device/runtime drift: {name}')
-    if report['runtime']['package_versions'] != PINS:
+    if report_profile == QLORA_PROFILE and (runtime.get('attention_policy') != 'sdpa_fused_only_no_math_fallback_v1'
+            or report['runtime'].get('attention_policy') != runtime['attention_policy']):
+        raise ValueError('qualification fused attention policy differs')
+    expected_pins = PROFILES[report_profile]
+    if report['runtime']['package_versions'] != expected_pins:
         raise ValueError('qualification runtime does not match the pinned profile')
-    expected_configuration = load_training_config(config_path).model_dump(mode='json')
+    expected_cfg = load_training_config(config_path)
+    if report_profile != expected_cfg.profile:
+        raise ValueError(f'qualification profile {report_profile} differs from configured {expected_cfg.profile}')
+    expected_configuration = expected_cfg.model_dump(mode='json')
     if report.get('configuration') != expected_configuration:
         raise ValueError('qualification effective configuration differs')
     actual_sources = {Path(name).name: value for name, value in _implementation().items()}
@@ -488,8 +736,12 @@ def verify_qualification(path, *, config_path, data_dir, variant, runtime=None):
         raise ValueError('qualification source changed')
     if report.get('config_sha256') != _hash(Path(config_path).read_bytes()):
         raise ValueError('qualification configuration changed')
-    if any(_hash((Path(data_dir) / name).read_bytes()) != expected for name, expected in report['input_sha256'].items()):
-        raise ValueError('qualification export changed')
+    for name, expected in report['input_sha256'].items():
+        relative = Path(name)
+        if relative.is_absolute() or '..' in relative.parts or '\\' in name:
+            raise ValueError('unsafe qualification export path')
+        if _hash((Path(data_dir) / name).read_bytes()) != expected:
+            raise ValueError('qualification export changed')
     for name, fingerprint in report['artifacts'].items():
         relative = Path(name)
         if (relative.is_absolute() or '..' in relative.parts or '\\' in name
@@ -518,6 +770,137 @@ def verify_qualification(path, *, config_path, data_dir, variant, runtime=None):
             raise ValueError('qualification contains missing/nonfinite optimizer measurements')
     if not math.isfinite(measurements.get('dev_metrics', {}).get('eval_loss', float('nan'))):
         raise ValueError('qualification lacks finite dev evaluation')
+    if report_profile == QLORA_PROFILE:
+        arguments = measurements.get('effective_trainer_arguments', {})
+        if (runtime['quantization'] != expected_cfg.quantization
+                or arguments.get('completion_only_lm_head') is not True
+                or arguments.get('ref_logps_precomputed') is not True
+                or arguments.get('quantization') != expected_cfg.quantization
+                or measurements.get('cuda_ooms') != 0
+                or not 0 < measurements.get('cuda_peak_allocated_bytes', 0)
+                <= measurements.get('cuda_peak_reserved_bytes', 0) <= runtime['cuda_total_bytes']):
+            raise ValueError('QLoRA qualification lacks measured NF4/completion/reference/memory proof')
+    return report
+
+
+def probe_memory_ceilings(output, config_path, lengths):
+    """Measure synthetic QLoRA CUDA VRAM ceilings at explicit token lengths.
+
+    Never qualifies project training; measures one completion-only step per
+    requested synthetic length using the exact QLoRA forward/backward engine.
+    """
+    output = Path(output)
+    if output.exists() or output.is_symlink():
+        raise ValueError('probe output must be absent')
+    if not lengths or any(type(n) is not int or n < 512 for n in lengths):
+        raise ValueError('--probe-lengths requires positive integer lengths >= 512')
+    config = load_training_config(config_path)
+    if config.profile != QLORA_PROFILE:
+        raise ValueError('memory ceiling probe requires cuda_bnb_nf4_dpo_20261120 configuration')
+    torch, runtime = _runtime(profile=config.profile)
+    from peft import LoraConfig, get_peft_model
+    from transformers import AutoModelForCausalLM, BitsAndBytesConfig, set_seed
+    set_seed(config.seed)
+    output.mkdir(parents=True, exist_ok=False)
+    receipt = output / 'memory_ceiling_probe.json'
+    report = {
+        'schema_version': 1, 'status': 'running', 'synthetic': True,
+        'qualified_for_project_training': False, 'training_acceptance': 'synthetic_memory_probe_only',
+        'optimizer_acceptance': 'pending', 'profile_id': config.profile,
+        'configuration': config.model_dump(mode='json'), 'runtime': runtime,
+        'implementation_sha256': _implementation(), 'config_sha256': _hash(Path(config_path).read_bytes()),
+        'probes': [], 'started_at': datetime.now(timezone.utc).isoformat(),
+    }
+    _write(receipt, report)
+    try:
+        base = AutoModelForCausalLM.from_pretrained(
+            config.model_id, revision=config.revision, local_files_only=True, trust_remote_code=False,
+            use_safetensors=True, dtype=torch.bfloat16, attn_implementation='sdpa',
+            device_map={'': runtime['cuda_device']},
+            quantization_config=BitsAndBytesConfig(
+                load_in_4bit=True, bnb_4bit_quant_type='nf4',
+                bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.bfloat16,
+            ),
+        )
+        base.config.use_cache = False
+        model = get_peft_model(base, LoraConfig(
+            r=config.lora_rank, lora_alpha=config.lora_alpha, lora_dropout=0.,
+            target_modules=list(config.target_modules), bias='none', task_type='CAUSAL_LM',
+        ))
+        model.enable_input_require_grads()
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant': False})
+        cast_trainable_lora_dtype(model, torch.bfloat16)
+        params = [p for p in model.parameters() if p.requires_grad]
+        optimizer = torch.optim.AdamW(params, lr=config.learning_rate)
+        device = runtime['cuda_device']
+        autocast_ctx = lambda: torch.amp.autocast('cuda', dtype=torch.bfloat16)
+        results = []
+        for total_tokens in lengths:
+            completion_len = min(512, total_tokens // 4)
+            prompt_len = total_tokens - completion_len
+            seq = {
+                'prompt_ids': [1000] * prompt_len,
+                'chosen_ids': [1001] * (completion_len - 1) + [128009],
+                'rejected_ids': [1002] * (completion_len - 1) + [128009],
+            }
+            torch.cuda.synchronize()
+            torch.cuda.reset_peak_memory_stats()
+            t0 = time.monotonic()
+            try:
+                optimizer.zero_grad(set_to_none=True)
+                model.train()
+                before = _parameter_hashes(model, torch, trainable=True)
+                ref_c, ref_r = precompute_reference_logps(
+                    model, [seq], device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)[0]
+                stats = decoupled_dpo_backward_step(
+                    model, seq, ref_chosen_logp=ref_c, ref_rejected_logp=ref_r,
+                    beta=config.beta, accum_divisor=config.gradient_accumulation_steps,
+                    device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
+                )
+                grads = [p.grad for p in params if p.grad is not None]
+                if not grads or any(not torch.isfinite(g).all() for g in grads):
+                    raise ValueError('memory probe produced missing/nonfinite gradients')
+                norm = sum(float(g.detach().float().norm().cpu()) ** 2 for g in grads) ** .5
+                if not math.isfinite(norm) or norm <= 0:
+                    raise ValueError('memory probe produced zero/nonfinite gradients')
+                torch.nn.utils.clip_grad_norm_(params, 1., error_if_nonfinite=True)
+                optimizer.step()
+                if before == _parameter_hashes(model, torch, trainable=True) or not optimizer.state:
+                    raise ValueError('memory probe did not perform a genuine parameter update')
+                torch.cuda.synchronize()
+                results.append({
+                    'total_tokens': total_tokens, 'prompt_tokens': prompt_len,
+                    'completion_tokens': completion_len, 'status': 'passed',
+                    'elapsed_s': time.monotonic() - t0, 'loss': stats['loss'],
+                    'gradient_norm': norm, 'parameter_update_verified': True,
+                    'cuda_peak_allocated_bytes': torch.cuda.max_memory_allocated(),
+                    'cuda_peak_reserved_bytes': torch.cuda.max_memory_reserved(),
+                })
+            except Exception as exc:
+                torch.cuda.synchronize()
+                results.append({
+                    'total_tokens': total_tokens, 'prompt_tokens': prompt_len,
+                    'completion_tokens': completion_len, 'status': 'failed',
+                    'error_type': type(exc).__name__, 'error_message': str(exc),
+                    'cuda_peak_allocated_bytes': torch.cuda.max_memory_allocated(),
+                    'cuda_peak_reserved_bytes': torch.cuda.max_memory_reserved(),
+                })
+                break
+    except BaseException as exc:
+        report.update(status='failed', failure={'type': type(exc).__name__, 'message': str(exc)},
+                      optimizer_acceptance='not_accepted', completed_at=datetime.now(timezone.utc).isoformat())
+        _write(receipt, report)
+        raise
+
+    report.update(
+        status='completed' if len(results) == len(lengths) and all(r['status'] == 'passed' for r in results) else 'failed',
+        optimizer_acceptance='synthetic_api_smoke_only', probes=results,
+        completed_at=datetime.now(timezone.utc).isoformat(),
+    )
+    if (_implementation() != report['implementation_sha256']
+            or _hash(Path(config_path).read_bytes()) != report['config_sha256']):
+        report.update(status='failed', failure={'type': 'InputDrift', 'message': 'source/config changed during memory probe'})
+    _write(receipt, report)
     return report
 
 
@@ -531,12 +914,18 @@ def main(argv=None):
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--run', action='store_true', help='genuine reviewed-data CUDA probe')
     action.add_argument('--tiny-cpu', action='store_true', help='synthetic tiny API smoke; never GPU/project acceptance')
+    action.add_argument('--tiny-qlora-cpu', action='store_true', help='unquantized tiny CPU test of the QLoRA loss engine; never NF4/CUDA acceptance')
+    action.add_argument('--probe-lengths', type=int, nargs='+', help='synthetic CUDA VRAM probe lengths; never qualifies training')
     args = parser.parse_args(argv)
     try:
-        if args.tiny_cpu:
+        if args.tiny_cpu or args.tiny_qlora_cpu:
             if any((args.data_dir, args.variant, args.tokenizer_dir)):
                 raise ValueError('--tiny-cpu cannot consume or relabel project/reviewed inputs')
-            report = tiny_cpu_smoke(args.output_dir)
+            report = tiny_cpu_smoke(args.output_dir, profile=QLORA_PROFILE if args.tiny_qlora_cpu else PROFILE)
+        elif args.probe_lengths is not None:
+            if any((args.data_dir, args.variant, args.tokenizer_dir)):
+                raise ValueError('--probe-lengths cannot consume or relabel project/reviewed inputs')
+            report = probe_memory_ceilings(args.output_dir, args.config, args.probe_lengths)
         else:
             if args.data_dir is None or args.variant is None:
                 raise ValueError('--data-dir and --variant are required')
@@ -550,4 +939,4 @@ def main(argv=None):
         print(f'qualification error: {exc}', file=sys.stderr)
         return 2
     print(json.dumps(report, allow_nan=False))
-    return 0
+    return 1 if report.get('status') == 'failed' else 0

@@ -125,6 +125,32 @@ def _load_run_manifests(paths: Sequence[Path]) -> dict[str, Any]:
     return out
 
 
+def _extract_completion_metadata(paths: Sequence[Path]) -> dict[tuple[str, str], dict[str, Any]]:
+    meta: dict[tuple[str, str], dict[str, Any]] = {}
+    for path in paths:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict):
+            raise ValueError("run manifest must be a JSON object")
+        provenance = manifest.get("backend_provenance", {})
+        if not isinstance(provenance, dict):
+            raise ValueError("run manifest backend_provenance must be an object")
+        if not isinstance(provenance.get("constraints", []), list) or not isinstance(manifest.get("requests", []), list):
+            raise ValueError("run manifest constraints and requests must be arrays")
+        by_prompt = {
+            c["prompt_sha256"]: c["completion"]
+            for c in provenance.get("constraints", [])
+            if isinstance(c, dict) and isinstance(c.get("prompt_sha256"), str) and isinstance(c.get("completion"), dict)
+        }
+        for req in manifest.get("requests", []):
+            if not isinstance(req, dict):
+                continue
+            key = (req.get("pair_id"), req.get("model_variant"))
+            comp = by_prompt.get(req.get("prompt_sha256"))
+            if isinstance(key[0], str) and isinstance(key[1], str) and comp is not None:
+                meta[key] = {**comp, "output_tokens": req.get("output_tokens"), "finish_reason": req.get("finish_reason")}
+    return meta
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--metadata", type=Path, required=True)
@@ -155,12 +181,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         indexed = index_predictions(read_predictions(*args.predictions), {t.pair_id for t in truth_all})
 
         views = load_views(args.bt_dir, truth) if args.bt_dir else None
+        completion_metadata = _extract_completion_metadata(args.run_manifest)
         result = evaluate(
             truth, indexed, cfg,
             variants=args.variants,
             views=views,
             injection_times=manifest.injection_times if manifest else None,
             initial_condition_ids=manifest.initial_condition_ids if manifest else None,
+            completion_metadata=completion_metadata or None,
         )
         result["split"] = args.split
         result["run_manifests"] = _load_run_manifests(args.run_manifest)

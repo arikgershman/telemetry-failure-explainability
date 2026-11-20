@@ -3,6 +3,9 @@
 Updated November 20, 2026. Execution follows the original
 [plan](todo-completion-plan-20261119.md) and its immutable checkbox map. This is
 an in-progress evidence ledger, not a declaration that the study is complete.
+The latest cross-agent reconciliation is [recorded separately](continuation-reconciliation-20261120.md).
+Dataset-v2 has now passed all five certification gates and production-v2 is published;
+[its evidence and context limits](dataset-v2-certification-20261120.md) do not resolve historical v1 gaps.
 
 - Baseline preserved at commit `2948b0a` and
   `runs/completion-20261119-r01/baseline-source.tar.gz`. The full native baseline
@@ -21,7 +24,7 @@ an in-progress evidence ledger, not a declaration that the study is complete.
   v3 prompt/completion bytes reproduced. Null was the raw top token and highest
   complete-candidate likelihood. Both explanations were forcibly closed at the
   wire limit; a raw merged JSON-boundary token was excluded. A new byte-aware
-  protocol is being implemented as a mechanical correction, with no improvement
+  protocol is implemented as a mechanical correction, with no improvement
   claim before evaluation.
 - Exact train/dev token audit counted **4,800/4,800 requests**. At 8,192 tokens
   with 512 reserved, Baseline 2 fits 198/800 under legacy JSON and 207/800 under
@@ -31,7 +34,7 @@ an in-progress evidence ledger, not a declaration that the study is complete.
 - Human-review tooling and packets include all **24 real HF abstentions**.
   Packets require two raters; zero ratings have been supplied. Preference packet
   tooling cannot promote proposals or blank forms to genuine annotations.
-- Training API qualification and strict adapter inference are being implemented.
+- Training API qualification and strict adapter inference are implemented with CPU evidence.
   The old 64/32 GiB training profile remains unqualified for the Alienware; its
   floors have not been reduced. No genuine reviewed optimizer run exists.
 

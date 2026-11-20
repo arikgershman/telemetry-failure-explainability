@@ -40,6 +40,8 @@ inference on the GPU, obtain reviewed train/dev preferences before GPU adapter
 optimization, and preserve held-out test data for the final study. Recover the
 original producer inputs and publish a newly certified dataset handoff separately.
 
+**Update (Nov. 20):** separately recorded dataset-v2 now passes all five certification gates, and production-v2 contains 1,000 enriched BTs. See [v2 evidence](docs/dataset-v2-certification-20261120.md) and the [cross-agent reconciliation](docs/continuation-reconciliation-20261120.md). Original v1 requirements remain open. The prospective reviewed cohort uses fitting pairs in existing groups (80 train / 19 dev); no annotations or GPU training acceptance are implied.
+
 ### Shared contracts: use these immediately
 
 All paths in this file are relative to the repository root. Paths marked **create** and their CLI flags are planned deliverables, not commands already implemented. The following files and APIs already exist:

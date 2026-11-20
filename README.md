@@ -17,6 +17,9 @@ reviewed preferences, GPU optimization, the held-out study, and archived dataset
 certification remain open. See [implementation status](docs/completion-status-20261119.md),
 [TODO.md](TODO.md), and the [GPU handoff](docs/gpu-handoff.md).
 
+A separately recorded [dataset-v2 is now certified](docs/dataset-v2-certification-20261120.md),
+with 1,000 enriched BTs and unchanged grouped splits. The [cross-agent reconciliation](docs/continuation-reconciliation-20261120.md) records current corrections, lossless context limits and remaining GPU/human gates.
+
 ## Quick start
 
 Use Python 3.10 or newer, from the repository root:

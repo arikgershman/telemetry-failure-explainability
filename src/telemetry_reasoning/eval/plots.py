@@ -397,6 +397,35 @@ def plot_variant_comparison(
     return fig
 
 
+def plot_condition_comparison(
+    comparison: Mapping[str, Any],
+    *,
+    title: str = "Matched NF4 Adapter Comparison",
+    metrics: Sequence[str] = ("coverage", "failure_mode_accuracy", "failed_subtask_accuracy", "joint_accuracy", "macro_f1"),
+) -> Figure:
+    """Compare matched adapter_disabled vs adapter_enabled scores on one shared cohort."""
+    fig = Figure(figsize=(8.6, 4.6), constrained_layout=True)
+    FigureCanvasAgg(fig)
+    ax = fig.subplots()
+    deltas = comparison.get("deltas", {})
+    width = 0.34
+    xs = list(range(len(metrics)))
+    disabled_vals = [deltas.get(m, {}).get("a") or 0.0 for m in metrics]
+    enabled_vals = [deltas.get(m, {}).get("b") or 0.0 for m in metrics]
+    bars_a = ax.bar([x - width / 2 for x in xs], disabled_vals, width=width, label="adapter_disabled", color="#7f8c8d")
+    bars_b = ax.bar([x + width / 2 for x in xs], enabled_vals, width=width, label="adapter_enabled", color="#1f77b4")
+    ax.bar_label(bars_a, labels=["n/a" if deltas.get(m, {}).get("a") is None else f"{v:.2f}" for m, v in zip(metrics, disabled_vals)], fontsize=7, padding=2)
+    ax.bar_label(bars_b, labels=["n/a" if deltas.get(m, {}).get("b") is None else f"{v:.2f}" for m, v in zip(metrics, enabled_vals)], fontsize=7, padding=2)
+    ax.set_xticks(xs, [m.replace("_", " ") for m in metrics], rotation=18, ha="right")
+    ax.set_ylim(0, 1.15)
+    ax.set_ylabel("fraction of ground-truth pairs")
+    n_pairs = comparison.get("n_pairs", 0)
+    ax.set_title(f"{title} (n={n_pairs})", fontsize=10)
+    ax.legend(fontsize=8, loc="upper right")
+    ax.grid(axis="y", alpha=0.25)
+    return fig
+
+
 def save_figure(fig: Figure, path: Union[str, Path], dpi: int = 150) -> Path:
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)

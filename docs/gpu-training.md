@@ -203,3 +203,13 @@ state, and matched saved/reloaded adapter logits at absolute 1e-6 tolerance.
 The process took 3.28 s and peaked at 451,018,752 resident bytes. These are CPU API
 measurements on a random tiny model, not 8B model fit, real human review, or
 Alienware optimizer qualification.
+
+## NF4 candidate and reviewed response encoding
+
+`configs/training-qualification-qlora-v1.yaml` is an **unqualified candidate** for the Alienware. It uses the exact completion-only, sequential DPO loss engine in `models/qlora_dpo.py`, with precomputed adapter-disabled references, zero LoRA dropout, fused SDPA only, and no CPU offload. A successful synthetic length probe cannot admit project training. The same reviewed export, config, source and CUDA runtime must pass `qualify_training.py --run` before the QLoRA launcher accepts its receipt.
+
+For this protocol, format genuinely reviewed preferences with both `--prompt-serialization telemetry_columnar_v1` and `--response-serialization observed_json_v2`. The latter records decoder-compatible JSON field order and validates the complete response against the exact observed citations and wire limits. The default `canonical_json_v1` response encoding remains available for historical/other consumers; existing exports and annotation hashes are never rewritten.
+
+The QLoRA launch accepts `--qualification`, `--llm-config configs/llm-production-v4-nf4.yaml`, and `--tokenizer-dir`. Its returned package contains the training and data receipts, recorded qualification, reference cache, safe adapter weights, tokenizer artifacts, and `adapter_spec.json`. The compatibility contract binds input serialization, output protocol, tokenizer, templates, base revision, precision and NF4 settings. Compare it only against its matched adapter-disabled NF4 control when measuring adapter gain.
+
+`qualify_training.py --tiny-qlora-cpu` exercises the real loss, reference, backward, optimizer and save/reload engine on random tiny **unquantized** CPU weights. Its receipt remains synthetic and cannot certify NF4, CUDA memory, genuine annotations or model quality.

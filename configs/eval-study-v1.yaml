@@ -1,0 +1,20 @@
+# Study evaluation configuration with grouped condition bootstrap CIs.
+eval:
+  expected_variants: [baseline_1, baseline_2, baseline_3, main]
+  min_n_for_reporting: 30
+  evidence:
+    timestamp_tol_s: 0.005
+    value_atol: 0.001
+    value_rtol: 0.01
+  onset:
+    enabled: true
+    timestamp_rule: latest_evidence_in_predicted_subtask
+  rubric:
+    n_pairs: 20
+    seed: 723
+    exclude_backends: [stub]
+  plots:
+    dpi: 150
+  uncertainty:
+    bootstrap_repeats: 1000
+    seed: 723

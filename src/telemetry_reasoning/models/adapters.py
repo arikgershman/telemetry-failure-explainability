@@ -40,6 +40,9 @@ def _relative(name: str) -> str:
     return name
 
 
+SemVer = Annotated[str, Field(strict=True, pattern=r"^[0-9]+\.[0-9]+\.[0-9]+(?:[a-zA-Z0-9.+-]*)$")]
+
+
 class AdapterCompatibility(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -55,12 +58,14 @@ class AdapterCompatibility(BaseModel):
     chat_template_sha256: Digest
     prompt_template_sha256: Digest
     dtype: Literal["float32", "float16", "bfloat16"]
-    quantization: Literal["none"]
+    quantization: Literal["none", "bnb_nf4_bf16_v1"]
 
     @model_validator(mode="after")
     def _tokenizer_matches(self) -> "AdapterCompatibility":
         if (self.base_model_id, self.base_revision) != (self.tokenizer_id, self.tokenizer_revision):
             raise ValueError("adapter tokenizer must match the exact base model/revision")
+        if self.quantization == "bnb_nf4_bf16_v1" and self.dtype != "bfloat16":
+            raise ValueError("bnb_nf4_bf16_v1 requires bfloat16 compute precision")
         return self
 
 
@@ -87,7 +92,8 @@ class TensorSpec(BaseModel):
 class AdapterSpec(AdapterCompatibility):
     schema_version: Literal[1]
     adapter_id: Nonempty
-    peft_version: Annotated[str, Field(strict=True, pattern=r"^[0-9]+\.[0-9]+\.[0-9]+(?:[a-zA-Z0-9.+-]*)$")]
+    peft_version: SemVer
+    bitsandbytes_version: SemVer | None = None
     adapter_dir: Nonempty
     training_run_manifest: Nonempty
     training_data_manifest: Nonempty
@@ -108,6 +114,10 @@ class AdapterSpec(AdapterCompatibility):
 
     @model_validator(mode="after")
     def _inventory(self) -> "AdapterSpec":
+        if self.quantization == "bnb_nf4_bf16_v1" and not self.bitsandbytes_version:
+            raise ValueError("bnb_nf4_bf16_v1 adapter requires pinned bitsandbytes_version")
+        if self.quantization == "none" and self.bitsandbytes_version is not None:
+            raise ValueError("unquantized adapter must not declare bitsandbytes_version")
         for name in self.files:
             _relative(name)
             if Path(name).suffix.lower() in {".bin", ".pt", ".pth", ".pkl", ".pickle", ".py"}:
@@ -370,6 +380,13 @@ def load_verified_adapter(base_model: Any, verified: VerifiedAdapter) -> Any:
     actual_peft = importlib.metadata.version("peft")
     if actual_peft != verified.spec.peft_version:
         raise ValueError(f"adapter requires pinned PEFT {verified.spec.peft_version}; found {actual_peft}")
+    if verified.spec.quantization == "bnb_nf4_bf16_v1":
+        try:
+            actual_bnb = importlib.metadata.version("bitsandbytes")
+        except importlib.metadata.PackageNotFoundError as exc:
+            raise ValueError("bnb_nf4_bf16_v1 adapter requires installed bitsandbytes") from exc
+        if actual_bnb != verified.spec.bitsandbytes_version:
+            raise ValueError(f"adapter requires pinned bitsandbytes {verified.spec.bitsandbytes_version}; found {actual_bnb}")
     config = getattr(base_model, "config", None)
     model_name = getattr(config, "_name_or_path", None)
     model_revision = getattr(config, "_commit_hash", None)
@@ -377,7 +394,17 @@ def load_verified_adapter(base_model: Any, verified: VerifiedAdapter) -> Any:
         raise ValueError("loaded base model does not match adapter's pinned identity")
     if str(getattr(base_model, "dtype", None)).removeprefix("torch.") != verified.spec.dtype:
         raise ValueError("loaded base model precision differs from adapter comparison requirements")
-    if (getattr(base_model, "is_loaded_in_4bit", False) or getattr(base_model, "is_loaded_in_8bit", False)
+    if verified.spec.quantization == "bnb_nf4_bf16_v1":
+        quant_config = (getattr(getattr(base_model, "hf_quantizer", None), "quantization_config", None)
+                        or getattr(config, "quantization_config", None))
+        if (getattr(base_model, "is_loaded_in_4bit", False) is not True
+                or getattr(base_model, "is_loaded_in_8bit", False)
+                or getattr(quant_config, "load_in_4bit", False) is not True
+                or getattr(quant_config, "bnb_4bit_quant_type", None) != "nf4"
+                or getattr(quant_config, "bnb_4bit_use_double_quant", False) is not True
+                or str(getattr(quant_config, "bnb_4bit_compute_dtype", None)).removeprefix("torch.") != verified.spec.dtype):
+            raise ValueError("adapter comparison requires the exact declared BnB NF4 BF16 base")
+    elif (getattr(base_model, "is_loaded_in_4bit", False) or getattr(base_model, "is_loaded_in_8bit", False)
             or getattr(base_model, "hf_quantizer", None) is not None
             or getattr(config, "quantization_config", None) is not None):
         raise ValueError("adapter comparison requires the declared unquantized base")
@@ -387,8 +414,19 @@ def load_verified_adapter(base_model: Any, verified: VerifiedAdapter) -> Any:
         match = re.fullmatch(r"base_model\.model\.(.+)\.lora_([AB])\.weight", name)
         if match is None or match[1] not in modules:
             raise ValueError("adapter target is absent from the loaded base model")
-        weight = getattr(modules[match[1]], "weight", None)
-        shape = tuple(getattr(weight, "shape", ()))
+        target = modules[match[1]]
+        weight = getattr(target, "weight", None)
+        if verified.spec.quantization == "bnb_nf4_bf16_v1":
+            in_features = getattr(target, "in_features", None)
+            out_features = getattr(target, "out_features", None)
+            if (type(in_features) is not int or type(out_features) is not int
+                    or in_features <= 0 or out_features <= 0):
+                raise ValueError("adapter target lacks valid 4-bit linear feature dimensions")
+            if getattr(weight, "quant_state", None) is None and type(target).__name__ != "Linear4bit":
+                raise ValueError("adapter target is not a 4-bit quantized linear layer")
+            shape = (out_features, in_features)
+        else:
+            shape = tuple(getattr(weight, "shape", ()))
         if len(shape) != 2 or (match[2] == "A" and tensor.shape[1] != shape[1]) or (match[2] == "B" and tensor.shape[0] != shape[0]):
             raise ValueError("adapter target tensor shape is incompatible with loaded base weight")
     peft = importlib.import_module("peft")

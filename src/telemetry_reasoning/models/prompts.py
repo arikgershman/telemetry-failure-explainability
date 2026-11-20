@@ -19,7 +19,7 @@ from telemetry_reasoning.schemas import (
     FailureMode, PairedBehaviorTree, Subtask, TelemetryFeature,
 )
 from telemetry_reasoning.models.prompt_serialization import (
-    COLUMNAR, COMPACT_INSTRUCTIONS, LEGACY, serialize_view,
+    COLUMNAR, COMPACT_INSTRUCTIONS, LEGACY, deserialize_view, serialize_view,
 )
 
 
@@ -79,6 +79,32 @@ class Prompt:
             {"role": "system", "content": self.system},
             {"role": "user", "content": self.user},
         ]
+
+
+def restore_prompt(messages: list[dict[str, str]], variant: str, *, serialization: str,
+                   template_dir: Path | None = None) -> Prompt:
+    """Check exported messages against the exact template and lossless encoding.
+
+    This reconstructs an already reviewed prompt without requiring the original
+    BT path on the training machine. It never changes the exported messages.
+    """
+    selected = ModelVariant(variant)
+    if (len(messages) != 2 or messages[0] != {"role": "system", "content": SYSTEM_PROMPT}
+            or set(messages[1]) != {"role", "content"} or messages[1]["role"] != "user"):
+        raise ValueError("exported messages differ from the inference message contract")
+    raw = _load_template(DEFAULT_TEMPLATE_DIR if template_dir is None else Path(template_dir), selected)
+    before, after = raw.decode("utf-8").split(PAYLOAD_PLACEHOLDER)
+    prefix = (COMPACT_INSTRUCTIONS if serialization == COLUMNAR else "") + before
+    user = messages[1]["content"]
+    if not user.startswith(prefix) or not user.endswith(after):
+        raise ValueError("exported prompt does not match the declared inference template")
+    encoded = user[len(prefix):len(user) - len(after) if after else None]
+    payload = deserialize_view(encoded, serialization)
+    _check_payload(payload, selected)
+    if serialize_view(payload, serialization) != encoded:
+        raise ValueError("exported prompt is not the exact canonical inference representation")
+    return Prompt(selected, SYSTEM_PROMPT, user, payload, hashlib.sha256(raw).hexdigest(),
+                  hashlib.sha256(_canonical_json(messages).encode("utf-8")).hexdigest(), serialization)
 
 
 def _canonical_json(value: Any) -> str:

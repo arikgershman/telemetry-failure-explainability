@@ -40,10 +40,10 @@ def _script(name):
 
 def _profile(config):
     if (config.device != "cuda" or config.dtype != "bfloat16" or config.batch_size != 1
-            or config.quantization != "none" or config.prefill_chunk_size is None
+            or config.quantization not in ("none", "bnb_nf4_bf16_v1") or config.prefill_chunk_size is None
             or config.attention_implementation != "sdpa" or not config.fused_attention_only
-            or config.decoding_constraint not in ("observed_json_v1", "observed_json_v2") or not config.local_files_only):
-        raise ValueError("Qualification requires a cache-only BF16 CUDA observed-JSON profile: bounded prefill, fused SDPA, batch_size=1")
+            or config.decoding_constraint not in ("none", "observed_json_v1", "observed_json_v2") or not config.local_files_only):
+        raise ValueError("Qualification requires a cache-only BF16/NF4 CUDA profile: bounded prefill, fused SDPA, batch_size=1")
 
 
 def _selected(manifest, config):
@@ -184,7 +184,8 @@ def _validate_inference(bundle, root, selected, config, probe, state):
     for record in (request, completion, prediction):
         if (record.get("pair_id"), record.get("model_variant")) != (selected["pair_id"], selected["model_variant"]):
             raise ValueError("Qualification request identity changed")
-    if any(record.get(key) for record in (request, completion) for key in ("error_type", "error_message")):
+    raw_control = config.decoding_constraint == "none"
+    if not raw_control and any(record.get(key) for record in (request, completion) for key in ("error_type", "error_message")):
         raise ValueError("Qualification retained an inference error")
     if (request.get("input_tokens") != selected["input_tokens"]
             or request.get("prompt_sha256") != prompt.prompt_sha256
@@ -197,14 +198,29 @@ def _validate_inference(bundle, root, selected, config, probe, state):
             or completion.get("completion_sha256") != hashlib.sha256(completion["text"].encode()).hexdigest()
             or completion.get("response_normalization") != response_normalization(completion["text"], config.response_policy)
             or request.get("completion_sha256") != completion.get("completion_sha256")
-            or any(record.get("finish_reason") != "eos" for record in (request, completion))
+            or any(record.get("finish_reason") not in (("eos", "length") if raw_control else ("eos",))
+                   for record in (request, completion))
+            or request.get("finish_reason") != completion.get("finish_reason")
             or not _positive_int(completion.get("output_tokens"))
             or completion["output_tokens"] > config.max_new_tokens
             or request.get("output_tokens") != completion["output_tokens"]
             or any(record.get("token_count_method") != "tokenizer" for record in (request, completion))):
         raise ValueError("Qualification lacks matching token counts, exact prompt/raw text, or a complete EOS-terminated response")
-    parsed = parse_response(completion["text"], prompt, selected["pair_id"], "hf", response_policy=config.response_policy)
-    if (parsed != prediction or parsed["status"] not in ("ok", "abstain")
+    try:
+        parsed = parse_response(completion["text"], prompt, selected["pair_id"], "hf", response_policy=config.response_policy)
+    except ValueError as exc:
+        if not raw_control or any(record.get("error_type") != type(exc).__name__
+                                  or record.get("error_message") != str(exc)[:1000]
+                                  for record in (request, completion)):
+            raise ValueError("Qualification raw control error does not independently reproduce") from exc
+        parsed = {"pair_id": selected["pair_id"], "model_variant": selected["model_variant"],
+                  "predicted_failure_mode": None, "predicted_subtask": None,
+                  "explanation": f"Inference rejected ({type(exc).__name__}): {str(exc)[:240]}",
+                  "evidence": [], "status": "error", "backend": "hf"}
+    else:
+        if any(record.get(key) for record in (request, completion) for key in ("error_type", "error_message")):
+            raise ValueError("Qualification contains an error that raw completion replay does not reproduce")
+    if (parsed != prediction or parsed["status"] not in (("ok", "abstain", "error") if raw_control else ("ok", "abstain"))
             or request.get("status") != parsed["status"] or completion.get("status") != parsed["status"]):
         raise ValueError("Qualification response does not independently reproduce schema/evidence acceptance")
     saved_config = dict(manifest.get("config", {}))
@@ -246,14 +262,17 @@ def _validate_inference(bundle, root, selected, config, probe, state):
             or provenance.get("execution_policy") != execution_policy(config)
             or provenance.get("weights_loaded") is not True or provenance.get("tokenizer_loaded") is not True
             or provenance.get("device") != "cuda" or provenance.get("dtype") != config.dtype
-            or provenance.get("batch_size") != 1 or provenance.get("quantization") != "none"
+            or provenance.get("batch_size") != 1 or provenance.get("quantization") != config.quantization
             or provenance.get("token_count_method") != "tokenizer"
+            or (config.quantization == "bnb_nf4_bf16_v1" and provenance.get("effective_quantization") != {
+                "load_in_4bit": True, "quant_type": "nf4",
+                "use_double_quant": True, "compute_dtype": "bfloat16"})
             or not isinstance(resources, dict) or resources.get("policy") != MEMORY_POLICY
             or resources.get("host_admissible") is not True
             or resources.get("cuda_total_memory_bytes") != state.get("total_memory_bytes")
             or type(provenance.get("native_context_window_tokens")) is not int
             or provenance["native_context_window_tokens"] < config.context_window_tokens):
-        raise ValueError("Qualification lacks actual v3 CUDA model execution provenance")
+        raise ValueError("Qualification lacks actual v3/v4 CUDA model execution provenance")
     for resource in ("model", "tokenizer"):
         identity = provenance.get(resource, {})
         if (identity.get("id") != config.model_id or identity.get("requested_revision") != config.revision
@@ -264,7 +283,10 @@ def _validate_inference(bundle, root, selected, config, probe, state):
     static_constraints = ([{k: v for k, v in r.items() if k != "completion"} for r in constraints]
                           if isinstance(constraints, list) and all(isinstance(r, dict) for r in constraints)
                           and config.decoding_constraint == "observed_json_v2" else constraints)
-    if (not isinstance(constraints, list) or len(constraints) != 1
+    if raw_control:
+        if constraints != [] or expected_constraint is not None:
+            raise ValueError("Unconstrained qualification unexpectedly applied an output constraint")
+    elif (not isinstance(constraints, list) or len(constraints) != 1
             or not isinstance(expected_constraint, dict)
             or static_constraints != [{"prompt_sha256": prompt.prompt_sha256, **expected_constraint}]
             or constraints[0].get("policy") != config.decoding_constraint
@@ -376,6 +398,9 @@ def qualify_experiment(*, bundle, kernel_report, output_dir):
             receipt["device_state"] = _device_state(backend)
             receipt["backend_provenance"] = result.manifest.get("backend_provenance")
             _validate_inference(bundle, staged, selected, config, probe, receipt["device_state"])
+            if config.decoding_constraint == "none":
+                receipt["qualification_scope"] = "bounded_raw_control_execution_only"
+                receipt["response_acceptance"] = result.predictions[0]["status"] in ("ok", "abstain")
             if exp.verify_experiment(bundle) != manifest or exp._sources() != source_files:
                 raise ValueError("Qualification inputs or implementation changed during execution")
             if kernel_report.read_bytes() != probe_bytes:
@@ -424,6 +449,11 @@ def verify_qualification(bundle, qualification_path):
     if receipt.get("kernel_probe_source_binding") != _validate_kernel(probe, config):
         raise ValueError("Qualification probe source-binding declaration changed")
     provenance = _validate_inference(bundle, root, selected, config, probe, receipt.get("device_state", {}))
+    if config.decoding_constraint == "none":
+        prediction = [json.loads(line) for line in (root / "inference" / f"{selected['model_variant']}.jsonl").read_text().splitlines() if line.strip()][0]
+        if (receipt.get("qualification_scope") != "bounded_raw_control_execution_only"
+                or receipt.get("response_acceptance") is not (prediction["status"] in ("ok", "abstain"))):
+            raise ValueError("Raw control qualification must distinguish execution from response acceptance")
     if receipt.get("backend_provenance") != provenance:
         raise ValueError("Qualification receipt differs from measured HF provenance")
     return receipt

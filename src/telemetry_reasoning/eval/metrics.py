@@ -499,6 +499,116 @@ def grouped_uncertainty(
             "repeats": repeats, "seed": seed, "confidence": 0.95, "intervals": intervals}
 
 
+def paired_grouped_delta_uncertainty(
+    pairs_a: Sequence[tuple[TruthRecord, Outcome]],
+    pairs_b: Sequence[tuple[TruthRecord, Outcome]],
+    initial_condition_ids: Mapping[str, str],
+    *,
+    repeats: int = 1000,
+    seed: int = 723,
+) -> dict[str, Any]:
+    """Paired cluster percentile bootstrap of (metric_b - metric_a) over shared groups."""
+    if type(repeats) is not int or repeats < 1:
+        raise ValueError("bootstrap repeats must be positive")
+    if len(pairs_a) != len(pairs_b) or any(
+        ta != tb
+        for (ta, _), (tb, _) in zip(pairs_a, pairs_b, strict=True)
+    ):
+        raise ValueError("paired bootstrap requires identical aligned truth cohorts")
+    if len({(t.task, t.pair_id) for t, _ in pairs_a}) != len(pairs_a):
+        raise ValueError("paired bootstrap truth cohort contains duplicate pairs")
+    groups: dict[tuple[str, str], list[int]] = {}
+    for idx, (truth, _) in enumerate(pairs_a):
+        condition = initial_condition_ids.get(truth.pair_id)
+        if not isinstance(condition, str) or not condition.strip():
+            raise ValueError(f"missing initial-condition group for {truth.pair_id}")
+        groups.setdefault((truth.task, condition), []).append(idx)
+    names = (
+        "coverage", "failure_mode_accuracy", "failed_subtask_accuracy",
+        "joint_accuracy", "macro_f1", "abstain_rate", "error_rate",
+    )
+    obs_a, obs_b = _slice_metrics(pairs_a), _slice_metrics(pairs_b)
+    draws: dict[str, list[float]] = {name: [] for name in names}
+    rng = random.Random(seed)
+    keys = sorted(groups)
+    for _ in range(repeats if keys else 0):
+        indices = [idx for _key in keys for idx in groups[rng.choice(keys)]]
+        ma = _slice_metrics([pairs_a[idx] for idx in indices])
+        mb = _slice_metrics([pairs_b[idx] for idx in indices])
+        for name in names:
+            va, vb = ma[name], mb[name]
+            if va is not None and vb is not None:
+                draws[name].append(vb - va)
+    deltas = {}
+    for name in names:
+        va, vb = obs_a[name], obs_b[name]
+        obs_delta = (vb - va) if (va is not None and vb is not None) else None
+        vals = sorted(draws[name])
+        low = vals[max(0, math.ceil(0.025 * len(vals)) - 1)] if vals else None
+        high = vals[max(0, math.ceil(0.975 * len(vals)) - 1)] if vals else None
+        deltas[name] = {
+            "a": va,
+            "b": vb,
+            "delta": obs_delta,
+            "low": low,
+            "high": high,
+            "ci_excludes_zero": (low is not None and high is not None and (low > 0 or high < 0)),
+        }
+    return {
+        "computed": bool(keys),
+        "method": "paired_group_percentile_bootstrap_nearest_rank_v1",
+        "group_unit": "(task, initial_condition_id)",
+        "n_groups": len(keys),
+        "n_pairs": len(pairs_a),
+        "repeats": repeats,
+        "seed": seed,
+        "confidence": 0.95,
+        "deltas": deltas,
+    }
+
+
+def _completion_stats(
+    outcomes: Sequence[tuple[TruthRecord, Outcome]],
+    variant: str,
+    completion_metadata: Optional[Mapping[tuple[str, str], Mapping[str, Any]]],
+) -> dict[str, Any]:
+    if not completion_metadata:
+        return {"evaluated": False}
+    matched = [
+        (outcome, completion_metadata[(truth.pair_id, variant)])
+        for truth, outcome in outcomes
+        if (truth.pair_id, variant) in completion_metadata
+    ]
+    if not matched:
+        return {"evaluated": False}
+    natural = sum(1 for _, meta in matched if meta.get("explanation_termination") == "natural_model_choice")
+    forced = sum(1 for _, meta in matched if meta.get("explanation_termination") == "forced_budget_closure")
+    other = len(matched) - natural - forced
+    by_status: dict[str, dict[str, int]] = {}
+    output_tokens = [meta["output_tokens"] for _, meta in matched if type(meta.get("output_tokens")) is int]
+    for outcome, meta in matched:
+        bucket = by_status.setdefault(outcome.kind, {"natural_model_choice": 0, "forced_budget_closure": 0, "other": 0})
+        term = meta.get("explanation_termination")
+        if term in ("natural_model_choice", "forced_budget_closure"):
+            bucket[term] += 1
+        else:
+            bucket["other"] += 1
+    return {
+        "evaluated": True,
+        "n_tracked": len(matched),
+        "n_intended": len(outcomes),
+        "n_untracked": len(outcomes) - len(matched),
+        "natural_model_choice": natural,
+        "forced_budget_closure": forced,
+        "other": other,
+        "natural_rate": _rate(natural, len(matched)),
+        "forced_rate": _rate(forced, len(matched)),
+        "by_status": by_status,
+        "mean_output_tokens": (sum(output_tokens) / len(output_tokens)) if output_tokens else None,
+        "max_output_tokens": max(output_tokens) if output_tokens else None,
+    }
+
+
 # --------------------------------------------------------------------------- #
 # Evaluation
 # --------------------------------------------------------------------------- #
@@ -511,6 +621,7 @@ def evaluate(
     views: Optional[Mapping[str, Mapping[str, Any]]] = None,
     injection_times: Optional[Mapping[str, float]] = None,
     initial_condition_ids: Optional[Mapping[str, str]] = None,
+    completion_metadata: Optional[Mapping[tuple[str, str], Mapping[str, Any]]] = None,
 ) -> dict[str, Any]:
     """Score every variant against ``truth``. All truth pairs are scored for every variant."""
     in_scope = {t.pair_id for t in truth}
@@ -539,6 +650,7 @@ def evaluate(
         slices = {"all": _slice_metrics(outcomes)}
         for task in tasks_present:
             slices[task] = _slice_metrics([(t, o) for t, o in outcomes if t.task == task])
+        completeness = _completion_stats(outcomes, variant, completion_metadata)
 
         entry: dict[str, Any] = {
             "backends": backends,
@@ -547,7 +659,8 @@ def evaluate(
             "request_coverage": _rate(sum(o.record is not None for _, o in outcomes), len(outcomes)),
             "diagnostic_quality_evaluated": bool(truth),
             "explanation_review_complete": False,
-            "explanation_completeness_evaluated": False,
+            "explanation_completeness_evaluated": bool(completeness.get("evaluated")),
+            "explanation_completeness": completeness,
             "uncertainty": (grouped_uncertainty(outcomes, initial_condition_ids or {},
                             repeats=cfg.uncertainty.bootstrap_repeats, seed=cfg.uncertainty.seed)
                             if cfg.uncertainty.bootstrap_repeats else {"computed": False}),
