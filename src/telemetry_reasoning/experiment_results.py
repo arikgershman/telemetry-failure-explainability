@@ -17,6 +17,7 @@ import subprocess
 import sys
 
 from telemetry_reasoning import experiments as exp
+from telemetry_reasoning.experiment_conditions import condition_for, verify_condition_adapter
 from telemetry_reasoning.eval.contracts import read_predictions
 from telemetry_reasoning.models.llm import MEMORY_POLICY, _hash, execution_policy, load_llm_config, response_normalization
 from telemetry_reasoning.models.prompts import TEMPLATE_FILENAMES
@@ -75,7 +76,7 @@ def _task_accounting(task, target, manifest):
                 if row["task"] == task}
     fitting = {(row["pair_id"], row["model_variant"]) for row in manifest["token_budget"]
                if row["task"] == task and row["fits"]}
-    parsed = read_predictions(*(target / "inference" / f"{variant}.jsonl" for variant in exp.VARIANTS))
+    parsed = read_predictions(*(target / "inference" / f"{variant}.jsonl" for variant in condition_for(manifest).variants))
     predictions = _coverage([row.model_dump(mode="json") for row in parsed.records], expected)
     predictions["invalid_lines"] = [
         {"source": Path(row.source).name, "line": row.line_no, "reason": row.message,
@@ -93,6 +94,8 @@ def _verify_inputs(bundle, results):
     except AttributeError as exc:
         raise ValueError("Malformed experiment bundle manifest") from exc
     receipt = exp._json(results / "experiment_receipt.json")
+    if condition_for(receipt) != condition_for(manifest):
+        raise ValueError("GPU receipt condition differs from the frozen experiment")
     if (not isinstance(receipt, dict) or receipt.get("run_version") != 1 or receipt.get("backend") not in ("hf", "stub")
             or receipt.get("bundle_manifest_sha256") != exp._fingerprint(bundle / "bundle_manifest.json")["sha256"]
             or receipt.get("split") != manifest["split"]
@@ -126,6 +129,8 @@ def _verify_inputs(bundle, results):
 def _check_recorded_settings(bundle, target, manifest, backend, *, allow_response_errors=False):
     """Check configuration and accounting using stdlib, never a tokenizer import."""
     config = load_llm_config(bundle / "configs/llm.yaml")
+    condition = condition_for(manifest)
+    variants = condition.variants
     inference = exp._json(target / "inference/run_manifest.json")
     expected_config = config.model_dump(mode="json")
     recorded_config = inference.get("config", {})
@@ -142,11 +147,18 @@ def _check_recorded_settings(bundle, target, manifest, backend, *, allow_respons
     if (normalized != expected_config or inference.get("config_sha256") != _hash(recorded_config)
             or inference.get("backend") != backend or inference.get("synthetic") is not (backend == "stub")
             or inference.get("response_policy") != config.response_policy
-            or inference.get("variants") != list(exp.VARIANTS)
+            or inference.get("variants") != list(variants)
             or inference.get("model") != {"id": config.model_id, "revision": config.revision,
                                           "type": "instruction_tuned"}
             or inference.get("tokenizer") != {"id": config.model_id, "revision": config.revision}):
         raise ValueError("Inference settings or model identity differ from the frozen bundle")
+    # Old base manifests predate this explicit field. Adapter deployment never
+    # inherits that compatibility allowance.
+    declared = inference.get("experiment_condition")
+    expected_condition = {"condition_version": 1, "name": condition.name, "variants": list(variants)}
+    if (declared is not None and (not isinstance(declared, dict) or type(declared.get("condition_version")) is not int
+                                 or declared != expected_condition)) or (condition.name != "base" and declared is None):
+        raise ValueError("Inference condition/variant scope differs from its frozen bundle")
     expected_decoding = {"do_sample": False, "num_beams": 1,
                          "batch_size": config.batch_size if backend == "hf" else 1,
                          "seed": config.seed, "max_new_tokens": config.max_new_tokens}
@@ -154,7 +166,7 @@ def _check_recorded_settings(bundle, target, manifest, backend, *, allow_respons
         raise ValueError("Inference decoding settings differ from the frozen bundle")
     requests = {(row["pair_id"], row["model_variant"]): row for row in inference["requests"]}
     predictions = {(row.pair_id, row.model_variant): row for row in read_predictions(
-        *(target / "inference" / f"{variant}.jsonl" for variant in exp.VARIANTS)).records}
+        *(target / "inference" / f"{variant}.jsonl" for variant in variants)).records}
     for key, request in requests.items():
         template = config.prompt_dir / TEMPLATE_FILENAMES[key[1]]
         if (request.get("template_sha256") != hashlib.sha256(template.read_bytes()).hexdigest()
@@ -201,6 +213,7 @@ def _check_recorded_settings(bundle, target, manifest, backend, *, allow_respons
         if (provenance.get("weights_loaded") is not True or provenance.get("device") != "cuda"
                 or provenance.get("tokenizer_loaded") is not True
                 or provenance.get("implementation") != (
+                    "transformers_batched_greedy_v4" if config.decoding_constraint == "observed_json_v2" else
                     "transformers_batched_greedy_v3" if config.prefill_chunk_size is not None
                     or config.decoding_constraint != "none" else "transformers_batched_greedy_v2")
                 or provenance.get("token_count_method") != "tokenizer"
@@ -214,21 +227,46 @@ def _check_recorded_settings(bundle, target, manifest, backend, *, allow_respons
                 or type(provenance.get("native_context_window_tokens")) is not int
                 or provenance["native_context_window_tokens"] < config.context_window_tokens):
             raise ValueError("Real GPU inference requires recorded CUDA weight loading")
+        adapter = provenance.get("adapter")
+        if condition.name == "base":
+            if adapter is not None:
+                raise ValueError("Base condition unexpectedly loaded an adapter")
+        else:
+            verified_adapter = verify_condition_adapter(bundle, manifest)
+            if adapter != {"condition": condition.name, "verified": True, **verified_adapter.provenance()}:
+                raise ValueError("GPU adapter provenance or enabled/disabled condition differs from its frozen specification")
         if config.prefill_chunk_size is not None or config.decoding_constraint != "none":
             if provenance.get("execution_policy") != execution_policy(config):
                 raise ValueError("GPU execution policy differs from the frozen bundle")
         fitting = [row for row in manifest["token_budget"]
                    if row["task"] == target.name and row["fits"]]
-        if config.decoding_constraint == "observed_json_v1":
+        if config.decoding_constraint in ("observed_json_v1", "observed_json_v2"):
             expected_constraints = [{"prompt_sha256": row["prompt_sha256"], **row["output_constraint"]}
                                     for row in fitting]
             actual_constraints = provenance.get("constraints")
-            if (not isinstance(actual_constraints, list) or
-                    Counter(_hash(row) for row in actual_constraints) !=
+            if (not isinstance(actual_constraints, list) or any(not isinstance(row, dict) for row in actual_constraints) or
+                    Counter(_hash({k: v for k, v in row.items() if k != "completion"}
+                                  if config.decoding_constraint == "observed_json_v2" else row) for row in actual_constraints) !=
                     Counter(_hash(row) for row in expected_constraints)):
                 raise ValueError("GPU output constraints differ from CPU-compiled observation choices")
             if any(row.get("finish_reason") != "eos" for row in completions):
                 raise ValueError("Constrained generation did not finish its complete JSON object with EOS")
+            if config.decoding_constraint == "observed_json_v2":
+                from telemetry_reasoning.models.constrained_bytes import validate_completion_text
+                from telemetry_reasoning.models.prompts import build_prompt
+                from telemetry_reasoning.schemas import PairedBehaviorTree
+                expected_endings = []
+                bounds = {row["prompt_sha256"]: row["output_constraint"]["worst_case_tokens_including_eos"] for row in fitting}
+                for row in completions:
+                    tree = PairedBehaviorTree.model_validate_json((bundle / "tasks" / target.name / "bt" / f"pair_{row['pair_id']}_bt.json").read_bytes())
+                    prompt = build_prompt(tree, row["model_variant"], template_dir=config.prompt_dir,
+                                          serialization=config.prompt_serialization)
+                    ending = validate_completion_text(prompt, row["text"], max_new_tokens=config.max_new_tokens)
+                    if not ending["complete"] or row["output_tokens"] > bounds[prompt.prompt_sha256]:
+                        raise ValueError("v2 completion violates its proved complete-output bound")
+                    expected_endings.append((prompt.prompt_sha256, _hash(ending)))
+                if Counter((r["prompt_sha256"], _hash(r.get("completion"))) for r in actual_constraints) != Counter(expected_endings):
+                    raise ValueError("v2 natural/forced completion metadata differs from independent byte replay")
         if config.prefill_chunk_size is not None:
             memory = provenance.get("request_memory")
             if not isinstance(memory, list) or len(memory) != len(fitting):
@@ -277,7 +315,7 @@ def verify_gpu_results(bundle, results, *, score_response_errors=False):
                 row["full_request_acceptance"] for row in coverage.values())}
     from telemetry_reasoning.eval.acceptance import acceptance_state
     predictions = [row.model_dump(mode="json") for task in exp.TASKS for row in read_predictions(
-        *(results / task / "inference" / f"{variant}.jsonl" for variant in exp.VARIANTS)).records]
+        *(results / task / "inference" / f"{variant}.jsonl" for variant in condition_for(manifest).variants)).records]
     report["acceptance_state"] = acceptance_state(report, predictions)
     return report
 
@@ -314,9 +352,9 @@ def evaluate_results(*, bundle, results, output_dir, score_response_errors=False
             destination.mkdir()
             command = [sys.executable, "scripts/evaluate.py", "--metadata", str(source / "metadata.csv"),
                        "--predictions", str(source / "baseline_1.jsonl"),
-                       *(str(target / "inference" / f"{variant}.jsonl") for variant in exp.VARIANTS),
+                       *(str(target / "inference" / f"{variant}.jsonl") for variant in condition_for(manifest).variants),
                        "--bt-dir", str(source / "bt"), "--manifest", str(source / "task_manifest.json"),
-                       "--split", manifest["split"], "--variants", "baseline_1", *exp.VARIANTS,
+                       "--split", manifest["split"], "--variants", "baseline_1", *condition_for(manifest).variants,
                        "--config", str(bundle / "configs/eval.yaml"), "--run-manifest",
                        str(source / "baseline_1.manifest.json"), str(target / "inference/run_manifest.json"),
                        "--output-dir", str(destination / "evaluation")]

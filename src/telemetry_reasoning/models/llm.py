@@ -747,11 +747,17 @@ class HFBackend:
             memory = {"prompt_sha256": [prompt.prompt_sha256 for prompt in prompts],
                       "input_tokens": counts, "prefill_chunk_size": self.config.prefill_chunk_size,
                       "kv_cache_estimate_bytes": kv_cache_bytes, "completed": False}
+            if self.config.decoding_constraint == "observed_json_v2":
+                from telemetry_reasoning.models.decoding_diagnostics import memory_snapshot
+                memory["runtime_memory_before"] = memory_snapshot(self._torch, self.config.device)
         try:
             with self._torch.inference_mode(), attention_context, diagnostic_context, adapter_context:
                 generated = self._model.generate(**inputs, generation_config=generation_config, **callbacks)
             if memory is not None:
                 self._torch.cuda.synchronize()
+                if self.config.decoding_constraint == "observed_json_v2":
+                    from telemetry_reasoning.models.decoding_diagnostics import memory_snapshot
+                    memory["runtime_memory_after"] = memory_snapshot(self._torch, self.config.device)
                 memory["completed"] = True
         finally:
             if observer is not None:

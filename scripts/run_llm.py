@@ -124,6 +124,10 @@ def implementation_provenance(prompt_dir: Path | None) -> dict[str, Any]:
         ROOT / "src/telemetry_reasoning/models/constrained.py",
         ROOT / "src/telemetry_reasoning/models/decoding_diagnostics.py",
         ROOT / "src/telemetry_reasoning/models/prompt_serialization.py",
+        ROOT / "src/telemetry_reasoning/models/constrained_bytes.py",
+        ROOT / "src/telemetry_reasoning/models/adapters.py",
+        ROOT / "src/telemetry_reasoning/eval/review.py",
+        ROOT / "src/telemetry_reasoning/models/training_data.py",
         ROOT / "src/telemetry_reasoning/schemas.py",
         ROOT / "src/telemetry_reasoning/eval/contracts.py",
     )
@@ -269,6 +273,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--config", type=Path, default=ROOT / "configs/llm.yaml")
     parser.add_argument("--variants", nargs="+", choices=VARIANTS, default=list(VARIANTS[:2]))
     parser.add_argument("--backend", choices=("stub", "hf"), default="stub")
+    parser.add_argument("--adapter-spec", type=Path, help="strict verified local adapter package; main-only HF deployment")
+    parser.add_argument("--adapter-condition", choices=("enabled", "disabled"),
+                        help="explicit matched deployment condition for --adapter-spec")
     parser.add_argument(
         "--stub-tokenizer-dir", type=Path,
         help="For stub only: count exact prompts with the pinned local CPU tokenizer; opens no model weights",
@@ -282,6 +289,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         config_bytes = args.config.read_bytes()
         config = load_llm_config(args.config)
+        if (args.adapter_spec is None) != (args.adapter_condition is None):
+            raise ValueError("--adapter-spec and --adapter-condition must be supplied together")
+        if args.adapter_spec is not None and (args.backend != "hf" or args.variants != ["main"]):
+            raise ValueError("adapter deployment requires a separate main-only HF run")
         if args.stub_tokenizer_dir is not None and args.backend != "stub":
             raise ValueError("--stub-tokenizer-dir is available only with --backend stub")
         if args.check_access:
@@ -298,7 +309,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             from telemetry_reasoning.experiments import TokenizerStubBackend
             backend = TokenizerStubBackend(config, args.stub_tokenizer_dir)
         else:
-            backend = StubBackend(config) if args.backend == "stub" else HFBackend(config)
+            backend = StubBackend(config) if args.backend == "stub" else HFBackend(config,
+                **({"adapter_spec": args.adapter_spec, "adapter_enabled": args.adapter_condition == "enabled"}
+                   if args.adapter_spec is not None else {}))
         result = run_inference(trees, args.variants, config, backend=backend)
         manifest = dict(result.manifest)
         manifest.update({
@@ -309,6 +322,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             "config_file_sha256": hashlib.sha256(config_bytes).hexdigest(),
             "prediction_files": {variant: f"{variant}.jsonl" for variant in args.variants},
             "completion_file": "completions.jsonl",
+            "experiment_condition": {"condition_version": 1,
+                                     "name": "adapter_" + args.adapter_condition if args.adapter_condition else "base",
+                                     "variants": args.variants},
             **implementation,
         })
         manifest.update(execution_summary(

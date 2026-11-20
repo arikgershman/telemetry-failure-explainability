@@ -168,6 +168,8 @@ def test_source_and_all_prompt_template_files_have_exact_hashes(tmp_path):
     manifest = read_manifest(output)
     assert {Path(item["path"]).name for item in manifest["source_files"]} == {
         "run_llm.py", "llm.py", "prompts.py", "schemas.py", "contracts.py", "constrained.py",
+        "decoding_diagnostics.py", "prompt_serialization.py", "constrained_bytes.py",
+        "adapters.py", "review.py", "training_data.py",
     }
     assert {item["model_variant"] for item in manifest["prompt_template_files"]} == {
         "baseline_2", "baseline_3", "main",

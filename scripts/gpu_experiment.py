@@ -21,6 +21,10 @@ def main(argv=None):
     prepare.add_argument("--smoke", action="store_true", help="One pair per represented mode per task from the selected split")
     prepare.add_argument("--final-study", action="store_true", help="Explicitly authorize opening held-out test inputs")
     prepare.add_argument("--llm-config", type=Path)
+    prepare.add_argument("--variants", nargs="+", choices=("baseline_2", "baseline_3", "main"),
+                         default=("baseline_2", "baseline_3", "main"))
+    prepare.add_argument("--condition", choices=("base", "adapter_enabled", "adapter_disabled"), default="base")
+    prepare.add_argument("--adapter-spec", type=Path)
     verify = commands.add_parser("verify", help="CPU: check portable bundle and implementation hashes")
     verify.add_argument("--bundle", type=Path, required=True)
     run = commands.add_parser("run", help="Run all HF variants, then evaluate alongside the prepared rule baseline")

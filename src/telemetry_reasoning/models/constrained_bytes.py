@@ -127,16 +127,20 @@ class ObservedResponseByteConstraint:
     The explanation accepts valid UTF-8 and JSON escapes, excluding unpaired
     surrogates. JSON whitespace is allowed up to four bytes at each lexical
     boundary. Rationale content is at most 512 wire bytes; budget closure is
-    reported separately from a naturally chosen closing quote.
+    reported separately from a naturally chosen closing quote. A quote exactly
+    at the cap is conservatively labeled constrained closure; that label does
+    not establish that the model would otherwise have continued its prose.
     """
-    def __init__(self, prompt: Prompt, tokenizer: Any, eos_ids: Sequence[int] | int, max_new_tokens: int):
+    def __init__(self, prompt: Prompt, tokenizer: Any, eos_ids: Sequence[int] | int, max_new_tokens: int,
+                 *, _byte_validation_only: bool = False):
         eos = [eos_ids] if type(eos_ids) is int else list(eos_ids)
-        if (type(max_new_tokens) is not int or max_new_tokens <= 0 or not eos
-                or any(type(token) is not int or not 0 <= token < len(tokenizer)
-                       or token not in tokenizer.all_special_ids for token in eos)):
+        if (type(max_new_tokens) is not int or max_new_tokens <= 0 or
+                (not _byte_validation_only and (not eos or
+                    any(type(token) is not int or not 0 <= token < len(tokenizer)
+                        or token not in tokenizer.all_special_ids for token in eos)))):
             raise ValueError("valid EOS IDs and a positive complete-output budget are required")
         self.tokenizer, self.eos_ids = tokenizer, tuple(sorted(set(eos)))
-        self._vocab, self._tries = _vocabulary(tokenizer), {}
+        self._vocab, self._tries = (None if _byte_validation_only else _vocabulary(tokenizer)), {}
         self._lengths, self._punctuation = {}, {}
         allowed_stages = {stage.value for stage in TASK_SUBTASKS[Task(prompt.payload["task"])]}
         observed, candidates = [], []
@@ -366,6 +370,9 @@ class ObservedResponseByteConstraint:
 
     def completion_metadata(self, generated_ids):
         self.allowed_tokens(generated_ids)
+        return self._completion_metadata()
+
+    def _completion_metadata(self):
         return {"policy": POLICY, "complete": self._state.phase == "done",
                 "explanation_termination": self._state.explanation_termination,
                 "explanation_wire_bytes": self._state.explanation_bytes}
@@ -384,4 +391,20 @@ class ObservedResponseByteConstraint:
                 "worst_case_tokens_including_eos": self.worst_case_tokens,
                 "output_bound_proof": "maximum_emitted_bytes_plus_eos_each_regular_token_consumes_at_least_one_byte",
                 "boundary_spanning_tokens": True, "repair": False,
+                "at_cap_label_semantics": "conservative_budget_boundary_not_proof_model_wanted_more_text",
                 "diagnosis_quality": "not_guaranteed_by_constraints"}
+
+
+def validate_completion_text(prompt: Prompt, text: str, *, max_new_tokens: int) -> dict[str, Any]:
+    """Independently validate saved v2 bytes without a tokenizer or ML runtime.
+
+    Token-count/EOS and tokenizer-hash verification remain the caller's separate
+    responsibilities. This replays the identical schema/value/whitespace/string
+    automaton and complete-output bound, including natural versus cap closure.
+    """
+    if not isinstance(text, str): raise TypeError("completion text must be a string")
+    grammar = ObservedResponseByteConstraint(prompt, None, [], max_new_tokens, _byte_validation_only=True)
+    for byte in text.encode("utf-8"):
+        grammar._byte(grammar._state, byte)
+    if grammar._state.phase != "done": raise ValueError("saved byte-grammar completion is incomplete")
+    return grammar._completion_metadata()

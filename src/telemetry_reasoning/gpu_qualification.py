@@ -17,6 +17,7 @@ import tempfile
 from typing import Any
 
 from telemetry_reasoning import experiments as exp
+from telemetry_reasoning.experiment_conditions import condition_for, verify_condition_adapter
 from telemetry_reasoning.models.llm import (
     HFBackend, MEMORY_POLICY, _hash, execution_policy, load_llm_config,
     parse_response, response_normalization, run_inference,
@@ -41,8 +42,8 @@ def _profile(config):
     if (config.device != "cuda" or config.dtype != "bfloat16" or config.batch_size != 1
             or config.quantization != "none" or config.prefill_chunk_size is None
             or config.attention_implementation != "sdpa" or not config.fused_attention_only
-            or config.decoding_constraint != "observed_json_v1" or not config.local_files_only):
-        raise ValueError("Qualification requires the cache-only BF16 CUDA v3 profile: bounded prefill, fused SDPA, observed_json_v1, batch_size=1")
+            or config.decoding_constraint not in ("observed_json_v1", "observed_json_v2") or not config.local_files_only):
+        raise ValueError("Qualification requires a cache-only BF16 CUDA observed-JSON profile: bounded prefill, fused SDPA, batch_size=1")
 
 
 def _selected(manifest, config):
@@ -57,7 +58,7 @@ def _selected(manifest, config):
             raise ValueError("Invalid token-budget row")
         key = (row.get("task"), row.get("pair_id"), row.get("model_variant"))
         if (key[0] not in exp.TASKS or not isinstance(key[1], str) or not key[1]
-                or key[2] not in exp.VARIANTS or key in identities
+                or key[2] not in condition_for(manifest).variants or key in identities
                 or type(row.get("input_tokens")) is not int or row["input_tokens"] <= 0
                 or row.get("reserved_output_tokens") != config.max_new_tokens
                 or row.get("context_window_tokens") != config.context_window_tokens
@@ -241,7 +242,7 @@ def _validate_inference(bundle, root, selected, config, probe, state):
         raise ValueError("Qualification published inference artifact fingerprints changed")
     provenance = manifest.get("backend_provenance", {})
     resources = provenance.get("resources", {})
-    if (provenance.get("implementation") != "transformers_batched_greedy_v3"
+    if (provenance.get("implementation") != ("transformers_batched_greedy_v4" if config.decoding_constraint == "observed_json_v2" else "transformers_batched_greedy_v3")
             or provenance.get("execution_policy") != execution_policy(config)
             or provenance.get("weights_loaded") is not True or provenance.get("tokenizer_loaded") is not True
             or provenance.get("device") != "cuda" or provenance.get("dtype") != config.dtype
@@ -260,16 +261,31 @@ def _validate_inference(bundle, root, selected, config, probe, state):
             raise ValueError("Qualification checkpoint/tokenizer identity differs from the frozen bundle")
     constraints, memory = provenance.get("constraints"), provenance.get("request_memory")
     expected_constraint = selected.get("output_constraint")
+    static_constraints = ([{k: v for k, v in r.items() if k != "completion"} for r in constraints]
+                          if isinstance(constraints, list) and all(isinstance(r, dict) for r in constraints)
+                          and config.decoding_constraint == "observed_json_v2" else constraints)
     if (not isinstance(constraints, list) or len(constraints) != 1
             or not isinstance(expected_constraint, dict)
-            or constraints != [{"prompt_sha256": prompt.prompt_sha256, **expected_constraint}]
-            or constraints[0].get("policy") != "observed_json_v1"
+            or static_constraints != [{"prompt_sha256": prompt.prompt_sha256, **expected_constraint}]
+            or constraints[0].get("policy") != config.decoding_constraint
             or constraints[0].get("prompt_sha256") != prompt.prompt_sha256
             or constraints[0].get("repair") is not False
             or not _positive_int(constraints[0].get("worst_case_tokens_including_eos"))
             or constraints[0]["worst_case_tokens_including_eos"] > config.max_new_tokens
             or completion["output_tokens"] > constraints[0]["worst_case_tokens_including_eos"]):
         raise ValueError("Qualification lacks the bounded observed-JSON decoding receipt")
+    if config.decoding_constraint == "observed_json_v2":
+        from telemetry_reasoning.models.constrained_bytes import validate_completion_text
+        independently_replayed = validate_completion_text(prompt, completion["text"], max_new_tokens=config.max_new_tokens)
+        if not independently_replayed["complete"] or constraints[0].get("completion") != independently_replayed:
+            raise ValueError("Qualification v2 natural/forced termination metadata differs from byte replay")
+    condition = condition_for(exp._json(bundle / "bundle_manifest.json"))
+    if condition.name != "base":
+        adapter = verify_condition_adapter(bundle, exp._json(bundle / "bundle_manifest.json"))
+        if provenance.get("adapter") != {"condition": condition.name, "verified": True, **adapter.provenance()}:
+            raise ValueError("Qualification adapter condition/provenance differs from the frozen bundle")
+    elif provenance.get("adapter") is not None:
+        raise ValueError("Base qualification unexpectedly loaded an adapter")
     if (not isinstance(memory, list) or len(memory) != 1 or memory[0].get("completed") is not True
             or memory[0].get("prompt_sha256") != [prompt.prompt_sha256]
             or memory[0].get("input_tokens") != [selected["input_tokens"]]
@@ -336,7 +352,10 @@ def qualify_experiment(*, bundle, kernel_report, output_dir):
                                       ("transformers", probe["transformers_package_version"])):
                 if metadata.version(package) != expected:
                     raise ValueError(f"Installed {package} differs from the passed kernel probe")
-            backend = HFBackend(config)
+            condition = condition_for(manifest)
+            backend = HFBackend(config, **({"adapter_spec": bundle / condition.adapter_spec,
+                                            "adapter_enabled": condition.name == "adapter_enabled"}
+                                           if condition.name != "base" else {}))
             count = backend.count_tokens(prompt)
             if type(count) is not int or count != selected["input_tokens"]:
                 raise ValueError("Actual HF tokenizer count differs from the frozen CPU preflight; no weights opened")

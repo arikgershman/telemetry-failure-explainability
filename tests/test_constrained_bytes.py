@@ -8,12 +8,14 @@ import pytest
 
 from telemetry_reasoning.models.constrained_bytes import (
     MAX_EXPLANATION_BYTES, ObservedResponseByteConstraint,
+    validate_completion_text,
 )
 from telemetry_reasoning.models.llm import parse_response
 from telemetry_reasoning.models.prompts import build_prompt
 from telemetry_reasoning.schemas import FailureMode, Task
 from test_constrained import CharacterTokenizer
 from test_prompts import computed, synthetic_tree
+from test_hf_execution_profile import tiny_runtime
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -157,3 +159,50 @@ def test_real_tiny_cpu_generation_callback_parser_and_bound():
     ids = result[0, 1:].tolist()
     assert ids[-1] == 0 and c.completion_metadata(ids)["complete"]
     parse_response(tokenizer.decode(ids, skip_special_tokens=True), prompt, "tiny", "hf")
+
+
+def test_hf_backend_v2_dispatch_completed_metadata_and_preweight_bound(tiny_runtime):
+    from telemetry_reasoning.models.llm import HFBackend, LLMConfig
+    _, _, _, calls = tiny_runtime
+    prompt = make_prompt()
+    base = dict(device="cpu", dtype="float32", context_window_tokens=8192, batch_size=1,
+                decoding_constraint="observed_json_v2", prefill_chunk_size=8, attention_implementation="sdpa")
+    with pytest.raises(ValueError, match="needs at least"):
+        HFBackend(LLMConfig(**base, max_new_tokens=512)).generate(prompt)
+    assert not calls["model_load"]
+    backend = HFBackend(LLMConfig(**base, max_new_tokens=4096))
+    result = backend.generate(prompt)
+    parse_response(result.text, prompt, "tiny", "hf")
+    provenance = backend.provenance()
+    assert provenance["implementation"] == "transformers_batched_greedy_v4"
+    completion = provenance["constraints"][0]["completion"]
+    assert completion["policy"] == "observed_json_v2" and completion["complete"]
+    assert completion["explanation_termination"] == "forced_budget_closure"
+    assert result.finish_reason == "eos"
+
+
+def test_exponents_and_alternative_token_segmentations_preserve_exact_citations():
+    tokenizer, prompt = CharacterTokenizer(), make_prompt()
+    node = prompt.payload["subtasks"][0]
+    node["failure_samples"][0]["joint_positions"] = [-0.0, 1e-200, 1.2345678901234567]
+    node["failure_samples"][0]["timestamp"] = 1e-100
+    c = ObservedResponseByteConstraint(prompt, tokenizer, 0, 4096)
+    raw = json.dumps(response(prompt, "excessive_speed", "Observed deviation."))
+    assert "1e-200" in raw and "1e-100" in raw
+    admit(c, tokenizer.encode(raw))
+    parse_response(raw, prompt, "test", "hf")
+
+
+def test_saved_text_verification_needs_no_tokenizer_and_matches_actual_metadata(monkeypatch):
+    from telemetry_reasoning.models import constrained_bytes
+    tokenizer, prompt = CharacterTokenizer(), make_prompt()
+    grammar = ObservedResponseByteConstraint(prompt, tokenizer, 0, 4096)
+    for explanation in ("Observed natural ending.", "x" * MAX_EXPLANATION_BYTES):
+        text = json.dumps(response(prompt, None, explanation))
+        expected = admit(grammar, tokenizer.encode(text))
+        monkeypatch.setattr(constrained_bytes, "_vocabulary", lambda *args: pytest.fail("saved-text verifier opened tokenizer"))
+        assert validate_completion_text(prompt, text, max_new_tokens=4096) == expected
+    with pytest.raises(ValueError): validate_completion_text(prompt, text + " extra", max_new_tokens=4096)
+    with pytest.raises(ValueError): validate_completion_text(prompt, text[:-1], max_new_tokens=4096)
+    with pytest.raises(ValueError, match="needs at least"):
+        validate_completion_text(prompt, text, max_new_tokens=512)

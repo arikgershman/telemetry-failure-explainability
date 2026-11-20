@@ -22,6 +22,9 @@ import tempfile
 import yaml
 
 from telemetry_reasoning.eval.contracts import read_predictions, write_predictions
+from telemetry_reasoning.experiment_conditions import (
+    ConditionSpec, condition_for, compatibility, copy_adapter_package, verify_condition_adapter,
+)
 from telemetry_reasoning.io import read_metadata_csv, write_metadata_csv
 from telemetry_reasoning.models.llm import Generation, StubBackend, load_llm_config, parse_response
 from telemetry_reasoning.models.prompts import DEFAULT_TEMPLATE_DIR, TEMPLATE_FILENAMES, build_prompt
@@ -48,6 +51,11 @@ SOURCE_PATHS = (
     "src/telemetry_reasoning/models/decoding_diagnostics.py",
     "src/telemetry_reasoning/models/prompt_serialization.py",
     "src/telemetry_reasoning/eval/acceptance.py",
+    "src/telemetry_reasoning/experiment_conditions.py",
+    "src/telemetry_reasoning/models/constrained_bytes.py",
+    "src/telemetry_reasoning/models/adapters.py",
+    "src/telemetry_reasoning/eval/review.py",
+    "src/telemetry_reasoning/models/training_data.py",
 )
 
 
@@ -150,9 +158,12 @@ def request_preflight(config, tokenizer, prompt, task, pair_id, variant):
               "reserved_output_tokens": config.max_new_tokens,
               "context_window_tokens": config.context_window_tokens,
               "fits": count + config.max_new_tokens <= config.context_window_tokens}
-    if record["fits"] and config.decoding_constraint == "observed_json_v1":
-        from telemetry_reasoning.models.constrained import ObservedResponseConstraint
-        record["output_constraint"] = ObservedResponseConstraint(
+    if record["fits"] and config.decoding_constraint in ("observed_json_v1", "observed_json_v2"):
+        if config.decoding_constraint == "observed_json_v2":
+            from telemetry_reasoning.models.constrained_bytes import ObservedResponseByteConstraint as Constraint
+        else:
+            from telemetry_reasoning.models.constrained import ObservedResponseConstraint as Constraint
+        record["output_constraint"] = Constraint(
             prompt, tokenizer, tokenizer.eos_token_id, config.max_new_tokens).provenance()
     return record
 
@@ -220,6 +231,7 @@ def select_pairs(metadata, task_manifest, *, split="dev", smoke=False, final_stu
 
 def prepare_experiment(*, batch, handoff, bt_root, tokenizer_dir, output_dir,
                        split="dev", smoke=False, final_study=False,
+                       variants=VARIANTS, condition="base", adapter_spec=None,
                        llm_config=ROOT / "configs/llm.yaml",
                        rules_config=ROOT / "configs/rules.yaml",
                        eval_config=ROOT / "configs/eval.yaml"):
@@ -238,6 +250,8 @@ def prepare_experiment(*, batch, handoff, bt_root, tokenizer_dir, output_dir,
         raise ValueError("A version 2 source-bound handoff is required")
     production_report = _verify_production(bt_root, manifest, handoff / 'dataset_manifest.json')
     config = load_llm_config(llm_config)
+    selected_condition = ConditionSpec(name=condition, variants=tuple(variants),
+                                      adapter_spec="adapter/adapter_spec.json" if adapter_spec is not None else None)
     if config.device != "cuda":
         raise ValueError("GPU experiment config must explicitly select device=cuda")
     tokenizer, tokenizer_lock = load_cpu_tokenizer(tokenizer_dir)
@@ -262,6 +276,13 @@ def prepare_experiment(*, batch, handoff, bt_root, tokenizer_dir, output_dir,
             source = templates / name
             upstream[str(source.resolve())] = _fingerprint(source)
             shutil.copyfile(source, staged / "prompts" / name)
+        if adapter_spec is not None:
+            from types import SimpleNamespace
+            from telemetry_reasoning.models.prompts import ModelVariant
+            expected = compatibility(config, tokenizer, tokenizer_lock,
+                SimpleNamespace(variant=ModelVariant.MAIN,
+                                template_sha256=hashlib.sha256((templates / TEMPLATE_FILENAMES[ModelVariant.MAIN]).read_bytes()).hexdigest()))
+            copy_adapter_package(adapter_spec, staged / "adapter", expected)
         config_value = config.model_dump(mode="json", exclude_none=True)
         config_value.update(prompt_dir="../prompts")
         config_value.pop("cache_dir", None)
@@ -297,7 +318,7 @@ def prepare_experiment(*, batch, handoff, bt_root, tokenizer_dir, output_dir,
                 tree = PairedBehaviorTree.model_validate_json(source.read_bytes())
                 if tree.metadata != row:
                     raise ValueError(f"BT metadata mismatch: {task}/{row.pair_id}")
-                for variant in VARIANTS:
+                for variant in selected_condition.variants:
                     prompt = build_prompt(tree, variant, template_dir=templates,
                                           serialization=config.prompt_serialization)
                     requests.append(request_preflight(config, tokenizer, prompt, task, row.pair_id, variant))
@@ -319,6 +340,7 @@ def prepare_experiment(*, batch, handoff, bt_root, tokenizer_dir, output_dir,
         _verify_production(bt_root, manifest, handoff / 'dataset_manifest.json')
         report = {
             "bundle_version": 1, "split": split, "smoke": smoke,
+            "condition": selected_condition.model_dump(mode="json"),
             "scope": "final_study" if split == "test" else "development",
             "status": ("ready_for_gpu" if all(r['fits'] for r in requests) else
                        "ready_for_gpu_with_context_refusals" if any(r['fits'] for r in requests) else
@@ -352,6 +374,10 @@ def verify_experiment(bundle, *, check_sources=True):
         raise ValueError("Experiment bundle inventory changed")
     if check_sources and _sources() != manifest.get("source_files"):
         raise ValueError("Inference/evaluation implementation differs from the prepared experiment")
+    selected_condition = condition_for(manifest)
+    if "condition" in manifest and any(row.get("model_variant") not in selected_condition.variants for row in manifest.get("token_budget", [])):
+        raise ValueError("Prepared requests contain a foreign condition variant")
+    verify_condition_adapter(bundle, manifest)
     return manifest
 
 
@@ -363,7 +389,8 @@ def _check_task_run(bundle, task, target, manifest, backend, *, allow_response_e
     """
     expected = {(r['pair_id'], r['model_variant']): r for r in manifest['token_budget'] if r['task'] == task}
     inference = _json(target / 'inference/run_manifest.json')
-    parsed = read_predictions(*(target / 'inference' / f'{variant}.jsonl' for variant in VARIANTS))
+    variants = condition_for(manifest).variants
+    parsed = read_predictions(*(target / 'inference' / f'{variant}.jsonl' for variant in variants))
     predictions = {(r.pair_id, r.model_variant): r.model_dump(mode='json') for r in parsed.records}
     requests = {(r['pair_id'], r['model_variant']): r for r in inference['requests']}
     completions = [json.loads(line) for line in (target / 'inference/completions.jsonl').read_text().splitlines() if line.strip()]
@@ -445,6 +472,8 @@ def run_experiment(bundle, output_dir, *, backend="hf", inference_only=False, qu
         raise ValueError("Backend must be hf or stub")
     bundle = Path(bundle).resolve()
     manifest = verify_experiment(bundle)
+    selected_condition = condition_for(manifest)
+    variants = selected_condition.variants
     if manifest["status"] not in ("ready_for_gpu", "ready_for_gpu_with_context_refusals"):
         raise ValueError("CPU token preflight failed; refusing model execution")
     config = load_llm_config(bundle / "configs/llm.yaml")
@@ -477,12 +506,12 @@ def run_experiment(bundle, output_dir, *, backend="hf", inference_only=False, qu
             target.mkdir()
             commands = [
                 ("inference", ["scripts/run_llm.py", "--bt-dir", str(source / "bt"), "--config", str(bundle / "configs/llm.yaml"),
-                               "--variants", *VARIANTS, "--backend", backend, "--output-dir", str(target / "inference")]),
+                               "--variants", *variants, "--backend", backend, "--output-dir", str(target / "inference")]),
                 ("evaluation", ["scripts/evaluate.py", "--metadata", str(source / "metadata.csv"),
                                 "--predictions", str(source / "baseline_1.jsonl"),
-                                *(str(target / "inference" / f"{variant}.jsonl") for variant in VARIANTS),
+                                *(str(target / "inference" / f"{variant}.jsonl") for variant in variants),
                                 "--bt-dir", str(source / "bt"), "--manifest", str(source / "task_manifest.json"),
-                                "--split", manifest["split"], "--variants", "baseline_1", *VARIANTS,
+                                "--split", manifest["split"], "--variants", "baseline_1", *variants,
                                 "--config", str(bundle / "configs/eval.yaml"),
                                 "--run-manifest", str(source / "baseline_1.manifest.json"), str(target / "inference/run_manifest.json"),
                                 "--output-dir", str(target / "evaluation")]),
@@ -490,6 +519,9 @@ def run_experiment(bundle, output_dir, *, backend="hf", inference_only=False, qu
             if inference_only:
                 commands = [(name, arguments) for name, arguments in commands if name == 'inference']
             for name, arguments in commands:
+                if name == 'inference' and selected_condition.name != "base":
+                    arguments.extend(['--adapter-spec', str(bundle / selected_condition.adapter_spec),
+                                      '--adapter-condition', selected_condition.name.removeprefix('adapter_')])
                 if name == 'inference' and backend == 'stub':
                     arguments.extend(['--stub-tokenizer-dir', str(bundle / 'tokenizer')])
                 with (target / f"{name}.log").open("w", encoding="utf-8") as log:
@@ -513,6 +545,7 @@ def run_experiment(bundle, output_dir, *, backend="hf", inference_only=False, qu
     finally:
         _write(output_dir / "experiment_receipt.json", {
             "run_version": 1, "backend": backend,
+            "condition": selected_condition.model_dump(mode="json"),
             "inference_only": inference_only,
             "qualification_receipt_sha256": qualification_sha256,
             "qualification_path": "qualification/qualification_receipt.json" if qualification_root is not None else None,

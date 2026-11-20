@@ -61,7 +61,7 @@ def memory_snapshot(torch_module=None, device: str = "cpu") -> dict[str, Any]:
     except (ImportError, OSError, AttributeError):
         pass
     if (device.startswith("cuda") and torch_module is not None
-            and torch_module.cuda.is_initialized()):
+            and getattr(torch_module.cuda, "is_initialized", lambda: False)()):
         try:
             free, total = torch_module.cuda.mem_get_info()
             stats = torch_module.cuda.memory_stats()
