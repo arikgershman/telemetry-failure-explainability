@@ -37,7 +37,7 @@ def _read(path):
 
 
 def _validate_record(record, files, expected=None):
-    if not isinstance(record, dict) or record.get("record_version") != 1:
+    if not isinstance(record, dict) or type(record.get("record_version")) is not int or record["record_version"] != 1:
         raise ValueError("external sidecar requires record_version=1")
     identity = record.get("task"), record.get("pair_id"), record.get("role")
     if (identity[0] not in ("pick_up_object", "transport_object")

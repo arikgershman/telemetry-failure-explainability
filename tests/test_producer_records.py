@@ -81,8 +81,9 @@ def test_invalid_original_record_is_rejected(tiny_batch, tmp_path, tmp_path_fact
     elif mutation == "source": next(iter(record["source_files"].values()))["sha256"] = "0" * 64
     else: record["producer_provenance"].pop("runtime")
     paths[1].write_text(json.dumps(record))
-    with pytest.raises(ValueError): import_records(tiny_batch, paths, tmp_path_factory.mktemp("evidence-parent") / "publication")
-    assert not (tmp_path_factory.mktemp("evidence-parent") / "publication").exists()
+    output = tmp_path_factory.mktemp("evidence-parent") / "publication"
+    with pytest.raises(ValueError): import_records(tiny_batch, paths, output)
+    assert not output.exists()
 
 
 @pytest.mark.parametrize("mutation", ["bytes", "role", "terminal", "path"])

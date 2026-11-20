@@ -82,7 +82,7 @@ def load_evidence(batch: Path, evidence: Path | dict | None) -> tuple[dict, dict
                     if not isinstance(evidence, dict) else copy.deepcopy(evidence))
         if not isinstance(document, dict):
             raise ValueError("certification evidence must be an object")
-        if document.get("schema_version") not in (1, 2):
+        if type(document.get("schema_version")) is not int or document["schema_version"] not in (1, 2):
             raise ValueError("unsupported certification evidence schema_version")
         files = document.get("source_files")
         if not isinstance(files, dict) or not files:
