@@ -168,6 +168,13 @@ outputs/dataset/batch_20261030_152125_e5ca72de/
 
 **Owner / name:** Suhani Chaudhary
 
+Upstream `3cb4e04` is integrated with separate scopes: its final-sample geometric
+audit and recovered-clock arithmetic are useful diagnostics. They do not close
+the original terminal-state/origin/runtime certification requirements below.
+The producer-confirmed command and reported calibration paths are recorded in
+[the recovery note](docs/dataset-v1-recovery-20261120.md); the original files have
+not yet been supplied to this workspace.
+
 **Status (Nov. 17 handoff):** all 1,000 archived pairs passed validation and batch parsing. The handoff records a verified checksum inventory and task-specific grouped split manifests. See [the dataset handoff](docs/track2-dataset-handoff.md). These ignored artifacts are not bundled with the source checkout. Producer provenance, independent failure-outcome verification, and final release certification remain pending.
 
 **Scope:** validate reproducibility, physical outcomes, telemetry integrity, and parser compatibility of the completed simulation dataset. Establish leakage-free dataset splits, automated checks, and a frozen dataset manifest for downstream Behavior Tree conversion and evaluation.

@@ -38,7 +38,7 @@ def source_provenance() -> dict:
 
 
 def freeze_dataset(batch: Path, seed: int = 723, *, evidence: Path | dict | None = None,
-                   require_certified: bool = False) -> dict:
+                   require_certified: bool = False, clock_sidecars=None) -> dict:
     """Create a manifest recording splits and file fingerprints."""
     batch = batch.resolve()
     from telemetry_reasoning.sim.validate_dataset import validate_dataset
@@ -58,7 +58,7 @@ def freeze_dataset(batch: Path, seed: int = 723, *, evidence: Path | dict | None
     if before != files:
         raise ValueError("Dataset changed during validation; no manifest was frozen")
 
-    return {
+    manifest = {
         "manifest_version": 2,
         "hash_algorithm": "sha256",
         "provenance": source_provenance(),
@@ -81,6 +81,22 @@ def freeze_dataset(batch: Path, seed: int = 723, *, evidence: Path | dict | None
             {"inline_sha256": inventory_sha256(evidence)} if isinstance(evidence, dict) else None
         ),
     }
+    if clock_sidecars is not None:
+        from telemetry_reasoning.sim.clock_alignment import load_aligned_clocks
+        if len(clock_sidecars) != len(TASKS):
+            raise ValueError("one recovered clock sidecar per task is required")
+        recovered = {}
+        for task, value in zip(TASKS, clock_sidecars, strict=True):
+            path = Path(value)
+            before = sha256_file(path)
+            pairs = load_aligned_clocks(batch / task, path)
+            if before != sha256_file(path):
+                raise ValueError("recovered clock sidecar changed during validation")
+            recovered[task] = {"source": path.name, "sha256": before, "pairs": pairs,
+                               "clock_origins_verified": False,
+                               "scope": "conditional_sample_comparison_only"}
+        manifest["recovered_clock_diagnostics"] = recovered
+    return manifest
 
 
 def task_manifests(manifest: dict) -> dict[str, dict]:
@@ -325,6 +341,9 @@ def _main(argv=None):
         default=None,
     )
     parser.add_argument("--seed", type=int, default=723)
+    parser.add_argument("--clock-sidecars", nargs=2, type=Path,
+                        metavar=("PICKUP", "TRANSPORT"),
+                        help="inspect retrospective recovered clock arithmetic; does not certify origins or expose onset references")
     parser.add_argument("--evidence", type=Path, help="Source-bound replay/clock/producer evidence JSON")
     parser.add_argument("--require-certified", action="store_true", help="Refuse a parser-ready handoff with pending certification gates")
     parser.add_argument("--handoff-dir", type=Path, help="Publish a complete new handoff directory atomically; refuses overwrite")
@@ -343,8 +362,8 @@ def _main(argv=None):
         parser.error("--handoff-dir cannot be combined with --output, --task-manifests-dir, or --verify")
 
     if args.verify:
-        if args.task_manifests_dir or args.evidence:
-            parser.error("--task-manifests-dir and --evidence are only available when generating a manifest")
+        if args.task_manifests_dir or args.evidence or args.clock_sidecars:
+            parser.error("--task-manifests-dir, --evidence and --clock-sidecars apply only when generating a manifest")
         manifest = json.loads(args.verify.read_text(encoding="utf-8"))
         errors = verify_dataset(args.batch, manifest)
         if (args.verify.parent / 'publication_receipt.json').exists():
@@ -362,7 +381,8 @@ def _main(argv=None):
         return 0
 
     manifest = freeze_dataset(args.batch, seed=args.seed, evidence=args.evidence,
-                              require_certified=args.require_certified)
+                              require_certified=args.require_certified,
+                              clock_sidecars=args.clock_sidecars)
     if args.handoff_dir:
         output = publish_handoff(args.handoff_dir, manifest)
         print(f"Saved complete handoff: {output.resolve()}")

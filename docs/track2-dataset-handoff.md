@@ -1,5 +1,13 @@
 # Track 2 dataset handoff
 
+November 20 integration: upstream `3cb4e04` contributes an independent sampled
+object-goal audit and recovered-clock arithmetic checks. They remain available
+as diagnostics. Sampled endpoints are not exact terminal states, and origins
+reconstructed from nominal replay do not independently certify injected origins.
+The original implementation plan's certification gates remain open; see
+[recovered producer information](dataset-v1-recovery-20261120.md). No original
+dataset or historical handoff bytes were rewritten during integration.
+
 The archived MuJoCo batch is
 `outputs/dataset/batch_20261030_152125_e5ca72de`. Restore the original assets
 with the pinned [release workflow](dataset-release.md); keep published clock
