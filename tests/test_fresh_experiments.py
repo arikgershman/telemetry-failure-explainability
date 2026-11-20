@@ -261,3 +261,32 @@ assert main(['--native-run','/absent/native','--tokenizer-dir','/absent/tokenize
     assert result.returncode == 0, result.stderr
     assert "error:" in result.stderr and "Traceback" not in result.stderr
     assert not (tmp_path / "output").exists()
+
+
+def test_explicit_shared_smoke_selection_is_bound_and_never_substituted(native, tmp_path):
+    path = tmp_path / 'shared.json'
+    pairs = {task: [f'{task}_{i:03d}' for i in (0, 1, 2, 4)] for task in exp.TASKS}
+    exp._write(path, {'selection_version': 1,
+                     'native_receipt_sha256': exp._fingerprint(native[0] / 'integration_manifest.json')['sha256'],
+                     'pairs': pairs})
+    report = prepare(native, tmp_path, smoke=True, pair_selection=path)
+    assert report['selection_policy']['policy'] == 'explicit_shared_pair_selection_v1'
+    for task in exp.TASKS:
+        assert report['tasks'][task]['pair_ids'] == pairs[task]
+    assert (tmp_path/'bundle/pair_selection.json').read_bytes() == path.read_bytes()
+
+
+@pytest.mark.parametrize('problem', ['wrong_receipt', 'wrong_task', 'duplicate', 'missing_mode'])
+def test_shared_smoke_selection_refuses_stale_or_incomplete_cohorts(native, tmp_path, problem):
+    path = tmp_path/'shared.json'
+    selected = {'selection_version': 1,
+                'native_receipt_sha256': exp._fingerprint(native[0] / 'integration_manifest.json')['sha256'],
+                'pairs': {task: [f'{task}_{i:03d}' for i in (0, 1, 2, 4)] for task in exp.TASKS}}
+    if problem == 'wrong_receipt': selected['native_receipt_sha256'] = '0'*64
+    if problem == 'wrong_task': selected['pairs']['pick_up_object'][0] = 'transport_object_000'
+    if problem == 'duplicate': selected['pairs']['pick_up_object'][1] = selected['pairs']['pick_up_object'][0]
+    if problem == 'missing_mode': selected['pairs']['pick_up_object'].pop()
+    exp._write(path, selected)
+    with pytest.raises(ValueError, match='Shared'):
+        prepare(native, tmp_path, smoke=True, pair_selection=path)
+    assert not (tmp_path/'bundle').exists()

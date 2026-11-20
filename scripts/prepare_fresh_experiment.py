@@ -16,6 +16,7 @@ def main(argv=None):
     for name in ("native-run", "tokenizer-dir", "output-dir"):
         parser.add_argument(f"--{name}", required=True, type=Path)
     parser.add_argument("--smoke", action="store_true", help="One fully context-fitting pair per released mode and task")
+    parser.add_argument("--pair-selection", type=Path, help="bind all comparison arms to explicit shared native pairs")
     parser.add_argument("--llm-config", type=Path)
     parser.add_argument("--eval-config", type=Path)
     args = {name: value for name, value in vars(parser.parse_args(argv)).items() if value is not None}

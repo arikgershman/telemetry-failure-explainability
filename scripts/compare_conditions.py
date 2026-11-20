@@ -18,6 +18,7 @@ from telemetry_reasoning.eval.metrics import (
 )
 from telemetry_reasoning.eval.plots import plot_condition_comparison, save_figure
 from telemetry_reasoning.experiment_conditions import verify_matched_conditions
+from telemetry_reasoning.models.llm import load_llm_config
 
 
 def _read_metadata(path: Path) -> list[dict[str, str]]:
@@ -99,7 +100,7 @@ def compare_conditions(
     reference_section = None
     if four_variant_bundle is not None and four_variant_results is not None:
         fv_verified = er.verify_gpu_results(four_variant_bundle, four_variant_results, score_response_errors=True)
-        fv_cfg = exp._json(four_variant_bundle / "bundle_manifest.json")["llm_config"]
+        fv_cfg = load_llm_config(four_variant_bundle / "configs/llm.yaml").model_dump(mode="json")
         disabled_quant = matched["runtime_by_task"][exp.TASKS[0]]["quantization"]
         reference_section = {
             "separate_quantization_regime": fv_cfg["quantization"] != disabled_quant,

@@ -195,6 +195,7 @@ def verify_native_run(native_run):
 
 
 def prepare_fresh_experiment(*, native_run, tokenizer_dir, output_dir, smoke=False,
+                             pair_selection=None,
                              llm_config=exp.ROOT / "configs/llm.yaml",
                              eval_config=exp.ROOT / "configs/eval.yaml"):
     """Publish a compatible portable experiment using previously verified physics."""
@@ -215,6 +216,14 @@ def prepare_fresh_experiment(*, native_run, tokenizer_dir, output_dir, smoke=Fal
     source_before = exp._sources()
     upstream = {str(Path(path).resolve()): exp._fingerprint(path)
                 for path in (llm_config, eval_config, *(templates / name for name in TEMPLATE_FILENAMES.values()))}
+    selection = None
+    if pair_selection is not None:
+        selection = exp._json(Path(pair_selection))
+        _require(type(selection.get("selection_version")) is int and selection["selection_version"] == 1
+                 and selection.get("native_receipt_sha256") == receipt_hash["sha256"]
+                 and isinstance(selection.get("pairs"), dict) and set(selection["pairs"]) == set(exp.TASKS),
+                 "Shared pair selection must bind this native receipt and both tasks")
+        upstream[str(Path(pair_selection).resolve())] = exp._fingerprint(pair_selection)
     for name, fingerprint in native_snapshot.items():
         upstream[str((native_run / name).resolve())] = fingerprint
     upstream[str((native_run / "integration_manifest.json").resolve())] = receipt_hash
@@ -235,7 +244,17 @@ def prepare_fresh_experiment(*, native_run, tokenizer_dir, output_dir, smoke=Fal
         fitting = [row for row in candidates if all(request["fits"] for request in request_map[row.pair_id])]
         eligibility[task] = {"candidate_pair_ids": [row.pair_id for row in candidates],
                              "fully_fitting_pair_ids": [row.pair_id for row in fitting]}
-        if smoke:
+        if selection is not None:
+            ids = selection["pairs"][task]
+            _require(isinstance(ids, list) and bool(ids) and all(isinstance(pid, str) for pid in ids)
+                     and len(set(ids)) == len(ids) and set(ids) <= {r.pair_id for r in candidates},
+                     "Shared pair selection has duplicate, unknown or wrong-task identities")
+            selected[task] = [r for r in candidates if r.pair_id in ids]
+            if smoke:
+                _require(Counter(r.failure_mode.value for r in selected[task]) == Counter({m: 1 for m in RELEASED_MODES})
+                         and all(r in fitting for r in selected[task]),
+                         "Shared smoke selection must fit all views and contain one pair per mode")
+        elif smoke:
             by_mode = {}
             for row in fitting:
                 by_mode.setdefault(row.failure_mode.value, row)
@@ -248,6 +267,8 @@ def prepare_fresh_experiment(*, native_run, tokenizer_dir, output_dir, smoke=Fal
     with tempfile.TemporaryDirectory(prefix=".fresh-experiment-", dir=output_dir.parent) as temporary:
         staged = Path(temporary) / "bundle"
         staged.mkdir()
+        if selection is not None:
+            shutil.copyfile(pair_selection, staged / "pair_selection.json")
         for name in ("configs", "prompts", "tokenizer"):
             (staged / name).mkdir()
         for name in tokenizer_lock["files"]:
@@ -294,7 +315,8 @@ def prepare_fresh_experiment(*, native_run, tokenizer_dir, output_dir, smoke=Fal
             "context_refused_requests": sum(not row["fits"] for row in requests),
             "tokenizer": tokenizer_lock, "source_files": source_before, "upstream_inputs": upstream,
             "native_receipt": receipt_hash, "native_model_complete": receipt.get("model_complete"),
-            "selection_policy": {"policy": "first_pair_per_mode_with_all_three_prompts_fitting" if smoke else "all_accepted_fresh_pairs",
+            "selection_policy": {"policy": ("explicit_shared_pair_selection_v1" if selection is not None else
+                                             "first_pair_per_mode_with_all_three_prompts_fitting" if smoke else "all_accepted_fresh_pairs"),
                 "eligibility": eligibility, "test_data_used": False,
                 "note": "Smoke eligibility uses context budget only, never model predictions or accuracy. This is a producer/inference smoke, not an unbiased performance study."},
             "note": "Reused verified native physics and CPU rules. No weights opened or HF completions generated. Original archive certification is not asserted.",
