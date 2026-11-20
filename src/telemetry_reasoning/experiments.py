@@ -453,7 +453,7 @@ def _check_task_run(bundle, task, target, manifest, backend, *, allow_response_e
             or len(generated) != len(completions) or set(generated) != fitting):
         raise ValueError(f'{task}: incomplete, invalid, duplicate, or unexpected inference coverage')
     config = load_llm_config(bundle / 'configs/llm.yaml')
-    trees, response_errors = {}, 0
+    trees, response_errors, model_errors = {}, 0, 0
     for key, preflight in expected.items():
         pair_id, variant = key
         request, prediction = requests[key], predictions[key]
@@ -501,15 +501,20 @@ def _check_task_run(bundle, task, target, manifest, backend, *, allow_response_e
                     raise ValueError(f'{task}/{key}: response rejection does not reproduce the retained error') from exc
                 response_errors += 1
             else:
-                if reproduced['status'] not in ('ok', 'abstain') or reproduced != prediction:
+                if reproduced != prediction or (reproduced['status'] not in ('ok', 'abstain') and not allow_response_errors):
                     raise ValueError(f'{task}/{key}: completion does not reproduce the validated prediction')
+                if reproduced['status'] == 'error':
+                    if any(field in record for record in (request, completion) for field in ('error_type', 'error_message')):
+                        raise ValueError(f'{task}/{key}: model-declared error cannot claim a parser exception')
+                    model_errors += 1
     if backend == 'hf' and fitting and inference.get('backend_provenance', {}).get('weights_loaded') is not True:
         raise ValueError(f'{task}: no evidence of real weight loading')
-    coverage = {'expected_requests': len(expected), 'validated_fit_requests': len(fitting) - response_errors,
+    coverage = {'expected_requests': len(expected), 'validated_fit_requests': len(fitting) - response_errors - model_errors,
                 'context_refused_requests': len(expected) - len(fitting),
-                'full_request_acceptance': len(expected) == len(fitting) and not response_errors}
+                'full_request_acceptance': len(expected) == len(fitting) and not response_errors and not model_errors}
     if allow_response_errors:
         coverage['response_error_requests'] = response_errors
+        coverage['model_error_requests'] = model_errors
     return coverage
 
 

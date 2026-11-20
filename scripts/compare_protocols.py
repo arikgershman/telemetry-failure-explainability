@@ -43,7 +43,7 @@ def _analyze_arm(
     for variant in variants:
         per_variant[variant] = {
             "intended": 0, "fit": 0, "context_refused": 0,
-            "ok": 0, "abstain": 0, "response_error": 0, "missing": 0,
+            "ok": 0, "abstain": 0, "response_error": 0, "model_error": 0, "missing": 0,
             "joint_correct": 0, "mode_correct": 0, "subtask_correct": 0,
             "natural_model_choice": 0, "forced_budget_closure": 0,
             "natural_ok": 0, "natural_abstain": 0,
@@ -60,13 +60,6 @@ def _analyze_arm(
             for c in run_manifest.get("backend_provenance", {}).get("constraints", [])
             if isinstance(c, dict) and isinstance(c.get("prompt_sha256"), str) and isinstance(c.get("completion"), dict)
         }
-        error_by_key: dict[tuple[str, str], dict[str, Any]] = {}
-        err_path = results / task / "inference/response_errors.jsonl"
-        if err_path.is_file():
-            for line in err_path.read_text(encoding="utf-8").splitlines():
-                if line.strip():
-                    item = json.loads(line)
-                    error_by_key[(item["pair_id"], item["model_variant"])] = item
         preds_by_variant = {
             v: {
                 rec.pair_id: rec
@@ -89,14 +82,17 @@ def _analyze_arm(
                 bucket["finish_reasons"][req["finish_reason"]] += 1
             if type(req.get("output_tokens")) is int:
                 bucket["output_tokens"].append(req["output_tokens"])
-            if (pid, variant) in error_by_key:
+            if req.get("error_type"):
                 bucket["response_error"] += 1
-                etype = error_by_key[(pid, variant)].get("error_type") or "ResponseError"
+                etype = req["error_type"]
                 bucket["error_types"][etype] += 1
                 continue
             pred = preds_by_variant[variant].get(pid)
             if pred is None:
                 bucket["missing"] += 1
+                continue
+            if pred.status == "error":
+                bucket["model_error"] += 1
                 continue
             comp = comp_by_prompt.get(req.get("prompt_sha256"))
             term = comp.get("explanation_termination") if isinstance(comp, dict) else None
@@ -131,7 +127,9 @@ def _analyze_arm(
     for variant, b in per_variant.items():
         toks = b["output_tokens"]
         all_tokens.extend(toks)
-        valid = b["ok"] + b["abstain"]
+        if b["fit"] != sum(b[k] for k in ("ok", "abstain", "response_error", "model_error", "missing")):
+            raise ValueError("protocol report lost an intended fitting outcome")
+        valid = b["ok"] + b["abstain"] + b["model_error"]
         summarized[variant] = {
             "intended": b["intended"],
             "fit": b["fit"],
@@ -139,6 +137,7 @@ def _analyze_arm(
             "ok": b["ok"],
             "abstain": b["abstain"],
             "response_error": b["response_error"],
+            "model_error": b["model_error"],
             "missing": b["missing"],
             "parse_valid_rate_intended": valid / b["intended"] if b["intended"] else None,
             "parse_valid_rate_fit": valid / b["fit"] if b["fit"] else None,
@@ -159,11 +158,11 @@ def _analyze_arm(
             "finish_reasons": dict(b["finish_reasons"]),
             "error_types": dict(b["error_types"]),
         }
-        for key in ("intended", "fit", "context_refused", "ok", "abstain", "response_error", "missing",
+        for key in ("intended", "fit", "context_refused", "ok", "abstain", "response_error", "model_error", "missing",
                     "joint_correct", "mode_correct", "subtask_correct", "natural_model_choice", "forced_budget_closure"):
             overall[key] += b[key]
 
-    valid_all = overall["ok"] + overall["abstain"]
+    valid_all = overall["ok"] + overall["abstain"] + overall["model_error"]
     return {
         "backend": verified["backend"],
         "synthetic": verified["synthetic"],
@@ -192,7 +191,7 @@ def _analyze_arm(
                                "effective_quantization", "batch_size", "native_context_window_tokens")}
             for task in exp.TASKS},
         "overall": {
-            **{k: overall[k] for k in ("intended", "fit", "context_refused", "ok", "abstain", "response_error", "missing",
+            **{k: overall[k] for k in ("intended", "fit", "context_refused", "ok", "abstain", "response_error", "model_error", "missing",
                                          "joint_correct", "mode_correct", "subtask_correct",
                                          "natural_model_choice", "forced_budget_closure")},
             "parse_valid_rate_intended": valid_all / overall["intended"] if overall["intended"] else None,

@@ -797,6 +797,8 @@ def probe_memory_ceilings(output, config_path, lengths):
     config = load_training_config(config_path)
     if config.profile != QLORA_PROFILE:
         raise ValueError('memory ceiling probe requires cuda_bnb_nf4_dpo_20261120 configuration')
+    if lengths != sorted(set(lengths)) or any(n > config.max_length for n in lengths):
+        raise ValueError('memory probe lengths must increase uniquely within the configured maximum length')
     torch, runtime = _runtime(profile=config.profile)
     from peft import LoraConfig, get_peft_model
     from transformers import AutoModelForCausalLM, BitsAndBytesConfig, set_seed

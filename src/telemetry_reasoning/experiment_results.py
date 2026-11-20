@@ -181,11 +181,14 @@ def _check_recorded_settings(bundle, target, manifest, backend, *, allow_respons
         count = completion.get("output_tokens")
         status = completion.get("status")
         error_fields = ("error_type", "error_message")
-        if status == "error":
+        annotated_error = any(field in completion or field in request for field in error_fields)
+        if status == "error" and annotated_error:
             if (not allow_response_errors or any(
                     not isinstance(completion.get(field), str) or not completion[field].strip()
                     or completion[field] != request.get(field) for field in error_fields)):
                 raise ValueError("Response error annotation differs from its independently verified request")
+        elif status == "error" and not allow_response_errors:
+            raise ValueError("Model-declared errors require explicit full-denominator scoring")
         elif any(field in completion or field in request for field in error_fields):
             raise ValueError("A successful completion cannot carry response error annotations")
         if (type(count) is not int or not 0 <= count <= config.max_new_tokens
@@ -312,11 +315,13 @@ def verify_gpu_results(bundle, results, *, score_response_errors=False):
                                  allow_response_errors=score_response_errors)
     generated = sum(row["validated_fit_requests"] for row in coverage.values())
     response_errors = sum(row.get("response_error_requests", 0) for row in coverage.values())
+    model_errors = sum(row.get("model_error_requests", 0) for row in coverage.values())
     report = {"backend": receipt["backend"], "synthetic": receipt["backend"] == "stub",
             "request_coverage": coverage,
             "response_error_requests": response_errors,
-            "real_generation_acceptance": receipt["backend"] == "hf" and generated > 0 and not response_errors,
-            "real_model_acceptance": receipt["backend"] == "hf" and generated > 0 and not response_errors and all(
+            "model_error_requests": model_errors,
+            "real_generation_acceptance": receipt["backend"] == "hf" and generated > 0 and not response_errors and not model_errors,
+            "real_model_acceptance": receipt["backend"] == "hf" and generated > 0 and not response_errors and not model_errors and all(
                 row["full_request_acceptance"] for row in coverage.values())}
     from telemetry_reasoning.eval.acceptance import acceptance_state
     predictions = [row.model_dump(mode="json") for task in exp.TASKS for row in read_predictions(
@@ -375,6 +380,8 @@ def evaluate_results(*, bundle, results, output_dir, score_response_errors=False
                     f"{task}: {coverage['response_error_requests']} independently reproduced response-validation "
                     "error(s) retained in scoring; real-model acceptance failed"
                 )
+            if coverage.get("model_error_requests", 0):
+                failures.append(f"{task}: {coverage['model_error_requests']} model-declared errors retained in scoring; real-model acceptance failed")
         _verify_inputs(bundle, results)
         if before != exp._inventory(results) or source_before != exp._sources():
             failures.append("GPU results or evaluation sources changed during CPU evaluation")
@@ -387,6 +394,7 @@ def evaluate_results(*, bundle, results, output_dir, score_response_errors=False
         refused = sum(row.get("context_refused_requests", 0) for row in verified.values())
         generated = sum(row.get("validated_fit_requests", 0) for row in verified.values())
         response_errors = sum(row.get("response_error_requests", 0) for row in verified.values())
+        model_errors = sum(row.get("model_error_requests", 0) for row in verified.values())
         metrics_generated = {row["task"] for row in stages if row["exit_code"] == 0} == set(exp.TASKS)
         report = {"evaluation_version": 1,
                   "status": (("synthetic" if synthetic else "passed") +
@@ -396,6 +404,7 @@ def evaluate_results(*, bundle, results, output_dir, score_response_errors=False
                   "real_model_acceptance": complete and not synthetic and generated > 0 and not refused,
                   "score_response_errors": score_response_errors,
                   "response_error_requests": response_errors, "metrics_generated": metrics_generated,
+                  "model_error_requests": model_errors,
                   "bundle_manifest_sha256": exp._fingerprint(bundle / "bundle_manifest.json")["sha256"],
                   "gpu_receipt_sha256": exp._fingerprint(results / "experiment_receipt.json")["sha256"],
                   "dataset_release_status": manifest["dataset_release_status"], "split": manifest["split"],

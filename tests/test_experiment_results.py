@@ -374,8 +374,10 @@ def test_opt_in_does_not_misclassify_valid_json_model_error_as_parser_exception(
     text = json.dumps({'predicted_failure_mode': None, 'predicted_subtask': None, 'evidence': [],
                        'status': 'error', 'explanation': 'Synthetic model declined diagnosis'})
     bundle, results = _fixture(tmp_path, monkeypatch, backend='hf', response_text=text)
-    with pytest.raises(ValueError):
-        er.verify_gpu_results(bundle, results, score_response_errors=True)
+    verified = er.verify_gpu_results(bundle, results, score_response_errors=True)
+    assert verified['model_error_requests'] == 2
+    assert verified['response_error_requests'] == 0
+    assert not verified['real_model_acceptance']
 
 
 def test_cli_scoring_opt_in_retains_failed_receipt_exit_status(tmp_path, monkeypatch, capsys):
