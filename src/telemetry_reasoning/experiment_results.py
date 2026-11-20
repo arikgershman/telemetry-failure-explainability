@@ -269,12 +269,17 @@ def verify_gpu_results(bundle, results, *, score_response_errors=False):
                                  allow_response_errors=score_response_errors)
     generated = sum(row["validated_fit_requests"] for row in coverage.values())
     response_errors = sum(row.get("response_error_requests", 0) for row in coverage.values())
-    return {"backend": receipt["backend"], "synthetic": receipt["backend"] == "stub",
+    report = {"backend": receipt["backend"], "synthetic": receipt["backend"] == "stub",
             "request_coverage": coverage,
             "response_error_requests": response_errors,
             "real_generation_acceptance": receipt["backend"] == "hf" and generated > 0 and not response_errors,
             "real_model_acceptance": receipt["backend"] == "hf" and generated > 0 and not response_errors and all(
                 row["full_request_acceptance"] for row in coverage.values())}
+    from telemetry_reasoning.eval.acceptance import acceptance_state
+    predictions = [row.model_dump(mode="json") for task in exp.TASKS for row in read_predictions(
+        *(results / task / "inference" / f"{variant}.jsonl" for variant in exp.VARIANTS)).records]
+    report["acceptance_state"] = acceptance_state(report, predictions)
+    return report
 
 
 def evaluate_results(*, bundle, results, output_dir, score_response_errors=False):

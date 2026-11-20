@@ -122,6 +122,8 @@ def implementation_provenance(prompt_dir: Path | None) -> dict[str, Any]:
         ROOT / "src/telemetry_reasoning/models/llm.py",
         ROOT / "src/telemetry_reasoning/models/prompts.py",
         ROOT / "src/telemetry_reasoning/models/constrained.py",
+        ROOT / "src/telemetry_reasoning/models/decoding_diagnostics.py",
+        ROOT / "src/telemetry_reasoning/models/prompt_serialization.py",
         ROOT / "src/telemetry_reasoning/schemas.py",
         ROOT / "src/telemetry_reasoning/eval/contracts.py",
     )
@@ -166,7 +168,8 @@ def execution_summary(
                 if not (completion["status"] == record["status"] and
                         record["backend"] == selected_backend == completion["backend"]):
                     continue
-                prompt = build_prompt(tree, variant, template_dir=prompt_dir)
+                prompt = build_prompt(tree, variant, template_dir=prompt_dir,
+                                      serialization=manifest.get("config", {}).get("prompt_serialization", "legacy_json_v1"))
                 if (completion["messages"] != prompt.messages or
                         completion["prompt_sha256"] != prompt.prompt_sha256 or
                         not isinstance(completion["text"], str) or

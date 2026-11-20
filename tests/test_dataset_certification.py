@@ -229,7 +229,8 @@ def test_retrospective_revision_is_not_producer_provenance():
                'source_files': {'runner.py': 'b' * 64}, 'model_files': {'model.xml': 'c' * 64}}
     assert producer_certification({'producer_provenance': claimed})['status'] == 'pending'
     claimed['recorded_at_generation'] = True
-    assert producer_certification({'producer_provenance': claimed})['status'] == 'passed'
+    # Legacy source/model-only assertions omit runtime/config/calibration.
+    assert producer_certification({'producer_provenance': claimed})['status'] == 'pending'
 
 
 def test_relative_injection_is_exposed_only_after_verified_conversion(tiny_batch):

@@ -20,6 +20,9 @@ def _physical_certification(task, diagnostic, run, replay_ok, rows):
     from telemetry_reasoning.sim.outcomes import assess_physical_outcome
     terminal = diagnostic.get("terminal_state")
     source = "recorded_terminal_state"
+    if run.get("external_record_verified") is True:
+        terminal = run["terminal_state"]
+        source = "recorded_external_terminal_state"
     if terminal is None and replay_ok:
         terminal = run.get("terminal_state")
         source = "verified_exact_replay_terminal_state"
@@ -67,7 +70,9 @@ def _pair_certification(task, traces, diagnostic, pair_evidence, evidence, paths
     cert["independent_physical_outcomes"] = state(
         result, "Independent geometric/kinematic task objectives, using terminal state measurements.",
         runs=physical)
-    producers = {key: producer_certification({'producer_provenance': diagnostic.get(key, {}).get('producer', {})})
+    producers = {key: producer_certification({'producer_provenance':
+                 pair_evidence[key]['producer_provenance'] if pair_evidence.get(key, {}).get('external_record_verified') is True
+                 else diagnostic.get(key, {}).get('producer', {})})
                  for key in ('nominal', 'injected')}
     cert['producer_provenance'] = state(
         'passed' if all(value['status'] == 'passed' for value in producers.values()) else 'pending',

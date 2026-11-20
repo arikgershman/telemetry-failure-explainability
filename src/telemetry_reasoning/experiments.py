@@ -45,6 +45,9 @@ SOURCE_PATHS = (
     "src/telemetry_reasoning/models/constrained.py",
     "src/telemetry_reasoning/gpu_qualification.py", "scripts/qualify_gpu_experiment.py",
     "scripts/probe_cuda_inference.py",
+    "src/telemetry_reasoning/models/decoding_diagnostics.py",
+    "src/telemetry_reasoning/models/prompt_serialization.py",
+    "src/telemetry_reasoning/eval/acceptance.py",
 )
 
 
@@ -295,7 +298,8 @@ def prepare_experiment(*, batch, handoff, bt_root, tokenizer_dir, output_dir,
                 if tree.metadata != row:
                     raise ValueError(f"BT metadata mismatch: {task}/{row.pair_id}")
                 for variant in VARIANTS:
-                    prompt = build_prompt(tree, variant, template_dir=templates)
+                    prompt = build_prompt(tree, variant, template_dir=templates,
+                                          serialization=config.prompt_serialization)
                     requests.append(request_preflight(config, tokenizer, prompt, task, row.pair_id, variant))
                 predictions.append(predict(tree.to_failure_only(), rules))
                 shutil.copyfile(source, task_dir / "bt" / source.name)
@@ -390,7 +394,8 @@ def _check_task_run(bundle, task, target, manifest, backend, *, allow_response_e
             if pair_id not in trees:
                 trees[pair_id] = PairedBehaviorTree.model_validate_json(
                     (bundle / 'tasks' / task / 'bt' / f'pair_{pair_id}_bt.json').read_bytes())
-            prompt = build_prompt(trees[pair_id], variant, template_dir=config.prompt_dir)
+            prompt = build_prompt(trees[pair_id], variant, template_dir=config.prompt_dir,
+                                  serialization=config.prompt_serialization)
             completion = generated[key]
             if (completion.get('messages') != prompt.messages
                     or completion.get('prompt_sha256') != prompt.prompt_sha256

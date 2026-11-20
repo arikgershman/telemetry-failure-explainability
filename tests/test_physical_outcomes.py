@@ -64,3 +64,18 @@ def test_malformed_physical_measurements_are_rejected(field, bad):
     args[field] = bad
     with pytest.raises(ValueError, match=field):
         assess_physical_outcome(**args)
+
+
+@pytest.mark.parametrize('change', [None, 'missing', 'units', 'not_terminal'])
+def test_new_terminal_interface_recomputes_measurements_or_reports_unknown(change):
+    from telemetry_reasoning.sim.outcomes import assess_terminal_outcome
+    state = dict(initial_position=[0, 0, 0], final_position=[0, 0, .5], final_velocity=[0, 0, 0],
+                 terminal_observed=True, position_unit='m', velocity_unit='m/s', time_unit='s', simulator_time_s=2.)
+    if change == 'missing':
+        del state['final_position']
+    elif change == 'units':
+        state['position_unit'] = 'cm'
+    elif change == 'not_terminal':
+        state['terminal_observed'] = False
+    outcome = assess_terminal_outcome('pick_up_object', state)
+    assert outcome['status'] == ('succeeded' if change is None else 'unknown')

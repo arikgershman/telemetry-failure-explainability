@@ -46,9 +46,28 @@ class PreferenceProvenance(BaseModel):
     reviewer_id: Nonempty | None = None
     reviewed_at: Nonempty | None = None
     generator_id: Nonempty | None = None
+    packet_id: Digest | None = None
+    packet_item_id: Nonempty | None = None
+    packet_manifest_sha256: Digest | None = None
+    manifest_sha256: Digest | None = None
+    split: Literal["train", "dev"] | None = None
+    initial_condition_id: Nonempty | None = None
+    review_annotation_ids: list[Nonempty] | None = None
+    candidate_sources_sha256: Digest | None = None
+    packet_review_complete: bool | None = None
 
     @model_validator(mode="after")
     def require_mode_details(self) -> "PreferenceProvenance":
+        packet_fields = (self.packet_id, self.packet_item_id, self.packet_manifest_sha256,
+                         self.manifest_sha256, self.split, self.initial_condition_id,
+                         self.review_annotation_ids, self.candidate_sources_sha256,
+                         self.packet_review_complete)
+        if any(value is not None for value in packet_fields):
+            if self.kind != "human_reviewed" or any(value is None for value in packet_fields):
+                raise ValueError("packet annotations require complete human review/source/split bindings")
+            if (not self.review_annotation_ids or len(set(self.review_annotation_ids)) != len(self.review_annotation_ids)
+                    or self.annotation_id not in self.review_annotation_ids):
+                raise ValueError("packet review annotation IDs must be unique and include annotation_id")
         if self.kind == "human_reviewed":
             if not self.reviewer_id or not self.reviewed_at or self.generator_id is not None:
                 raise ValueError("human_reviewed requires reviewer_id/reviewed_at and no generator_id")
@@ -198,7 +217,7 @@ def prepare_training_data(
     bt_dir: Path | str, preferences: Path | str, manifest_path: Path | str,
     output_dir: Path | str, *, synthetic_demo: bool = False,
     template_dir: Path | str | None = None, bt_subdir: str = "enriched-bt",
-    config_path: Path | str | None = None,
+    config_path: Path | str | None = None, prompt_serialization: str = "legacy_json_v1",
 ) -> dict[str, Any]:
     """Atomically publish DPO and chosen-only SFT exports plus hashed sidecars.
 
@@ -222,6 +241,9 @@ def prepare_training_data(
     source_paths = [Path(__file__), Path(__file__).with_name("llm.py"),
                     Path(__file__).with_name("prompts.py"), Path(__file__).parents[1] / "schemas.py",
                     Path(__file__).parents[1] / "eval/contracts.py",
+                    Path(__file__).with_name("preference_review.py"),
+                    Path(__file__).with_name("prompt_serialization.py"),
+                    Path(__file__).parents[1] / "eval/review.py",
                     Path(__file__).parents[1] / "sim/dataset_certification.py",
                     Path(__file__).parents[3] / "scripts/prepare_dpo_data.py"]
     source_files = [_fingerprint(path) for path in source_paths]
@@ -265,6 +287,13 @@ def prepare_training_data(
         split = source["split"]
         if split == "test":
             raise ValueError("held-out test preferences cannot enter training exports")
+        if provenance.packet_id is not None and (
+                provenance.manifest_sha256 != input_files[1]["sha256"]
+                or provenance.split != split
+                or provenance.initial_condition_id != source["initial_condition_id"]):
+            raise ValueError("annotation manifest/group/split bindings changed")
+        if provenance.packet_id is not None and provenance.packet_review_complete is not True:
+            raise ValueError("incomplete/disputed preference packet cannot enter training exports")
         if (task, pair_id) not in bt_cache:
             path = _bt_path(root, task, pair_id, bt_subdir)
             fingerprint = _fingerprint(path)
@@ -279,7 +308,7 @@ def prepare_training_data(
             bt_cache[task, pair_id] = tree, fingerprint
             input_files.append(fingerprint)
         tree, fingerprint = bt_cache[task, pair_id]
-        prompt = build_prompt(tree, variant, template_dir=directory)
+        prompt = build_prompt(tree, variant, template_dir=directory, serialization=prompt_serialization)
         if provenance.bt_sha256 != fingerprint["sha256"] or provenance.prompt_sha256 != prompt.prompt_sha256:
             raise ValueError("annotation BT/prompt hashes do not match exact current inputs")
         choices = []
@@ -318,6 +347,7 @@ def prepare_training_data(
                "inputs": input_files, "source_files": source_files, "prompt_templates": templates,
                "config": config,
                "effective_configuration": {"bt_subdir": bt_subdir, "response_policy": "strict_json_v1",
+                                           "prompt_serialization": prompt_serialization,
                                            "synthetic_demo": synthetic_demo,
                                            "main_requires_computed_divergence": True},
                "artifacts": {}, "input_files_unchanged": False}
@@ -406,6 +436,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bt-subdir", default="enriched-bt")
     parser.add_argument("--template-dir", type=Path)
     parser.add_argument("--config", type=Path, help="optional configuration/notes fingerprint")
+    parser.add_argument("--prompt-serialization", default="legacy_json_v1",
+                        choices=("legacy_json_v1", "telemetry_columnar_v1"))
     parser.add_argument("--synthetic-demo", action="store_true")
     parser.add_argument("--verify", type=Path, help="verify a published output and original local inputs")
     parser.add_argument("--artifacts-only", action="store_true", help="with --verify: omit unavailable original-source checks after transfer")
@@ -425,7 +457,8 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("--bt-dir, --preferences, --manifest and --output-dir are required for formatting")
         receipt = prepare_training_data(args.bt_dir, args.preferences, args.manifest, args.output_dir,
                                         synthetic_demo=args.synthetic_demo, template_dir=args.template_dir,
-                                        bt_subdir=args.bt_subdir, config_path=args.config)
+                                        bt_subdir=args.bt_subdir, config_path=args.config,
+                                        prompt_serialization=args.prompt_serialization)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         print(f"training-data error: {exc}", file=sys.stderr)
         return 2

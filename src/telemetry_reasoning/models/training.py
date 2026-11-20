@@ -38,6 +38,7 @@ class TrainingConfig(BaseModel):
     """A separate pinned DPO profile; no shared inference defaults are changed."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
+    profile: Literal['legacy_cuda_bf16_dpo_v1', 'cuda_bf16_dpo_20261120'] = 'legacy_cuda_bf16_dpo_v1'
     method: Literal["dpo"] = "dpo"
     model_id: Literal["meta-llama/Llama-3.1-8B-Instruct"] = MODEL_ID
     revision: Literal["0e9e39f249a16976918f6564b8830bc894c89659"] = MODEL_REVISION
@@ -225,7 +226,11 @@ def check_training(
         tokenizer, lock = load_cpu_tokenizer(tokenizer_dir)
         if (lock["model_id"], lock["revision"]) != (config.model_id, config.revision):
             raise ValueError("CPU tokenizer identity differs from training model")
-        _, _, lengths = _render_rows(chosen_rows, tokenizer, config)
+        if config.profile == 'cuda_bf16_dpo_20261120':
+            from telemetry_reasoning.models.training_qualification import audit_complete_sequences
+            _, lengths = audit_complete_sequences(chosen_rows, tokenizer, config.max_length)
+        else:
+            _, _, lengths = _render_rows(chosen_rows, tokenizer, config)
         report["tokenizer_preflight"] = {"lock": lock, "token_lengths": lengths,
                                           "weights_loaded": False, "device_initialized": False}
         report["checks_pending"].remove("exact tokenizer context budgets")
@@ -239,6 +244,8 @@ def _minimum_vram_gib(max_length: int) -> int:
 
 
 def _gpu_runtime(config: TrainingConfig) -> tuple[Any, dict]:
+    if config.profile != 'legacy_cuda_bf16_dpo_v1':
+        raise ValueError('the practical profile requires scripts/qualify_training.py and a matching measured GPU qualification')
     host = _host_resources()
     if (type(host.host_memory_bytes) is not int or host.host_memory_bytes < 64 * GIB
             or type(host.available_host_memory_bytes) is not int or host.available_host_memory_bytes < 48 * GIB):

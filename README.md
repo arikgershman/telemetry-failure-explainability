@@ -9,10 +9,13 @@ synthetic telemetry and explicitly labeled stub predictions.
 
 Production compression is selected and all 1,000 archived pairs have enriched
 BTs. CPU workflows cover real physics, the training formatter, and exact-tokenized
-GPU preparation. Real main-model inference, reviewed preference annotations,
-GPU optimization, the held-out study, and the archived dataset's final
-physical-outcome/provenance certification remain open. See [TODO.md](TODO.md)
-and the [GPU handoff](docs/gpu-handoff.md) for evidence and runnable next steps.
+GPU preparation. Real main-model smoke execution is independently verified:
+24 HF requests on eight real pairs completed, and all 28 Mac evaluation artifacts
+match their hashes. All 24 LLM outputs abstained and reached the explanation cap;
+this establishes execution, with zero diagnostic coverage. Explanation review,
+reviewed preferences, GPU optimization, the held-out study, and archived dataset
+certification remain open. See [implementation status](docs/completion-status-20261119.md),
+[TODO.md](TODO.md), and the [GPU handoff](docs/gpu-handoff.md).
 
 ## Quick start
 

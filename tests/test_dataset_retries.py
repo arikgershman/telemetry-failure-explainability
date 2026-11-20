@@ -64,7 +64,8 @@ class FakeEpisodes:
             'timestamp': index * 0.02,
             'subtask': stage,
             # Make any accidentally persisted rejected attempt observable.
-            'gripper_force': float(self.injection_count if injected else 0),
+            'gripper_force': float(self.injection_count if injected and index else 0),
+            'obj_pos': [0., 0., .3] if kwargs['task'] == Task.PICK_UP_OBJECT else [.5, 0., .56],
         }) for index, stage in enumerate(stages)]
         if rejection == 'no_canonical_telemetry':
             rows = []
@@ -72,28 +73,47 @@ class FakeEpisodes:
         if not injected and self.nominal_problem == 'failed':
             succeeded = False
         complete = bool(rows) and not (not injected and self.nominal_problem == 'incomplete')
+        if kwargs['task'] == Task.PICK_UP_OBJECT:
+            initial = [0., 0., .3]
+            final = [0., 0., .5] if succeeded else [0., 0., .3]
+        else:
+            initial = [.5, 0., .56]
+            final = [.5, .15, .427] if succeeded else [.5, 0., .427]
+        terminal = dict(initial_position=initial, final_position=final, final_velocity=[0., 0., 0.],
+                        terminal_observed=True, simulator_time_s=1.,
+                        position_unit='m', velocity_unit='m/s', time_unit='s')
         diagnostics = {
             'task': kwargs['task'].value,
             'seed': kwargs['seed'],
             'initial_condition_id': kwargs['initial_condition_id'],
             'initial_offset_xy': [0.0, 0.0],
+            'spread_m': kwargs['spread'],
+            'initialization_policy': 'synthetic_test_state',
+            'initial_state': dict(state_version=1, qpos=[0., 1.], qvel=[0., 0.], ctrl=[0.], simulator_time_s=0.),
+            'telemetry_start_sim_s': 0.,
+            'terminal_state': terminal,
             'complete_subtasks': complete,
             'observed_subtasks': [s.value for s in stages] if rows else [],
             'controller_outcome': 'success' if succeeded else 'failed',
-            'failure': {'activated': rejection != 'not_activated'} if injected else None,
+            'failure': {'activated': rejection != 'not_activated', 'activation_steps': 1, 'first_activation_s': .01} if injected else None,
             'synthetic_injection_attempt': self.injection_count if injected else None,
         }
         return SimpleNamespace(rows=rows, task_succeeded=succeeded, diagnostics=diagnostics)
 
 
+def evidence(root):
+    published = root / 'dataset'
+    return published if published.exists() else next(root.glob('.dataset.failed-*'))
+
+
 def run_generator(generator, monkeypatch, output, episodes, task, max_attempts):
     monkeypatch.setattr(generator, 'run_episode', episodes)
     calibrated = {task: {
-        mode: [FailureConfig(mode=mode, subtask=TASK_SUBTASKS[task][0], magnitude=0.05)]
+        mode: [FailureConfig(mode=mode, subtask=TASK_SUBTASKS[task][0], magnitude=1. if mode.value == 'early_gripper_release' else 0.05, delay_s=.1)]
         for mode in generator.DATASET_MODES
     }}
     generator.generate(task=task, pairs=4, seed=723, max_attempts=max_attempts,
-                       output=output, spread=0.015, calibrated=calibrated)
+                       output=output / 'dataset', spread=0.015, calibrated=calibrated)
 
 
 @pytest.mark.parametrize('task', list(Task))
@@ -116,8 +136,8 @@ def test_retries_preserve_slot_and_write_only_accepted_pairs(
     assert Counter(call['initial_condition_id'] for call in injected[2:]) == Counter(range(4))
     assert Counter(call['failure'].mode for call in injected[2:]) == Counter(generator.DATASET_MODES)
 
-    metadata = read_metadata_csv(tmp_path / 'metadata.csv')
-    diagnostics = [json.loads(line) for line in (tmp_path / 'diagnostics.jsonl').read_text().splitlines()]
+    metadata = read_metadata_csv(evidence(tmp_path) / 'metadata.csv')
+    diagnostics = [json.loads(line) for line in (evidence(tmp_path) / 'diagnostics.jsonl').read_text().splitlines()]
     assert [m.pair_id for m in metadata] == ['000000', '000001', '000002', '000003']
     assert [d['pair_id'] for d in diagnostics] == [m.pair_id for m in metadata]
     assert [d['injected']['synthetic_injection_attempt'] for d in diagnostics] == [3, 4, 5, 6]
@@ -127,12 +147,12 @@ def test_retries_preserve_slot_and_write_only_accepted_pairs(
         assert record['initial_condition_id'] == call['initial_condition_id']
         assert record['failure_config']['mode'] == meta.failure_mode.value
         assert record['failure_trace_is_partial'] is False
-        failure_rows = read_telemetry_csv(tmp_path / meta.failure_file)
-        assert {r.gripper_force for r in failure_rows} == {float(record['injected']['synthetic_injection_attempt'])}
-        assert read_telemetry_csv(tmp_path / meta.success_file)
-    assert len(list((tmp_path / 'success').glob('*.csv'))) == 4
-    assert len(list((tmp_path / 'failure').glob('*.csv'))) == 4
-    summary = json.loads((tmp_path / 'summary.json').read_text())
+        failure_rows = read_telemetry_csv(evidence(tmp_path) / meta.failure_file)
+        assert {r.gripper_force for r in failure_rows[1:]} == {float(record['injected']['synthetic_injection_attempt'])}
+        assert read_telemetry_csv(evidence(tmp_path) / meta.success_file)
+    assert len(list((evidence(tmp_path) / 'success').glob('*.csv'))) == 4
+    assert len(list((evidence(tmp_path) / 'failure').glob('*.csv'))) == 4
+    summary = json.loads((evidence(tmp_path) / 'summary.json').read_text())
     assert summary['accepted_pairs'] == 4 and summary['attempts'] == 6
     assert summary['rejected'] == {reason: 2}
     assert summary['condition_coverage_valid'] and summary['mode_balance_valid']
@@ -148,10 +168,10 @@ def test_exhausted_retries_fail_without_publishing_rejected_pairs(
     with pytest.raises(RuntimeError, match='generated only 0/4 pairs'):
         run_generator(generator, monkeypatch, tmp_path, episodes, Task.PICK_UP_OBJECT, max_attempts=3)
     assert episodes.injection_count == 3
-    assert not (tmp_path / 'metadata.csv').exists()
-    assert not (tmp_path / 'diagnostics.jsonl').exists()
-    assert not list(tmp_path.glob('*/*.csv'))
-    summary = json.loads((tmp_path / 'summary.json').read_text())
+    assert not (evidence(tmp_path) / 'metadata.csv').exists()
+    assert not (evidence(tmp_path) / 'diagnostics.jsonl').exists()
+    assert not list(evidence(tmp_path).glob('*/*.csv'))
+    summary = json.loads((evidence(tmp_path) / 'summary.json').read_text())
     assert summary['accepted_pairs'] == 0 and summary['attempts'] == 3
     assert summary['rejected'] == {reason: 3}
     assert not summary['condition_coverage_valid'] and not summary['mode_balance_valid']
@@ -162,9 +182,9 @@ def test_attempt_limit_is_shared_across_slots(generator, monkeypatch, tmp_path):
     with pytest.raises(RuntimeError, match='generated only 3/4 pairs'):
         run_generator(generator, monkeypatch, tmp_path, episodes, Task.PICK_UP_OBJECT, max_attempts=3)
     assert episodes.injection_count == 3
-    assert len(read_metadata_csv(tmp_path / 'metadata.csv')) == 3
-    assert len((tmp_path / 'diagnostics.jsonl').read_text().splitlines()) == 3
-    summary = json.loads((tmp_path / 'summary.json').read_text())
+    assert len(read_metadata_csv(evidence(tmp_path) / 'metadata.csv')) == 3
+    assert len((evidence(tmp_path) / 'diagnostics.jsonl').read_text().splitlines()) == 3
+    summary = json.loads((evidence(tmp_path) / 'summary.json').read_text())
     assert summary['attempts'] == 3 and summary['accepted_pairs'] == 3
     assert summary['rejected'] == {}
     assert not summary['condition_coverage_valid'] and not summary['mode_balance_valid']
@@ -176,6 +196,58 @@ def test_bad_nominal_aborts_without_retrying(generator, monkeypatch, tmp_path, p
     with pytest.raises(RuntimeError, match='nominal episode failed'):
         run_generator(generator, monkeypatch, tmp_path, episodes, Task.PICK_UP_OBJECT, max_attempts=10)
     assert len(episodes.calls) == 1 and episodes.injection_count == 0
-    assert not (tmp_path / 'metadata.csv').exists()
-    assert not (tmp_path / 'diagnostics.jsonl').exists()
-    assert not list(tmp_path.glob('*/*.csv'))
+    assert not (evidence(tmp_path) / 'metadata.csv').exists()
+    assert not (evidence(tmp_path) / 'diagnostics.jsonl').exists()
+    assert not list(evidence(tmp_path).glob('*/*.csv'))
+
+
+@pytest.mark.parametrize('problem,reason', [
+    ('physically_successful', 'injected_physical_not_failed'),
+    ('missing_terminal', 'injected_physical_not_failed'),
+    ('wrong_units', 'injected_physical_not_failed'),
+    ('different_initial', 'initial_state_mismatch'),
+    ('zero_prehistory', 'prehistory_unavailable'),
+    ('changed_prehistory', 'prehistory_failed'),
+])
+def test_new_physical_acceptance_rejects_bad_attempts_without_changing_slot(
+    generator, monkeypatch, tmp_path, problem, reason,
+):
+    base = FakeEpisodes()
+    def episodes(**kwargs):
+        result = base(**kwargs)
+        if kwargs.get('failure') is not None and base.injection_count <= 2:
+            if problem == 'physically_successful':
+                result.diagnostics['terminal_state']['final_position'] = [0., 0., .5]
+                result.diagnostics['physical_outcome'] = {'status': 'failed'}
+            elif problem == 'missing_terminal':
+                del result.diagnostics['terminal_state']
+            elif problem == 'wrong_units':
+                result.diagnostics['terminal_state']['position_unit'] = 'cm'
+            elif problem == 'different_initial':
+                result.diagnostics['initial_state']['qpos'][0] = 1.
+            elif problem == 'zero_prehistory':
+                result.diagnostics['failure']['first_activation_s'] = 0.
+            else:
+                result.rows[0] = result.rows[0].model_copy(update={'gripper_force': 99.})
+        return result
+    run_generator(generator, monkeypatch, tmp_path, episodes, Task.PICK_UP_OBJECT, max_attempts=6)
+    summary = json.loads((evidence(tmp_path) / 'summary.json').read_text())
+    assert summary['rejected'] == {reason: 2}
+    injections = [c for c in base.calls if 'failure' in c]
+    assert injections[0] == injections[1] == injections[2]
+    attempts = [json.loads(x) for x in (evidence(tmp_path) / 'attempts.jsonl').read_text().splitlines()]
+    assert len(attempts) == 6
+    assert all(a['acceptance']['rejection_reason'] == reason for a in attempts[:2])
+
+
+def test_nominal_controller_success_does_not_override_physical_failure(generator, monkeypatch, tmp_path):
+    base = FakeEpisodes()
+    def episodes(**kwargs):
+        result = base(**kwargs)
+        result.diagnostics['terminal_state']['final_position'] = [0., 0., .3]
+        return result
+    with pytest.raises(RuntimeError, match='nominal episode failed'):
+        run_generator(generator, monkeypatch, tmp_path, episodes, Task.PICK_UP_OBJECT, max_attempts=10)
+    assert len(base.calls) == 1
+    assert not (tmp_path / 'dataset').exists()
+    assert json.loads((evidence(tmp_path) / 'run_status.json').read_text())['status'] == 'failed'

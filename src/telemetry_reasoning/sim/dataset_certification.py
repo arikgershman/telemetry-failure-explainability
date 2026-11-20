@@ -5,6 +5,7 @@ An evidence file is an audit receipt, bound to immutable source files; it cannot
 turn an unverified clock estimate or a controller status into physical evidence.
 """
 
+import copy
 import hashlib
 import json
 import math
@@ -78,10 +79,10 @@ def load_evidence(batch: Path, evidence: Path | dict | None) -> tuple[dict, dict
         return {}, {}, []
     try:
         document = (json.loads(Path(evidence).read_text(encoding="utf-8"))
-                    if not isinstance(evidence, dict) else evidence)
+                    if not isinstance(evidence, dict) else copy.deepcopy(evidence))
         if not isinstance(document, dict):
             raise ValueError("certification evidence must be an object")
-        if document.get("schema_version") != 1:
+        if document.get("schema_version") not in (1, 2):
             raise ValueError("unsupported certification evidence schema_version")
         files = document.get("source_files")
         if not isinstance(files, dict) or not files:
@@ -121,6 +122,16 @@ def load_evidence(batch: Path, evidence: Path | dict | None) -> tuple[dict, dict
                 if f"{key[0]}/{name}" not in files:
                     raise ValueError(f"evidence missing identity binding: {key[0]}/{name}")
             pairs[key] = pair
+        # External records are trusted only after checking the preserved original
+        # bytes and every task/run/source binding. A boolean in an input JSON is
+        # never an internal verification result.
+        for pair in pairs.values():
+            for role in ("nominal", "injected"):
+                pair.get(role, {}).pop("external_record_verified", None)
+        if document.get("schema_version") == 2:
+            from telemetry_reasoning.sim.producer_records import verify_external_records
+            verify_external_records(batch, document, pairs,
+                                    None if isinstance(evidence, dict) else Path(evidence).parent)
         return document, pairs, []
     except (OSError, TypeError, KeyError, ValueError) as exc:
         return {}, {}, [str(exc)]
@@ -171,6 +182,10 @@ def replay_has_explicit_failure(run: dict) -> bool:
 
 
 def verified_origin(diagnostic: dict, run: dict, replay_ok: bool) -> dict:
+    if run.get("external_record_verified") is True:
+        return {"timestamp_s": run["origin"]["timestamp_s"],
+                "basis": "recorded_external_timing", "verified": True,
+                "original_sidecar_sha256": run["external_record"]["sha256"]}
     recorded = diagnostic.get("telemetry_start_sim_s")
     alignment_source = diagnostic.get('clock_alignment_source')
     if (isinstance(recorded, (int, float)) and not isinstance(recorded, bool)
@@ -233,18 +248,34 @@ def producer_certification(evidence: dict) -> dict:
     revision = provenance.get("revision", "")
     hashes = provenance.get("source_files", provenance.get("source_sha256"))
     models = provenance.get("model_files", provenance.get("model_sha256"))
-    # A retrospectively guessed commit cannot establish an old dirty tree.
-    if (provenance.get("recorded_at_generation") is True and isinstance(revision, str)
+    def digest(value):
+        return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+    def hash_map(value):
+        return (isinstance(value, dict) and bool(value)
+                and all(isinstance(k, str) and k.strip() and digest(v) for k, v in value.items()))
+
+    runtime = provenance.get("runtime", {})
+    invocation = provenance.get("invocation")
+    # V1 checked source/model identity only. It did not establish the runtime,
+    # input configuration or calibration required for producer certification.
+    complete = (provenance.get("contract_version") == 2
+                and provenance.get("evidence_origin") == "recorded_at_generation"
+                and hash_map(provenance.get("config_files"))
+                and hash_map(provenance.get("calibration_files"))
+                and digest(provenance.get("source_snapshot_sha256"))
+                and isinstance(runtime, dict)
+                and all(isinstance(runtime.get(k), str) and runtime[k].strip()
+                        for k in ("python", "mujoco", "numpy"))
+                and isinstance(invocation, list) and bool(invocation)
+                and all(isinstance(v, str) and v for v in invocation))
+    if (complete and provenance.get("recorded_at_generation") is True and isinstance(revision, str)
             and len(revision) == 40 and all(c in "0123456789abcdef" for c in revision)
             and isinstance(provenance.get("tree_clean"), bool)
-            and isinstance(hashes, dict) and hashes
-            and isinstance(models, dict) and models
-            and all(isinstance(v, str) and len(v) == 64
-                    and all(c in "0123456789abcdef" for c in v)
-                    for v in [*hashes.values(), *models.values()])):
-        return state("passed", "Producer revision and exact source/model hashes were recorded at generation.",
+            and hash_map(hashes) and hash_map(models)):
+        return state("passed", "Version 2 producer source/model/runtime/configuration/calibration evidence recorded at generation.",
                      evidence=provenance)
-    return state("pending", "Exact producer source/model/calibration state was not recorded at generation.",
+    return state("pending", "Complete version 2 producer source/model/runtime/configuration/calibration evidence is required.",
                  available_evidence=provenance)
 
 

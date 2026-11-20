@@ -304,3 +304,18 @@ class ObservedResponseConstraint:
             "worst_case_tokens_including_eos": self.worst_case_tokens,
             "repair": False, "diagnosis_quality": "not_guaranteed_by_constraints",
         }
+
+    def diagnostic_state(self, generated_ids: Sequence[int]) -> dict[str, Any]:
+        """Read the actual v1 automaton state without changing its policy.
+
+        This opt-in interface deliberately does not alter historical provenance.
+        A closing quote selected when no prose token fits is budget closure,
+        even when the completed JSON remains syntactically valid.
+        """
+        self.allowed_tokens(generated_ids)
+        return {"phase": self._phase, "mode": self._mode,
+                "explanation_tokens": self._prose_tokens,
+                "explanation_characters": self._prose_chars,
+                "evidence_count": self._evidence_count,
+                "explanation_quote_id": self._quote,
+                "forced_explanation_closure": self._phase == "prose" and not self._prose_choices()}

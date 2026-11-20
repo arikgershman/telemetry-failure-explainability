@@ -1,0 +1,20 @@
+# Separate measured qualification profile. This is not GPU/training acceptance.
+# The legacy configs/training-gpu.yaml and its 64/32 GiB floors are preserved.
+training:
+  profile: cuda_bf16_dpo_20261120
+  method: dpo
+  model_id: meta-llama/Llama-3.1-8B-Instruct
+  revision: 0e9e39f249a16976918f6564b8830bc894c89659
+  device: cuda
+  dtype: bfloat16
+  local_files_only: true
+  max_length: 8192
+  learning_rate: 0.000005
+  beta: 0.1
+  epochs: 1.0
+  gradient_accumulation_steps: 8
+  seed: 723
+  lora_rank: 16
+  lora_alpha: 32
+  lora_dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj]

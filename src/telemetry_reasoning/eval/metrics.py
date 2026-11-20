@@ -88,6 +88,13 @@ class PlotConfig(BaseModel):
     dpi: int = Field(150, ge=50)
 
 
+class UncertaintyConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    bootstrap_repeats: int = Field(0, ge=0, le=10000)
+    seed: int = Field(723, ge=0)
+
+
 class EvalConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -97,6 +104,7 @@ class EvalConfig(BaseModel):
     onset: OnsetConfig = OnsetConfig()
     rubric: RubricConfig = RubricConfig()
     plots: PlotConfig = PlotConfig()
+    uncertainty: UncertaintyConfig = UncertaintyConfig()
 
     @field_validator("expected_variants")
     @classmethod
@@ -176,6 +184,7 @@ def truth_from_rows(rows: Iterable[Any]) -> list[TruthRecord]:
 class Manifest:
     splits: Mapping[str, str]
     injection_times: Mapping[str, float]
+    initial_condition_ids: Mapping[str, str]
 
 
 def load_manifest(path: Union[str, Path]) -> Manifest:
@@ -196,17 +205,20 @@ def load_manifest(path: Union[str, Path]) -> Manifest:
         raise ContractError(f"{path}: expected a 'pairs' mapping (or list with pair_id)")
     splits: dict[str, str] = {}
     times: dict[str, float] = {}
+    groups: dict[str, str] = {}
     for pid, info in pairs.items():
         if not isinstance(info, Mapping):
             raise ContractError(f"{path}: pair {pid!r} must map to an object")
         if "split" in info:
             splits[str(pid)] = str(info["split"])
+        if info.get("initial_condition_id") is not None:
+            groups[str(pid)] = str(info["initial_condition_id"])
         if info.get("injection_timestamp") is not None:
             ts = info["injection_timestamp"]
             if isinstance(ts, bool) or not isinstance(ts, (int, float)) or not math.isfinite(ts) or ts < 0:
                 raise ContractError(f"{path}: pair {pid!r} has an invalid injection_timestamp")
             times[str(pid)] = float(ts)
-    return Manifest(splits, times)
+    return Manifest(splits, times, groups)
 
 
 # --------------------------------------------------------------------------- #
@@ -281,6 +293,11 @@ def _slice_metrics(pairs: Sequence[tuple[TruthRecord, Outcome]]) -> dict[str, An
         "n_invalid": kinds["invalid"],
         "n_missing": kinds["missing"],
         "coverage": _rate(kinds["ok"], n),
+        "answer_coverage": _rate(kinds["ok"], n),
+        "conditional_failure_mode_accuracy": _rate(mode_ok, kinds["ok"]),
+        "conditional_failed_subtask_accuracy": _rate(sub_ok, kinds["ok"]),
+        "conditional_joint_accuracy": _rate(both_ok, kinds["ok"]),
+        "full_cohort_joint_accuracy": _rate(both_ok, n),
         "abstain_rate": _rate(kinds["abstain"], n),
         "error_rate": _rate(kinds["error"], n),
         "invalid_rate": _rate(kinds["invalid"], n),
@@ -288,6 +305,8 @@ def _slice_metrics(pairs: Sequence[tuple[TruthRecord, Outcome]]) -> dict[str, An
         "failure_mode_accuracy": _rate(mode_ok, n),
         "failed_subtask_accuracy": _rate(sub_ok, n),
         "joint_accuracy": _rate(both_ok, n),
+        "n_nonempty_explanations": sum(bool(o.record and o.record.explanation.strip()) for _, o in pairs),
+        "explanation_coverage": _rate(sum(bool(o.record and o.record.explanation.strip()) for _, o in pairs), n),
         "macro_f1": macro,
         "macro_f1_labels": present,
         "macro_f1_fixed_labels": macro_fixed,
@@ -430,14 +449,54 @@ def _onset_report(
             errors.append(pred - injection_times[truth.pair_id])
     return {
         "computed": True,
+        "reference_kind": "manifest_injection_timestamp",
+        "physical_failure_onset_evaluated": False,
         "timestamp_rule": cfg.timestamp_rule,
         "n_with_reference": len(with_ref),
         "n_scored": len(errors),
         "mean_error_s": statistics.fmean(errors) if errors else None,
         "mean_abs_error_s": statistics.fmean(abs(e) for e in errors) if errors else None,
         "median_abs_error_s": statistics.median(abs(e) for e in errors) if errors else None,
-        "note": "error = predicted timestamp - manifest injection time; a detection latency, not a divergence time",
+        "note": "legacy proxy: latest cited timestamp minus injection timestamp; this does not validate physical failure onset or detection latency",
     }
+
+
+def grouped_uncertainty(
+    pairs: Sequence[tuple[TruthRecord, Outcome]], initial_condition_ids: Mapping[str, str],
+    *, repeats: int = 1000, seed: int = 723,
+) -> dict[str, Any]:
+    """Percentile bootstrap of entire (task, initial_condition_id) groups.
+
+    Every pair/repeat in a sampled group is retained together. Missing group
+    assignments fail rather than silently reverting to independent-pair draws.
+    """
+    if type(repeats) is not int or repeats < 1:
+        raise ValueError("bootstrap repeats must be positive")
+    groups: dict[tuple[str, str], list[tuple[TruthRecord, Outcome]]] = {}
+    for truth, outcome in pairs:
+        condition = initial_condition_ids.get(truth.pair_id)
+        if not isinstance(condition, str) or not condition.strip():
+            raise ValueError(f"missing initial-condition group for {truth.pair_id}")
+        groups.setdefault((truth.task, condition), []).append((truth, outcome))
+    names = ("coverage", "failure_mode_accuracy", "failed_subtask_accuracy", "joint_accuracy", "macro_f1")
+    draws: dict[str, list[float]] = {name: [] for name in names}
+    rng = random.Random(seed)
+    keys = sorted(groups)
+    for _ in range(repeats if keys else 0):
+        sample = [pair for _ in keys for pair in groups[rng.choice(keys)]]
+        metrics = _slice_metrics(sample)
+        for name in names:
+            if metrics[name] is not None:
+                draws[name].append(metrics[name])
+    intervals = {}
+    for name, values in draws.items():
+        values.sort()
+        # Explicit nearest-rank percentile rule, deterministic on small fixtures.
+        intervals[name] = {"low": values[max(0, math.ceil(0.025 * len(values)) - 1)] if values else None,
+                           "high": values[max(0, math.ceil(0.975 * len(values)) - 1)] if values else None}
+    return {"computed": bool(keys), "method": "group_percentile_bootstrap_nearest_rank_v1",
+            "group_unit": "(task, initial_condition_id)", "n_groups": len(keys),
+            "repeats": repeats, "seed": seed, "confidence": 0.95, "intervals": intervals}
 
 
 # --------------------------------------------------------------------------- #
@@ -451,6 +510,7 @@ def evaluate(
     variants: Optional[Sequence[str]] = None,
     views: Optional[Mapping[str, Mapping[str, Any]]] = None,
     injection_times: Optional[Mapping[str, float]] = None,
+    initial_condition_ids: Optional[Mapping[str, str]] = None,
 ) -> dict[str, Any]:
     """Score every variant against ``truth``. All truth pairs are scored for every variant."""
     in_scope = {t.pair_id for t in truth}
@@ -459,6 +519,7 @@ def evaluate(
     tasks_present = [task for task in TASKS if any(t.task == task for t in truth)]
 
     result: dict[str, Any] = {
+        "report_schema_version": 2,
         "n_truth_pairs": len(truth),
         "labels": list(FAILURE_MODES),
         "variants": {},
@@ -482,6 +543,14 @@ def evaluate(
         entry: dict[str, Any] = {
             "backends": backends,
             "synthetic": "stub" in backends,
+            "execution_acceptance": "not_assessed_by_metrics",
+            "request_coverage": _rate(sum(o.record is not None for _, o in outcomes), len(outcomes)),
+            "diagnostic_quality_evaluated": bool(truth),
+            "explanation_review_complete": False,
+            "explanation_completeness_evaluated": False,
+            "uncertainty": (grouped_uncertainty(outcomes, initial_condition_ids or {},
+                            repeats=cfg.uncertainty.bootstrap_repeats, seed=cfg.uncertainty.seed)
+                            if cfg.uncertainty.bootstrap_repeats else {"computed": False}),
             "slices": slices,
             "evidence": _evidence_report(outcomes, views, cfg.evidence) if views is not None else {"checked": False},
             "onset": (
@@ -517,6 +586,10 @@ _CSV_COLUMNS = (
     "n_invalid",
     "n_missing",
     "coverage",
+    "conditional_failure_mode_accuracy",
+    "conditional_failed_subtask_accuracy",
+    "conditional_joint_accuracy",
+    "explanation_coverage",
     "abstain_rate",
     "error_rate",
     "invalid_rate",
@@ -602,10 +675,18 @@ RUBRIC_COLUMNS = (
     "reference_failure_mode",
     "reference_failed_subtask",
     "explanation",
+    "status",
+    "predicted_failure_mode",
+    "predicted_subtask",
+    "evidence",
     "n_cited_evidence",
     "causal_correctness_1to5",
     "evidence_support_1to5",
     "clarity_1to5",
+    "factual_consistency_1to5",
+    "unsupported_claims_1to5",
+    "abstention_appropriateness_1to5",
+    "completeness_1to5",
     "notes",
 )
 
@@ -618,7 +699,7 @@ def build_blinded_rubric(
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
     """Sample pairs (seeded), include every eligible variant's explanation, hide variant/backend.
 
-    Returns ``(rows, key)``. Only ``ok`` records from non-excluded backends are
+    Returns ``(rows, key)``. Nonempty ``ok`` and ``abstain`` explanations from non-excluded backends are
     eligible, so stub output never reaches human raters. ``key`` maps each
     ``item_id`` back to ``(pair_id, model_variant, backend)`` and must be kept
     away from raters until scoring is complete.
@@ -626,7 +707,7 @@ def build_blinded_rubric(
 
     def eligible(pair_id: str, variant: str) -> Optional[PredictionRecord]:
         entry = indexed.by_key.get((pair_id, variant))
-        if isinstance(entry, PredictionRecord) and entry.status == "ok" and entry.backend not in cfg.exclude_backends:
+        if isinstance(entry, PredictionRecord) and entry.status in {"ok", "abstain"} and entry.explanation.strip() and entry.backend not in cfg.exclude_backends:
             return entry
         return None
 
@@ -648,10 +729,18 @@ def build_blinded_rubric(
                 "reference_failure_mode": t.failure_mode,
                 "reference_failed_subtask": t.failed_subtask,
                 "explanation": rec.explanation,
+                "status": rec.status,
+                "predicted_failure_mode": rec.predicted_failure_mode,
+                "predicted_subtask": rec.predicted_subtask,
+                "evidence": json.dumps([item.model_dump(mode="json") for item in rec.evidence], sort_keys=True),
                 "n_cited_evidence": len(rec.evidence),
                 "causal_correctness_1to5": "",
                 "evidence_support_1to5": "",
                 "clarity_1to5": "",
+                "factual_consistency_1to5": "",
+                "unsupported_claims_1to5": "",
+                "abstention_appropriateness_1to5": "",
+                "completeness_1to5": "",
                 "notes": "",
             }
         )

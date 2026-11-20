@@ -225,7 +225,8 @@ def prepare_fresh_experiment(*, native_run, tokenizer_dir, output_dir, smoke=Fal
     for row in metadata:
         request_map[row.pair_id] = []
         for variant in exp.VARIANTS:
-            prompt = build_prompt(trees[row.pair_id], variant, template_dir=templates)
+            prompt = build_prompt(trees[row.pair_id], variant, template_dir=templates,
+                                  serialization=config.prompt_serialization)
             request_map[row.pair_id].append(exp.request_preflight(
                 config, tokenizer, prompt, row.task.value, row.pair_id, variant))
     selected, eligibility = {}, {}

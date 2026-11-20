@@ -179,7 +179,7 @@ class LLMConfig(BaseModel):
     batch_size: Annotated[int, Field(strict=True, gt=0, le=128)] = 1
     seed: Annotated[int, Field(strict=True, ge=0, lt=2**32)] = 723
     response_policy: ResponsePolicy = "strict_json_v1"
-    decoding_constraint: Literal["none", "observed_json_v1"] = "none"
+    decoding_constraint: Literal["none", "observed_json_v1", "observed_json_v2"] = "none"
     prefill_chunk_size: Annotated[int, Field(strict=True, gt=0, le=2048)] | None = None
     attention_implementation: Literal["auto", "sdpa"] = "auto"
     fused_attention_only: Annotated[bool, Field(strict=True)] = False
@@ -188,6 +188,7 @@ class LLMConfig(BaseModel):
     quantization_group_size: Literal[64] = 64
     metal_kernel_revision: Annotated[str, Field(strict=True, pattern=r"^[0-9a-f]{40}$")] | None = None
     prompt_dir: Path | None = None
+    prompt_serialization: Literal["legacy_json_v1", "telemetry_columnar_v1"] = "legacy_json_v1"
     cache_dir: Path | None = None
 
     @model_validator(mode="after")
@@ -195,7 +196,7 @@ class LLMConfig(BaseModel):
         if self.max_new_tokens >= self.context_window_tokens:
             raise ValueError("max_new_tokens must leave room for the input prompt")
         if self.decoding_constraint != "none" and self.batch_size != 1:
-            raise ValueError("observed_json_v1 requires batch_size=1")
+            raise ValueError("observed JSON constraints require batch_size=1")
         if self.fused_attention_only and (self.device != "cuda" or self.attention_implementation != "sdpa"):
             raise ValueError("fused_attention_only requires device=cuda and attention_implementation=sdpa")
         if self.prefill_chunk_size is not None:
@@ -310,6 +311,8 @@ class StubBackend:
         self.config = config
 
     def count_tokens(self, prompt: Prompt) -> int:
+        if prompt.serialization != self.config.prompt_serialization:
+            raise ValueError("prompt serialization differs from configured representation")
         return len((prompt.system + prompt.user).encode("utf-8")) + 32
 
     def generate(self, prompt: Prompt) -> Generation:
@@ -338,7 +341,8 @@ class HFBackend:
     token_count_method = "tokenizer"
     METAL_KERNEL_REPOSITORY = "kernels-community/mlx-quantization-metal-kernels"
 
-    def __init__(self, config: LLMConfig):
+    def __init__(self, config: LLMConfig, *, diagnostics=None,
+                 adapter_spec: Path | str | None = None, adapter_enabled: bool = True):
         self.config = config
         self._torch = self._transformers = self._tokenizer = self._model = None
         self._kernel_diagnostics: dict[str, Any] | None = None
@@ -346,6 +350,35 @@ class HFBackend:
         self._cuda_cache_releases: list[dict[str, Any]] = []
         self._constraint_diagnostics: list[dict[str, Any]] = []
         self._request_memory: list[dict[str, Any]] = []
+        self._diagnostic_limits = diagnostics
+        self._decoding_diagnostics: list[dict[str, Any]] = []
+        self._adapter_spec_path = Path(adapter_spec) if adapter_spec is not None else None
+        self._adapter_spec = None
+        self._verified_adapter = None
+        self._adapter_enabled = adapter_enabled
+        if type(adapter_enabled) is not bool or (adapter_spec is None and adapter_enabled is False):
+            raise ValueError("adapter_enabled requires an explicit boolean and a supplied adapter specification")
+        if adapter_spec is not None:
+            from telemetry_reasoning.eval.review import loads
+            from telemetry_reasoning.models.adapters import AdapterSpec
+            path = self._adapter_spec_path
+            if path.is_symlink() or not path.is_file() or path.stat().st_nlink != 1:
+                raise ValueError("adapter specification must be a regular local file")
+            self._adapter_spec = AdapterSpec.model_validate(loads(path.read_bytes()))
+            expected = (config.model_id, config.revision, config.dtype, config.quantization,
+                        config.prompt_serialization, config.decoding_constraint, config.response_policy)
+            actual = (self._adapter_spec.base_model_id, self._adapter_spec.base_revision,
+                      self._adapter_spec.dtype, self._adapter_spec.quantization,
+                      self._adapter_spec.prompt_serialization, self._adapter_spec.output_protocol,
+                      self._adapter_spec.response_policy)
+            if actual != expected or config.local_files_only is not True:
+                raise ValueError("adapter model/input/output/precision requirements differ from cache-only inference")
+        if diagnostics is not None:
+            from telemetry_reasoning.models.decoding_diagnostics import DiagnosticLimits
+            if not isinstance(diagnostics, DiagnosticLimits):
+                raise TypeError("diagnostics must be DiagnosticLimits")
+            if config.batch_size != 1 or config.decoding_constraint != "observed_json_v1":
+                raise ValueError("observational diagnostics require single-request observed_json_v1")
 
     def _preflight_host(self, *, kv_cache_bytes: int | None = None) -> None:
         resident = self._model is not None
@@ -490,6 +523,9 @@ class HFBackend:
         return encoded, counts
 
     def count_tokens(self, prompt: Prompt) -> int:
+        self._validate_adapter_prompt(prompt)
+        if prompt.serialization != self.config.prompt_serialization:
+            raise ValueError("prompt serialization differs from configured representation")
         return self._encode([prompt])[1][0]
 
     @staticmethod
@@ -544,7 +580,46 @@ class HFBackend:
             bits=4, group_size=self.config.quantization_group_size, dequantize=False,
         )
 
+    def _validate_adapter_prompt(self, prompt: Prompt) -> None:
+        if self._adapter_spec is not None and (
+                prompt.variant.value != self._adapter_spec.trained_variant
+                or prompt.template_sha256 != self._adapter_spec.prompt_template_sha256):
+            raise ValueError("adapter is incompatible with this prompt variant/template")
+
+    def _preflight_adapter(self, prompt: Prompt) -> None:
+        if self._adapter_spec is None:
+            return
+        self._validate_adapter_prompt(prompt)
+        if self._verified_adapter is not None:
+            return
+        from telemetry_reasoning.eval.review import digest, loads
+        from telemetry_reasoning.models.adapters import AdapterCompatibility, verify_adapter
+        lock_path = Path(__file__).resolve().parents[3] / "configs/tokenizer-llama31.json"
+        lock = loads(lock_path.read_bytes())
+        if (lock.get("model_id"), lock.get("revision")) != (self.config.model_id, self.config.revision):
+            raise ValueError("adapter tokenizer lock differs from the pinned inference model")
+        cached_file = importlib.import_module("transformers.utils.hub").cached_file
+        for name, expected in lock["files"].items():
+            path = Path(cached_file(self.config.model_id, name, revision=self.config.revision,
+                                   local_files_only=True, cache_dir=self.config.cache_dir))
+            raw = path.read_bytes()
+            if len(raw) != expected["size_bytes"] or hashlib.sha256(raw).hexdigest() != expected["sha256"]:
+                raise ValueError("adapter requires the exact byte-pinned local tokenizer inventory")
+        expected = AdapterCompatibility(base_model_id=self.config.model_id, base_revision=self.config.revision,
+            trained_variant=prompt.variant.value, prompt_serialization=self.config.prompt_serialization,
+            output_protocol=self.config.decoding_constraint, response_policy=self.config.response_policy,
+            tokenizer_id=lock["model_id"], tokenizer_revision=lock["revision"],
+            tokenizer_inventory_sha256=digest(lock["files"]),
+            chat_template_sha256=hashlib.sha256(self._tokenizer.chat_template.encode("utf-8")).hexdigest(),
+            prompt_template_sha256=prompt.template_sha256, dtype=self.config.dtype, quantization=self.config.quantization)
+        verified = verify_adapter(self._adapter_spec_path, expected=expected)
+        if importlib.metadata.version("peft") != verified.spec.peft_version:
+            raise ValueError("installed PEFT version differs from the adapter's pinned runtime")
+        self._verified_adapter = verified
+
     def _load_model(self) -> None:
+        if self._adapter_spec is not None and self._verified_adapter is None:
+            raise ValueError("adapter provenance must be verified before loading model weights")
         # Recheck admission immediately before the memory-intensive operation;
         # context formatting and queue time may have changed available memory.
         self._preflight_host()
@@ -574,6 +649,11 @@ class HFBackend:
             if (self.config.attention_implementation != "auto" and
                     getattr(model.config, "_attn_implementation", None) != self.config.attention_implementation):
                 raise RuntimeError("loaded model attention differs from the requested implementation")
+            if self._adapter_spec is not None:
+                from telemetry_reasoning.models.adapters import load_verified_adapter
+                # Failure propagates; the partially modified model is never
+                # retained as a usable unadapted fallback.
+                model = load_verified_adapter(model, self._verified_adapter)
             self._model = model
         native_limit = getattr(self._model.config, "max_position_embeddings", None)
         if native_limit and self.config.context_window_tokens > native_limit:
@@ -591,14 +671,25 @@ class HFBackend:
         """
         if len(prompts) > self.config.batch_size:
             raise ValueError("prompt batch exceeds configured batch_size")
+        if any(prompt.serialization != self.config.prompt_serialization for prompt in prompts):
+            raise ValueError("prompt serialization differs from configured representation")
+        for prompt in prompts:
+            self._validate_adapter_prompt(prompt)
+        if self._diagnostic_limits is not None and len(self._decoding_diagnostics) >= self._diagnostic_limits.max_requests:
+            raise ValueError("bounded diagnostic request budget exhausted")
         encoded, counts = self._encode(prompts)
         if any(count + self.config.max_new_tokens > self.config.context_window_tokens for count in counts):
             raise ValueError("prompt plus reserved output exceeds context budget; no truncation performed")
+        if prompts:
+            self._preflight_adapter(prompts[0])
         constraints = []
-        if self.config.decoding_constraint == "observed_json_v1":
-            from telemetry_reasoning.models.constrained import ObservedResponseConstraint
-            constraints = [ObservedResponseConstraint(prompt, self._tokenizer, self._tokenizer.eos_token_id,
-                                                      self.config.max_new_tokens) for prompt in prompts]
+        if self.config.decoding_constraint != "none":
+            if self.config.decoding_constraint == "observed_json_v2":
+                from telemetry_reasoning.models.constrained_bytes import ObservedResponseByteConstraint as Constraint
+            else:
+                from telemetry_reasoning.models.constrained import ObservedResponseConstraint as Constraint
+            constraints = [Constraint(prompt, self._tokenizer, self._tokenizer.eos_token_id,
+                                      self.config.max_new_tokens) for prompt in prompts]
         if self.config.prefill_chunk_size is not None and not hasattr(
                 self._transformers.GenerationConfig(), "prefill_chunk_size"):
             raise RuntimeError("installed Transformers does not support native chunked prefill")
@@ -641,18 +732,30 @@ class HFBackend:
             attention_context = attention.sdpa_kernel([attention.SDPBackend.FLASH_ATTENTION,
                 attention.SDPBackend.EFFICIENT_ATTENTION, attention.SDPBackend.CUDNN_ATTENTION])
         memory = None
+        observer = None
+        diagnostic_context = nullcontext()
+        adapter_context = nullcontext()
+        if self._verified_adapter is not None:
+            from telemetry_reasoning.models.adapters import adapter_inference_context
+            adapter_context = adapter_inference_context(self._model, enabled=self._adapter_enabled)
+        if self._diagnostic_limits is not None:
+            from telemetry_reasoning.models.decoding_diagnostics import DecodingObserver, observe_processor_order
+            observer = DecodingObserver(self._tokenizer, constraints[0], width, self._diagnostic_limits)
+            diagnostic_context = observe_processor_order(self._model, observer)
         if self.config.device == "cuda" and self.config.prefill_chunk_size is not None:
             self._torch.cuda.reset_peak_memory_stats()
             memory = {"prompt_sha256": [prompt.prompt_sha256 for prompt in prompts],
                       "input_tokens": counts, "prefill_chunk_size": self.config.prefill_chunk_size,
                       "kv_cache_estimate_bytes": kv_cache_bytes, "completed": False}
         try:
-            with self._torch.inference_mode(), attention_context:
+            with self._torch.inference_mode(), attention_context, diagnostic_context, adapter_context:
                 generated = self._model.generate(**inputs, generation_config=generation_config, **callbacks)
             if memory is not None:
                 self._torch.cuda.synchronize()
                 memory["completed"] = True
         finally:
+            if observer is not None:
+                self._decoding_diagnostics.append({"prompt_sha256": prompts[0].prompt_sha256, **observer.report()})
             if memory is not None:
                 try:
                     memory.update(peak_allocated_bytes=self._torch.cuda.max_memory_allocated(),
@@ -679,6 +782,9 @@ class HFBackend:
                 # Validate the actual emitted history as well as installing the
                 # callback. An engine that bypasses it must fail explicitly.
                 constraints[index].allowed_tokens(token_ids)
+                if self.config.decoding_constraint == "observed_json_v2":
+                    self._constraint_diagnostics[-len(constraints) + index]["completion"] = (
+                        constraints[index].completion_metadata(token_ids))
             results.append(Generation(
                 self._tokenizer.decode(token_ids, skip_special_tokens=True,
                                        **({"clean_up_tokenization_spaces": False} if constraints else {})), count,
@@ -692,8 +798,9 @@ class HFBackend:
         model_config = self._model.config if self._model is not None else None
         quantizer = getattr(self._model, "hf_quantizer", None)
         quant_config = getattr(quantizer, "quantization_config", None)
-        return {
-            "implementation": ("transformers_batched_greedy_v3" if self.config.prefill_chunk_size is not None
+        result = {
+            "implementation": ("transformers_batched_greedy_v4" if self.config.decoding_constraint == "observed_json_v2"
+                               else "transformers_batched_greedy_v3" if self.config.prefill_chunk_size is not None
                                or self.config.decoding_constraint != "none" else "transformers_batched_greedy_v2"),
             "execution_policy": execution_policy(self.config),
             "constraints": self._constraint_diagnostics,
@@ -724,6 +831,13 @@ class HFBackend:
                           "chat_template_sha256": hashlib.sha256(tokenizer.chat_template.encode("utf-8")).hexdigest() if tokenizer else None},
             "native_context_window_tokens": getattr(model_config, "max_position_embeddings", None),
         }
+        if self._diagnostic_limits is not None:
+            result["decoding_diagnostics"] = self._decoding_diagnostics
+        if self._adapter_spec_path is not None:
+            result["adapter"] = {"condition": "adapter_enabled" if self._adapter_enabled else "adapter_disabled",
+                                 "verified": self._verified_adapter is not None,
+                                 **(self._verified_adapter.provenance() if self._verified_adapter is not None else {})}
+        return result
 
 
 class _ModelResponse(BaseModel):
@@ -1000,7 +1114,8 @@ def run_inference(
             request_start = time.perf_counter()
             preparation_error = None
             try:
-                prompt = build_prompt(tree, variant, template_dir=template_dir or config.prompt_dir)
+                prompt = build_prompt(tree, variant, template_dir=template_dir or config.prompt_dir,
+                                      serialization=config.prompt_serialization)
                 request.update(prompt_sha256=prompt.prompt_sha256, template_sha256=prompt.template_sha256)
                 count = backend.count_tokens(prompt)
                 if type(count) is not int or count <= 0:

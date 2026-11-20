@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "catalogue_id": "failure-candidates-v1",
+  "origin": "new_proposed_catalogue",
+  "historical_catalogue_recovered": false,
+  "description": "New proposed candidates with 100 ms activation delay. Some magnitudes are informed by archived accepted diagnostics, which do not recover original calibration inputs or reliability. Excessive speed is diagnostic only and is outside the four-mode release quota.",
+  "candidates": [
+    {
+      "candidate_id": "pick_up_object-001",
+      "task": "pick_up_object",
+      "mode": "position_error",
+      "subtask": "align",
+      "magnitude": 0.05,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "m",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "pick_up_object-002",
+      "task": "pick_up_object",
+      "mode": "position_error",
+      "subtask": "approach",
+      "magnitude": 0.15,
+      "axis": 2,
+      "delay_s": 0.1,
+      "magnitude_unit": "m",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "pick_up_object-003",
+      "task": "pick_up_object",
+      "mode": "orientation_error",
+      "subtask": "approach",
+      "magnitude": 0.8,
+      "axis": 1,
+      "delay_s": 0.1,
+      "magnitude_unit": "rad",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "pick_up_object-004",
+      "task": "pick_up_object",
+      "mode": "orientation_error",
+      "subtask": "align",
+      "magnitude": 1.2,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "rad",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "pick_up_object-005",
+      "task": "pick_up_object",
+      "mode": "inadequate_grip_strength",
+      "subtask": "lift",
+      "magnitude": 150.0,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "panda_gripper_ctrl_0_closed_255_open",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "pick_up_object-006",
+      "task": "pick_up_object",
+      "mode": "inadequate_grip_strength",
+      "subtask": "lift",
+      "magnitude": 220.0,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "panda_gripper_ctrl_0_closed_255_open",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "pick_up_object-007",
+      "task": "pick_up_object",
+      "mode": "early_gripper_release",
+      "subtask": "lift",
+      "magnitude": 1.0,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "release_trigger",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "pick_up_object-008",
+      "task": "pick_up_object",
+      "mode": "excessive_speed",
+      "subtask": "approach",
+      "magnitude": 2.0,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "speed_multiplier",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "pick_up_object-009",
+      "task": "pick_up_object",
+      "mode": "excessive_speed",
+      "subtask": "approach",
+      "magnitude": 4.0,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "speed_multiplier",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "transport_object-001",
+      "task": "transport_object",
+      "mode": "position_error",
+      "subtask": "reach_target",
+      "magnitude": 0.05,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "m",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "transport_object-002",
+      "task": "transport_object",
+      "mode": "position_error",
+      "subtask": "reach_target",
+      "magnitude": 0.08,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "m",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "transport_object-003",
+      "task": "transport_object",
+      "mode": "orientation_error",
+      "subtask": "move_along_path",
+      "magnitude": 1.2,
+      "axis": 1,
+      "delay_s": 0.1,
+      "magnitude_unit": "rad",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "transport_object-004",
+      "task": "transport_object",
+      "mode": "orientation_error",
+      "subtask": "reach_target",
+      "magnitude": 1.2,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "rad",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "transport_object-005",
+      "task": "transport_object",
+      "mode": "inadequate_grip_strength",
+      "subtask": "maintain_grasp",
+      "magnitude": 150.0,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "panda_gripper_ctrl_0_closed_255_open",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "transport_object-006",
+      "task": "transport_object",
+      "mode": "inadequate_grip_strength",
+      "subtask": "maintain_grasp",
+      "magnitude": 220.0,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "panda_gripper_ctrl_0_closed_255_open",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "transport_object-007",
+      "task": "transport_object",
+      "mode": "early_gripper_release",
+      "subtask": "move_along_path",
+      "magnitude": 1.0,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "release_trigger",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "transport_object-008",
+      "task": "transport_object",
+      "mode": "excessive_speed",
+      "subtask": "move_along_path",
+      "magnitude": 2.0,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "speed_multiplier",
+      "delay_unit": "s"
+    },
+    {
+      "candidate_id": "transport_object-009",
+      "task": "transport_object",
+      "mode": "excessive_speed",
+      "subtask": "move_along_path",
+      "magnitude": 4.0,
+      "axis": 0,
+      "delay_s": 0.1,
+      "magnitude_unit": "speed_multiplier",
+      "delay_unit": "s"
+    }
+  ]
+}

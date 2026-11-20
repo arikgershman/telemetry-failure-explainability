@@ -180,6 +180,10 @@ def _run(task, seed, initial_condition_id, failure, output, spread, control_hook
     offset = rng.uniform(-spread, spread, 2)
     _initialize_cube(model, data, offset)
     mujoco.mj_forward(model, data)
+    initial_state = {'state_version': 1, 'qpos': data.qpos.astype(float).tolist(),
+                     'qvel': data.qvel.astype(float).tolist(),
+                     'ctrl': data.ctrl.astype(float).tolist(),
+                     'simulator_time_s': float(data.time)}
     pickup = controller if task == Task.PICK_UP_OBJECT else controller.pickup
     pickup.cube_initial = data.xpos[pickup.cube_id].copy()
     pickup.cube_anchor = pickup.cube_initial.copy()
@@ -240,6 +244,7 @@ def _run(task, seed, initial_condition_id, failure, output, spread, control_hook
     cube_joint = model.body('cube').jntadr[0]
     cube_dof = model.jnt_dofadr[cube_joint]
     terminal_state = {
+        'position_unit': 'm', 'velocity_unit': 'm/s', 'time_unit': 's',
         'initial_position': (initial_task_position.tolist()
                              if initial_task_position is not None else None),
         'final_position': data.xpos[pickup.cube_id].astype(float).tolist(),
@@ -277,6 +282,7 @@ def _run(task, seed, initial_condition_id, failure, output, spread, control_hook
         'telemetry_start_sim_s': log.origin,
         'initial_offset_xy': offset.tolist(),
         'initialization_policy': 'robot_home_keyframe_then_scene_cube_free_joint_v1',
+        'initial_state': initial_state,
         'controller_outcome': controller.stage,
         'controller_reason': controller.reason,
         'duration_s': float(data.time),

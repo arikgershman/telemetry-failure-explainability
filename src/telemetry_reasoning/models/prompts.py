@@ -18,6 +18,9 @@ from typing import Any
 from telemetry_reasoning.schemas import (
     FailureMode, PairedBehaviorTree, Subtask, TelemetryFeature,
 )
+from telemetry_reasoning.models.prompt_serialization import (
+    COLUMNAR, COMPACT_INSTRUCTIONS, LEGACY, serialize_view,
+)
 
 
 class ModelVariant(str, Enum):
@@ -67,6 +70,7 @@ class Prompt:
     payload: dict[str, Any]
     template_sha256: str
     prompt_sha256: str
+    serialization: str = LEGACY
 
     @property
     def messages(self) -> list[dict[str, str]]:
@@ -140,6 +144,7 @@ def build_prompt(
     variant: str,
     *,
     template_dir: Path | str | None = None,
+    serialization: str = LEGACY,
 ) -> Prompt:
     """Build one controlled prompt without using labels or mutating the tree.
 
@@ -167,10 +172,13 @@ def build_prompt(
     raw_template = _load_template(
         DEFAULT_TEMPLATE_DIR if template_dir is None else Path(template_dir), selected,
     )
-    user = raw_template.decode("utf-8").replace(PAYLOAD_PLACEHOLDER, _canonical_json(payload))
+    user = raw_template.decode("utf-8").replace(PAYLOAD_PLACEHOLDER, serialize_view(payload, serialization))
+    if serialization == COLUMNAR:
+        user = COMPACT_INSTRUCTIONS + user
     messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
     return Prompt(
         variant=selected, system=SYSTEM_PROMPT, user=user, payload=payload,
         template_sha256=hashlib.sha256(raw_template).hexdigest(),
         prompt_sha256=hashlib.sha256(_canonical_json(messages).encode("utf-8")).hexdigest(),
+        serialization=serialization,
     )

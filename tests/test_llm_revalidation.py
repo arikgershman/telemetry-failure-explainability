@@ -119,11 +119,12 @@ def forbid_model_runtimes(monkeypatch):
 
 @pytest.fixture
 def make_bundle(tmp_path, monkeypatch):
-    def make(*, backend="hf", bad_evidence=False, weights_loaded=True):
+    def make(*, backend="hf", bad_evidence=False, weights_loaded=True, serialization="legacy_json_v1"):
         bundle = tmp_path / f"bundle-{len(list(tmp_path.glob('bundle-*')))}"
         (bundle / "input").mkdir(parents=True)
         shutil.copyfile(SAMPLE / "pair_000_bt.json", bundle / "input/pair_000_bt.json")
-        (bundle / "config.yaml").write_text("llm:\n  device: cpu\n  dtype: float32\n")
+        (bundle / "config.yaml").write_text("llm:\n  device: cpu\n  dtype: float32\n"
+                                             f"  prompt_serialization: {serialization}\n")
         monkeypatch.setattr(run_llm, "HFBackend", lambda config: FakeHF(
             config, bad_evidence=bad_evidence, weights_loaded=weights_loaded,
         ))
@@ -137,6 +138,12 @@ def make_bundle(tmp_path, monkeypatch):
         return bundle
 
     return make
+
+
+def test_compact_saved_messages_reconstruct_through_identical_shared_path(make_bundle, tmp_path):
+    bundle = make_bundle(backend="stub", serialization="telemetry_columnar_v1")
+    manifest = revalidate_bundle(bundle, tmp_path / "compact-replay", response_policy="strict_json_v1")
+    assert manifest["config"]["prompt_serialization"] == "telemetry_columnar_v1"
 
 
 def refresh_artifact(bundle, filename, records):

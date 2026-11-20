@@ -11,6 +11,8 @@ For 500 pairs per task:
 import argparse
 import csv
 import json
+import math
+import sys
 import random
 from collections import Counter, defaultdict
 from dataclasses import asdict
@@ -29,7 +31,15 @@ from telemetry_reasoning.schemas import (
     Task,
 )
 from telemetry_reasoning.sim.failures import FailureConfig
-from telemetry_reasoning.sim.runner import ROOT, run_episode
+from telemetry_reasoning.sim.calibration_candidates import DEFAULT_CATALOGUE, UNITS, config_dict, load_catalogue, validate_candidate
+from telemetry_reasoning.sim.producer import (atomic_output, bind_producer_context, digest, fingerprint_inputs, pair_acceptance, producer_inputs, verify_inputs, write_json)
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def run_episode(**kwargs):
+    from telemetry_reasoning.sim.runner import run_episode as execute
+    return execute(**kwargs)
 
 
 OUTPUT_ROOT = ROOT / "outputs" / "dataset"
@@ -43,39 +53,66 @@ DATASET_MODES = (
 )
 
 
-def load_calibrated_configs(paths, threshold=0.9):
-    """Load reliable configurations from calibration CSV files."""
-    by_task = defaultdict(lambda: defaultdict(list))
+class CalibratedConfigurations(defaultdict):
+    def __init__(self, calibration_paths, catalogue):
+        super().__init__(lambda: defaultdict(list))
+        self.calibration_paths = list(calibration_paths)
+        self.config_paths = [catalogue]
 
-    for path in paths:
-        with Path(path).open(
-            newline="", encoding="utf-8"
-        ) as f:
-            for row in csv.DictReader(f):
-                mode = FailureMode(row["mode"])
 
-                if mode not in DATASET_MODES:
+def load_calibrated_configs(paths, threshold=0.9, catalogue=DEFAULT_CATALOGUE):
+    """Load only fully qualified new physical calibration, never legacy labels."""
+    if not math.isfinite(threshold) or not 0 < threshold <= 1:
+        raise ValueError('threshold must be finite and in (0, 1]')
+    candidates, info = load_catalogue(catalogue)
+    indexed = {c.candidate_id: c for c in candidates}
+    evidence_paths = []
+    by_task = CalibratedConfigurations(evidence_paths, Path(catalogue))
+    for path in map(Path, paths):
+        summary_path, inputs_path = path.parent / 'summary.json', path.parent / 'producer_inputs.json'
+        summary, inputs = json.loads(summary_path.read_text()), json.loads(inputs_path.read_text())
+        status = json.loads((path.parent / 'run_status.json').read_text())
+        if (status.get('status') != 'completed' or summary.get('calibration_version') != 2
+                or summary.get('pilot') is not False or summary.get('conditions_requested') != 50
+                or summary.get('valid_nominal_conditions') != 50
+                or summary.get('producer_inputs_sha256') != digest(inputs)
+                or summary.get('catalogue', {}).get('sha256') != info['sha256']):
+            raise ValueError('calibration is incomplete, unbound, pilot, or not qualified on all 50 conditions')
+        artifacts = summary.get('artifact_files', {})
+        required = {'producer_inputs.json', 'candidate_catalogue.json', 'episodes.jsonl',
+                    'recommended_configs.csv', 'calibration_results.csv', 'calibration_episodes.csv'}
+        if set(artifacts) != required:
+            raise ValueError('calibration artifact inventory is incomplete')
+        for name, expected in artifacts.items():
+            actual = fingerprint_inputs([path.parent / name])
+            if next(iter(actual.values())) != expected:
+                raise ValueError(f'calibration artifact hash mismatch: {name}')
+        evidence_paths.extend([path, summary_path, inputs_path, path.parent / 'candidate_catalogue.json',
+                               path.parent / 'calibration_results.csv', path.parent / 'calibration_episodes.csv',
+                               path.parent / 'episodes.jsonl', path.parent / 'run_status.json'])
+        for evidence in evidence_paths:
+            if not evidence.is_file():
+                raise ValueError(f'missing calibration input: {evidence}')
+        with path.open(newline='', encoding='utf-8') as stream:
+            for row in csv.DictReader(stream):
+                if (row.get('production_qualified') != 'True' or row.get('reliable') != 'True'
+                        or row.get('acceptance_version') != inputs['acceptance_criteria']):
                     continue
-
-                if (
-                    float(row["failure_rate"]) < threshold
-                    or float(row["activation_rate"]) < threshold
-                ):
-                    continue
-
-                task = Task(row["task"])
-
-                config = FailureConfig(
-                    mode=mode,
-                    subtask=Subtask(row["subtask"]),
-                    magnitude=float(row["magnitude"]),
-                    delay_s=float(row["delay_s"]),
-                    axis=int(row["axis"]),
-                )
-
-                if config not in by_task[task][mode]:
+                candidate = indexed.get(row['candidate_id'])
+                if candidate is None or row.get('catalogue_sha256') != info['sha256']:
+                    raise ValueError('calibration candidate is not bound to the selected catalogue')
+                task, mode = Task(row['task']), FailureMode(row['mode'])
+                config = FailureConfig(mode=mode, subtask=Subtask(row['subtask']), magnitude=float(row['magnitude']),
+                                       delay_s=float(row['delay_s']), axis=int(row['axis']))
+                validate_candidate(task, config, magnitude_unit=row['magnitude_unit'], delay_unit=row['delay_unit'])
+                if task != candidate.task or config != candidate.config:
+                    raise ValueError('calibration configuration differs from candidate catalogue')
+                rates = [float(row[name]) for name in ('failure_rate', 'activation_rate')]
+                if any(not math.isfinite(rate) or not 0 <= rate <= 1 for rate in rates):
+                    raise ValueError('calibration rates must be finite and in [0, 1]')
+                if mode in DATASET_MODES and min(rates) >= threshold and config not in by_task[task][mode]:
                     by_task[task][mode].append(config)
-
+    by_task.calibration_paths = evidence_paths
     return by_task
 
 
@@ -136,15 +173,31 @@ def perturbation_parameter(mode):
     }[mode]
 
 
-def generate(
-    task,
-    pairs,
-    seed,
-    max_attempts,
-    output,
-    spread,
-    calibrated,
-):
+def generate(task, pairs, seed, max_attempts, output, spread, calibrated, *, invocation=None):
+    if (type(max_attempts) is not int or max_attempts < 1 or type(seed) is not int or seed < 0
+            or not math.isfinite(spread) or spread < 0):
+        raise ValueError('attempts must be positive and seed/spread finite nonnegative')
+    for mode, configs in calibrated.get(Task(task), {}).items():
+        for config in configs:
+            if config.mode != mode:
+                raise ValueError('calibrated mode/config mismatch')
+            validate_candidate(task, config, magnitude_unit=UNITS[mode])
+    inputs = producer_inputs(invocation=invocation or sys.argv,
+                            config_paths=getattr(calibrated, 'config_paths', ()),
+                            calibration_paths=getattr(calibrated, 'calibration_paths', ()),
+                            parameters={'task': Task(task).value, 'pairs': pairs, 'seed': seed,
+                                        'max_attempts': max_attempts, 'spread_m': spread,
+                                        'calibrated_configurations': {m.value: [config_dict(c) for c in cs]
+                                                                     for m, cs in calibrated.get(Task(task), {}).items()},
+                                        'schedule': [(c, m.value) for c, m in build_schedule(pairs, seed + (0 if Task(task) == Task.PICK_UP_OBJECT else 1))],
+                                        'release_modes': [m.value for m in DATASET_MODES]})
+    with atomic_output(output) as staged:
+        write_json(staged / 'producer_inputs.json', inputs)
+        _generate(task, pairs, seed, max_attempts, staged, spread, calibrated, inputs)
+        verify_inputs(inputs)
+
+
+def _generate(task, pairs, seed, max_attempts, output, spread, calibrated, inputs):
     task = Task(task)
 
     available = calibrated.get(task, {})
@@ -195,18 +248,18 @@ def generate(
                 spread=spread,
             )
 
-            if (
-                not nominal.task_succeeded
-                or not nominal.diagnostics["complete_subtasks"]
-            ):
-                rejects["nominal_failed"] += 1
-
-                # Retrying an unchanged nominal run is not useful.
-                raise RuntimeError(
-                    f"{task.value}: nominal episode failed "
-                    f"for condition {condition_id}. "
-                    "Cannot guarantee the requested condition coverage."
-                )
+            bind_producer_context(nominal, inputs)
+            verify_inputs(inputs)
+            from telemetry_reasoning.sim.outcomes import assess_terminal_outcome
+            nominal_physical = assess_terminal_outcome(task, nominal.diagnostics.get('terminal_state'))
+            if (not nominal.task_succeeded or not nominal.diagnostics.get('complete_subtasks')
+                    or nominal_physical['status'] != 'succeeded'):
+                rejects['nominal_failed'] += 1
+                with (output / 'attempts.jsonl').open('a', encoding='utf-8') as stream:
+                    stream.write(json.dumps({'attempt': attempts, 'slot': slot, 'condition_id': condition_id,
+                                             'mode': mode.value, 'accepted': False, 'rejection_reason': 'nominal_failed',
+                                             'nominal': nominal.diagnostics, 'physical_outcome_recomputed': nominal_physical}) + '\n')
+                raise RuntimeError(f'{task.value}: nominal episode failed for condition {condition_id}. Cannot guarantee the requested condition coverage.')
 
             injected = run_episode(
                 task=task,
@@ -216,16 +269,16 @@ def generate(
                 spread=spread,
             )
 
-            if not injected.diagnostics["failure"]["activated"]:
-                rejects["not_activated"] += 1
-                continue
-
-            if injected.task_succeeded:
-                rejects["injection_did_not_fail"] += 1
-                continue
-
-            if not injected.diagnostics["observed_subtasks"]:
-                rejects["no_canonical_telemetry"] += 1
+            verify_inputs(inputs)
+            bind_producer_context(injected, inputs)
+            acceptance = pair_acceptance(task, nominal, injected)
+            with (output / 'attempts.jsonl').open('a', encoding='utf-8') as stream:
+                stream.write(json.dumps({'attempt': attempts, 'slot': slot, 'condition_id': condition_id,
+                                         'mode': mode.value, 'failure_config': {**asdict(config), 'mode': config.mode.value, 'subtask': config.subtask.value},
+                                         'acceptance': acceptance, 'nominal': nominal.diagnostics,
+                                         'injected': injected.diagnostics}, allow_nan=False) + '\n')
+            if not acceptance['accepted']:
+                rejects[acceptance['rejection_reason']] += 1
                 continue
 
             pair_id = f"{slot:06d}"
@@ -261,6 +314,8 @@ def generate(
 
             diagnostic = {
                 "pair_id": pair_id,
+                "acceptance": acceptance,
+                "producer_inputs_sha256": digest(inputs),
                 "initial_condition_id": condition_id,
                 "failure_config": {
                     **asdict(config),
@@ -331,6 +386,9 @@ def generate(
 
     summary = {
         "task": task.value,
+        "producer_input_version": 2,
+        "producer_inputs_sha256": digest(inputs),
+        "acceptance_criteria": inputs["acceptance_criteria"],
         "requested_pairs": pairs,
         "accepted_pairs": len(metadata),
         "attempts": attempts,
@@ -425,27 +483,30 @@ def main():
         default=0.9,
     )
 
+    parser.add_argument("--catalogue", type=Path, default=DEFAULT_CATALOGUE)
+
     args = parser.parse_args()
 
     if (
         args.pairs_per_task < 1
         or args.max_attempts < 1
         or args.seed < 0
-        or args.spread < 0
+        or not math.isfinite(args.spread) or args.spread < 0
     ):
         parser.error(
             "Invalid pairs, attempts, seed, or spread"
         )
 
-    if not 0 <= args.min_failure_rate <= 1:
+    if not math.isfinite(args.min_failure_rate) or not 0 < args.min_failure_rate <= 1:
         parser.error(
-            "--min-failure-rate must be between 0 and 1"
+            "--min-failure-rate must be in (0, 1]"
         )
 
-    calibrated = load_calibrated_configs(
-        args.calibration,
-        args.min_failure_rate,
-    )
+    try:
+        build_schedule(args.pairs_per_task, args.seed)
+        calibrated = load_calibrated_configs(args.calibration, args.min_failure_rate, args.catalogue)
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        parser.error(str(exc))
 
     batch_id = (
         f"batch_{datetime.now():%Y%m%d_%H%M%S}"
@@ -453,7 +514,6 @@ def main():
     )
 
     folder = args.output / batch_id
-    folder.mkdir(parents=True, exist_ok=False)
 
     print(f"Dataset output: {folder}")
 
@@ -467,16 +527,12 @@ def main():
         ]
     )
 
-    for task in tasks:
-        generate(
-            task=task,
-            pairs=args.pairs_per_task,
-            seed=args.seed,
-            max_attempts=args.max_attempts,
-            output=folder / task.value,
-            spread=args.spread,
-            calibrated=calibrated,
-        )
+    with atomic_output(folder) as staged:
+        for task in tasks:
+            generate(task=task, pairs=args.pairs_per_task, seed=args.seed,
+                     max_attempts=args.max_attempts, output=staged / task.value,
+                     spread=args.spread, calibrated=calibrated,
+                     invocation=[sys.executable, '-m', 'telemetry_reasoning.sim.dataset', *sys.argv[1:]])
 
     print(f"\nDataset generation complete: {folder}")
 

@@ -77,7 +77,8 @@ def _prompt(bundle, selected, config):
     tree = PairedBehaviorTree.model_validate_json(path.read_bytes())
     if tree.metadata.pair_id != selected["pair_id"] or tree.metadata.task.value != selected["task"]:
         raise ValueError("Selected BT identity differs from its token preflight")
-    prompt = build_prompt(tree, selected["model_variant"], template_dir=config.prompt_dir)
+    prompt = build_prompt(tree, selected["model_variant"], template_dir=config.prompt_dir,
+                          serialization=config.prompt_serialization)
     if prompt.prompt_sha256 != selected.get("prompt_sha256"):
         raise ValueError("Selected prompt differs from its token preflight")
     return tree, prompt, path

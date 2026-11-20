@@ -160,6 +160,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             variants=args.variants,
             views=views,
             injection_times=manifest.injection_times if manifest else None,
+            initial_condition_ids=manifest.initial_condition_ids if manifest else None,
         )
         result["split"] = args.split
         result["run_manifests"] = _load_run_manifests(args.run_manifest)

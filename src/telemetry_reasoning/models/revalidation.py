@@ -38,6 +38,8 @@ SOURCE_PATHS = (
     "src/telemetry_reasoning/eval/contracts.py",
 )
 CONSTRAINT_SOURCE = "src/telemetry_reasoning/models/constrained.py"
+PROTOCOL_SOURCES = (CONSTRAINT_SOURCE, "src/telemetry_reasoning/models/decoding_diagnostics.py",
+                    "src/telemetry_reasoning/models/prompt_serialization.py")
 VALIDATOR_UPGRADES = set(SOURCE_PATHS[:2])
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -158,6 +160,8 @@ def _configuration(bundle: Path, manifest: dict[str, Any]) -> LLMConfig:
             ))
     if "response_policy" not in config:
         config_value.pop("response_policy", None)
+    if "prompt_serialization" not in config:
+        config_value.pop("prompt_serialization", None)
     if config_value != config:
         raise ValueError("configuration file/object mismatch")
     original_policy = manifest.get("response_policy", config.get("response_policy", "strict_json_v1"))
@@ -228,9 +232,15 @@ def _sources(bundle: Path, manifest: dict[str, Any], prompt_dir: Path | None) ->
         if not re.fullmatch(r"[0-9a-f]{40}", revision):
             raise ValueError("invalid recorded generation Git revision")
     records = manifest.get("source_files")
-    if not isinstance(records, list) or len(records) not in (len(SOURCE_PATHS), len(SOURCE_PATHS) + 1):
+    if not isinstance(records, list) or len(records) not in (len(SOURCE_PATHS), len(SOURCE_PATHS) + 1,
+                                                            len(SOURCE_PATHS) + len(PROTOCOL_SOURCES)):
         raise ValueError("invalid generation source inventory")
-    source_paths = SOURCE_PATHS + ((CONSTRAINT_SOURCE,) if len(records) > len(SOURCE_PATHS) else ())
+    additions = (PROTOCOL_SOURCES if len(records) == len(SOURCE_PATHS) + len(PROTOCOL_SOURCES)
+                 else (CONSTRAINT_SOURCE,) if len(records) > len(SOURCE_PATHS) else ())
+    if (manifest.get("config", {}).get("prompt_serialization", "legacy_json_v1") != "legacy_json_v1"
+            and additions != PROTOCOL_SOURCES):
+        raise ValueError("compact generation requires the complete representation source inventory")
+    source_paths = SOURCE_PATHS + additions
     matched = set()
     source_checks = []
     for record in records:
@@ -454,7 +464,8 @@ def revalidate_bundle(
         text = completion.get("text")
         if not isinstance(text, str) or hashlib.sha256(text.encode("utf-8")).hexdigest() != completion["completion_sha256"]:
             raise ValueError("raw completion text hash mismatch")
-        prompt = build_prompt(by_pair[key[0]], key[1], template_dir=directory)
+        prompt = build_prompt(by_pair[key[0]], key[1], template_dir=directory,
+                              serialization=config.prompt_serialization)
         if (completion.get("messages") != prompt.messages
                 or completion.get("prompt_sha256") != prompt.prompt_sha256
                 or original_request.get("template_sha256") != prompt.template_sha256):

@@ -106,3 +106,27 @@ def assess_telemetry_outcome(task, rows, *, terminal_observed=False):
                                    rows[-1].obj_vel,
                                    terminal_observed=terminal_observed,
                                    source='stored_telemetry')
+
+
+def assess_terminal_outcome(task, terminal):
+    """Recompute an outcome from unit-bearing measurements, never a status label.
+
+    This strict producer interface is for new runs. Historical terminal evidence
+    uses its archived versioned verifier; absent units are not silently guessed.
+    """
+    try:
+        if not isinstance(terminal, dict) or terminal.get('terminal_observed') is not True:
+            raise ValueError('Independent terminal observation is required.')
+        if (terminal.get('position_unit') != 'm' or terminal.get('velocity_unit') != 'm/s'
+                or terminal.get('time_unit') != 's'):
+            raise ValueError('Terminal measurement units must be m, m/s and s.')
+        if not np.isfinite(terminal['simulator_time_s']) or terminal['simulator_time_s'] < 0:
+            raise ValueError('Terminal simulator time must be finite and nonnegative.')
+        return assess_physical_outcome(task, terminal['initial_position'], terminal['final_position'],
+                                       terminal['final_velocity'], terminal_observed=True,
+                                       source='simulator_terminal_state')
+    except (KeyError, TypeError, ValueError) as exc:
+        return {'outcome_version': OUTCOME_VERSION, 'task': Task(task).value,
+                'source': 'simulator_terminal_state', 'terminal_observed': False,
+                'status': 'unknown', 'objective_met': None, 'criteria': {},
+                'measurements': {}, 'reason': str(exc)}
