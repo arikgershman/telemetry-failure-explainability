@@ -207,6 +207,16 @@ def prepare_fresh_experiment(*, native_run, tokenizer_dir, output_dir, smoke=Fal
     receipt_hash = exp._fingerprint(native_run / "integration_manifest.json")
     native_snapshot = exp._inventory(native_run)
     receipt, metadata, trees, references, predictions, rule_manifest = verify_native_run(native_run)
+    # The historical fresh timing manifest predates grouped uncertainty.
+    # Recover groups only from the producer attempts already verified above;
+    # pair IDs and simulation seeds are not substitutes for initial conditions.
+    condition_ids = {}
+    for attempt in exp._json(native_run / "producer/attempts.json"):
+        if attempt.get("accepted_for_paired_analysis") is True:
+            condition = attempt.get("initial_condition_id")
+            _require(type(condition) in (str, int) and bool(str(condition).strip()),
+                     "Fresh producer lacks an explicit initial-condition group")
+            condition_ids[attempt["pair_id"]] = str(condition)
     config = load_llm_config(llm_config)
     _require(config.device == "cuda", "GPU experiment config must explicitly select device=cuda")
     tokenizer, tokenizer_lock = exp.load_cpu_tokenizer(tokenizer_dir)
@@ -288,7 +298,9 @@ def prepare_fresh_experiment(*, native_run, tokenizer_dir, output_dir, smoke=Fal
             (task_dir / "bt").mkdir(parents=True)
             write_metadata_csv(task_dir / "metadata.csv", rows)
             exp._write(task_dir / "task_manifest.json", {"dataset_kind": "fresh_mujoco_acceptance",
-                "archive_certification": "not_asserted", "pairs": {row.pair_id: references["pairs"][row.pair_id] for row in rows}})
+                "archive_certification": "not_asserted", "pairs": {
+                    row.pair_id: {**references["pairs"][row.pair_id], "initial_condition_id": condition_ids[row.pair_id]}
+                    for row in rows}})
             for row in rows:
                 shutil.copyfile(native_run / f"bt/pair_{row.pair_id}_bt.json", task_dir / f"bt/pair_{row.pair_id}_bt.json")
                 requests.extend(request_map[row.pair_id])

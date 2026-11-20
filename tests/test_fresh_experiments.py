@@ -13,7 +13,7 @@ from telemetry_reasoning import experiments as exp
 from telemetry_reasoning import fresh_experiments as fresh
 from telemetry_reasoning.config import load_config
 from telemetry_reasoning.eval.contracts import write_predictions
-from telemetry_reasoning.io import write_metadata_csv, write_telemetry_csv
+from telemetry_reasoning.io import read_metadata_csv, write_metadata_csv, write_telemetry_csv
 from telemetry_reasoning.models.llm import load_llm_config
 from telemetry_reasoning.parser.compressor import build_paired_bt
 from telemetry_reasoning.parser.divergence_metrics import enrich_paired_bt, load_divergence_config
@@ -290,3 +290,20 @@ def test_shared_smoke_selection_refuses_stale_or_incomplete_cohorts(native, tmp_
     with pytest.raises(ValueError, match='Shared'):
         prepare(native, tmp_path, smoke=True, pair_selection=path)
     assert not (tmp_path/'bundle').exists()
+
+
+def test_fresh_bundle_grouped_scoring_uses_recorded_initial_conditions(native, tmp_path):
+    from telemetry_reasoning.eval.contracts import index_predictions, read_predictions
+    from telemetry_reasoning.eval.metrics import evaluate, load_eval_config, load_manifest, truth_from_rows
+    report = prepare(native, tmp_path, eval_config=exp.ROOT/'configs/eval-study-v1.yaml')
+    attempts = {r['pair_id']: str(r['initial_condition_id']) for r in exp._json(native[0]/'producer/attempts.json')
+                if r.get('accepted_for_paired_analysis') is True}
+    for task in exp.TASKS:
+        source = tmp_path/'bundle/tasks'/task
+        manifest = load_manifest(source/'task_manifest.json')
+        truth = truth_from_rows(read_metadata_csv(source/'metadata.csv'))
+        assert {t.pair_id: manifest.initial_condition_ids[t.pair_id] for t in truth} == {t.pair_id: attempts[t.pair_id] for t in truth}
+        indexed = index_predictions(read_predictions(source/'baseline_1.jsonl'), {t.pair_id for t in truth})
+        scored = evaluate(truth, indexed, load_eval_config(exp.ROOT/'configs/eval-study-v1.yaml'),
+                          variants=['baseline_1'], initial_condition_ids=manifest.initial_condition_ids)
+        assert scored['variants']['baseline_1']['uncertainty']['computed'] is True

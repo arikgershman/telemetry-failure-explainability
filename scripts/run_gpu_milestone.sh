@@ -4,7 +4,7 @@ set -euo pipefail
 JOB_ROOT="$PWD"
 GPU_PY="$HOME/CMSC723/telemetry-failure-explainability-alienware-20261118/.venv-gpu/bin/python"
 RETURN_ROOT="$HOME/CMSC723"
-RETURN_NAME="milestone-v4-results-20261120-r02.tar.gz"
+RETURN_NAME="milestone-v4-results-20261120-r03.tar.gz"
 test -f "$JOB_ROOT/transfer_manifest.json"
 test -x "$GPU_PY"
 test ! -e "$JOB_ROOT/results"
