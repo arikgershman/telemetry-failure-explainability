@@ -1,5 +1,7 @@
 # Alienware milestone R05: certified v2 development and train candidates
 
+R05 has completed and its return independently verifies. All 349 planned generations are accounted for, and all 33 context refusals remain in scoring. See [the results and next requirements](progress-and-r05-results-20261121.md). The commands below preserve the executed runbook; do not rerun this milestone.
+
 R04 passed constrained execution on the bounded smoke; see [the measured results](gpu-r04-results-20261120.md). This stage uses the same BF16 columnar v4 settings on certified dataset-v2. It is development and prospective candidate collection, with no test inference, training, NF4 package installation, or annotation claims.
 
 The dev bundle retains **300 intended requests** (100 pairs, all three LLM views), with **267 fitting generations and 33 explicit context refusals**. The declared train bundle contains **80 main requests**, 40/task, in the existing grouped train split. It uses the approved prospective cohort; the later preference packet can combine these with 19 fitting main dev outputs. One transport dev group remains 9/10, with its excluded pair recorded. Review timing may require a newly declared smaller packet; do not silently change this cohort.

@@ -1,10 +1,10 @@
 # Integration readiness after cross-agent reconciliation — November 20, 2026
 
-R04 returned **75 real GPU requests**. Both constrained arms pass execution and response acceptance; the raw control retains 22/24 independently reproduced response errors. Columnar v4 answers 13/24, with 4/24 joint-correct labels; its main variant is 1/8 joint-correct. See [the verified results and limitations](gpu-r04-results-20261120.md). Human review remains pending.
+Updated November 21: R05 independently verifies **349 real HF generations** (267 dev, 80 train candidates, two qualifications), with every one of 33 expected context refusals retained. Dev generation acceptance passes; full-cohort model acceptance remains false because eleven pairs per LLM variant cannot fit. There are no response-validation errors, unexplained generation failures or missing predictions. See [the current R05 results and three-day progress report](progress-and-r05-results-20261121.md).
 
-The next prepared external stage is [certified v2 dev inference and train-candidate collection](ALIENWARE_RUNBOOK_03_V2_DEV.md). New cohorts require their own longest-request qualification. The study remains incomplete: genuine reviews/preferences, practical NF4 qualification, reviewed-data optimization, matched adapter evaluation, the held-out study and actual peer review remain open.
+Main answers 60/100 dev pairs and gets the joint mode/subtask label correct on 15/100. Its +4-point lead over failure-only Baseline 2 has a grouped paired 95% interval of −3 to +10 points; a reliable advantage is not established. Genuine review, target-GPU training qualification, reviewed optimization, matched adapter evaluation, the sealed held-out study and final peer review remain open.
 
-The historical CPU freeze and R03 transfer evidence below remain intact. They document the earlier preparation; use the current runbook for the next execution.
+The next work is suitable alternative candidates and actual review for the verified 80-train/19-dev source cohort, plus a bounded training-runtime/capacity pilot. R05 needs no rerun. Historical preparation evidence below is retained with its original scope; it is not the current completion claim.
 
 ## Earlier CPU freeze and preservation
 
@@ -46,7 +46,7 @@ At context 65,536 with 2,048 output tokens reserved, **267/300** dev variant req
 
 The user-approved prospective preference cohort contains **80 train + 19 dev pairs** across ten existing groups. Nine groups are complete; the transport dev group contains 9/10 pairs. `prospective-preference-cohort.json` records exclusions and exact audited prompt hashes. It is not reviewed data or a GPU-qualified training cohort; genuine reviewer timing and measured memory can require a smaller declared packet.
 
-Frozen dev and train-candidate bundles are prepared under `validated-bundles/v2-dev-columnar` and `validated-bundles/v2-preference-train-main`. Their source verification passes; they are deferred until the bounded diagnostic is verified on the Mac.
+Those earlier prepared bundles were superseded by the separately frozen R05 bundles. R05 has now returned and verified; see the current report for its exact source and return hashes.
 
 ## Baseline 1 dev audit
 

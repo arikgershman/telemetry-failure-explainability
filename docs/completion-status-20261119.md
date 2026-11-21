@@ -1,10 +1,9 @@
 # Completion implementation status
 
-Updated November 20, 2026. Execution follows the original
+Updated November 21, 2026. Execution follows the original
 [plan](todo-completion-plan-20261119.md) and its immutable checkbox map. This is
 an in-progress evidence ledger, not a declaration that the study is complete.
-The latest CPU evidence and ready GPU transfer are in [integration readiness](integration-readiness-20261120.md); the [cross-agent reconciliation](continuation-reconciliation-20261120.md) records implementation scope.
-The [R04 real GPU results](gpu-r04-results-20261120.md) now verify both constrained arms, with low diagnostic accuracy and human review still pending.
+The [current progress and R05 results](progress-and-r05-results-20261121.md) now establish full development inference for every fitting request, with explicit context refusals and low diagnostic accuracy. All 99 planned review sources are real verified outputs; alternative candidates, genuine decisions, GPU-qualified training and the final study remain pending. [Integration readiness](integration-readiness-20261120.md) retains earlier implementation evidence; the [cross-agent reconciliation](continuation-reconciliation-20261120.md) records its scope.
 Dataset-v2 has now passed all five certification gates and production-v2 is published;
 [its evidence and context limits](dataset-v2-certification-20261120.md) do not resolve historical v1 gaps.
 

@@ -20,15 +20,15 @@
     },
     "P03": {
       "title": "Diagnose and version the output protocol",
-      "state": "bounded_real_v4_execution_verified_diagnostic_quality_limited"
+      "state": "real_v4_smoke_and_dev_generation_verified_diagnostic_quality_limited"
     },
     "P04": {
       "title": "Resolve context and freeze inference-identical representation",
-      "state": "lossless_columnar_real_smoke_verified_full_cohort_context_refusals_retained"
+      "state": "lossless_context_measured_full_dev_has_11_refused_pairs_per_llm_variant"
     },
     "P05": {
       "title": "Quality metrics, real explanation review and baseline audit",
-      "state": "real_smoke_metrics_and_review_packets_verified_genuine_ratings_pending"
+      "state": "full_dev_metrics_and_grouped_uncertainty_verified_genuine_ratings_pending"
     },
     "P06": {
       "title": "Verify production and prepare new portable bundles",
@@ -36,11 +36,11 @@
     },
     "P07": {
       "title": "Bounded real validation and broader dev inference",
-      "state": "bounded_real_validation_verified_full_dev_execution_pending"
+      "state": "full_dev_fitting_generation_verified_declared_context_refusals_retained"
     },
     "P08": {
       "title": "Publish genuine reviewed train/dev preferences",
-      "state": "implementation_or_preparation_complete_external_acceptance_pending"
+      "state": "99_real_candidate_sources_verified_alternatives_and_genuine_decisions_pending"
     },
     "P09": {
       "title": "Qualify executable training runtime/profile",
@@ -60,7 +60,7 @@
     },
     "P13": {
       "title": "Clean reproduction and integration evidence/review",
-      "state": "frozen_cpu_validation_and_clean_checkout_smoke_verified_actual_peer_review_pending"
+      "state": "earlier_clean_checkout_and_frozen_tests_verified_final_reproduction_and_peer_review_pending"
     }
   },
   "checkboxes": [
@@ -2003,8 +2003,8 @@
         ],
         "cannot_be_substituted_with": "fake backend or CPU-only tests"
       },
-      "state": "bounded_r04_real_inference_verified_full_dev_training_and_heldout_pending",
-      "evidence": "docs/gpu-r04-results-20261120.md"
+      "state": "r04_and_full_dev_generation_verified_reviewed_training_adapter_and_test_execution_pending",
+      "evidence": "docs/progress-and-r05-results-20261121.md"
     },
     {
       "dependency": {
@@ -2018,5 +2018,7 @@
     }
   ],
   "current_checked": 80,
-  "current_unchecked": 8
+  "current_unchecked": 8,
+  "last_reconciled": "2026-11-21",
+  "latest_evidence": "docs/progress-and-r05-results-20261121.md"
 }

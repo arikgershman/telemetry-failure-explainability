@@ -653,3 +653,12 @@ Default `python -m pytest` must remain CPU/offline compatible: skip explicitly m
 - The user's RTX 5090 passed all four fused-kernel probe cases with math attention disabled. Those checks did not load model weights. A new source/input/device-bound longest-request qualification must pass before each full v3 bundle runs; actual checkpoint qualification and accepted four-variant real-model evidence remain open.
 - New bundles are `runs/alienware-fresh-smoke-v3-20261119`, `runs/alienware-fresh-all-v3-20261119`, and `runs/alienware-v1-dev-v3-20261119`. Existing context refusals stay accounted for. Run only the eight-pair/24-request smoke first, then transfer results for CPU evaluation on the Mac. [Exact v3 commands](docs/alienware-v3-recovery-20261119.md).
 - Real-model smoke, final integration review, reviewed training annotations, original v1 certification and the held-out study remain unchecked. Formatting/citation guarantees do not establish diagnostic accuracy or truthful prose.
+
+
+### Nov. 21 R05 development execution and review-source audit
+
+R05 returned 349 real HF completions: 267 development requests, 80 declared train candidates and two longest-request qualifications. All 33 known dev context refusals are retained, with no additional response-validation errors or missing predictions. Full-cohort acceptance remains false because eleven pairs per LLM variant cannot fit; generated-response acceptance passes.
+
+Across all 100 dev pairs, joint mode/subtask accuracy is 1% for rules, 11% for Baseline 2, 4% for Baseline 3 and 15% for main. Main answers 60%; its paired grouped advantage over Baseline 2 is +4 points with a 95% interval of −3 to +10, so improvement over that baseline is not established. All 99 planned review sources match their exact prompts and completions, but alternative candidates and actual preference decisions remain pending. No reviewed optimizer run, trained adapter, test model inference or actual peer approval is claimed.
+
+See [the verified R05 results and November 19–21 progress report](docs/progress-and-r05-results-20261121.md). Original checkbox identities and historical receipts remain intact.
