@@ -662,3 +662,9 @@ R05 returned 349 real HF completions: 267 development requests, 80 declared trai
 Across all 100 dev pairs, joint mode/subtask accuracy is 1% for rules, 11% for Baseline 2, 4% for Baseline 3 and 15% for main. Main answers 60%; its paired grouped advantage over Baseline 2 is +4 points with a 95% interval of −3 to +10, so improvement over that baseline is not established. All 99 planned review sources match their exact prompts and completions, but alternative candidates and actual preference decisions remain pending. No reviewed optimizer run, trained adapter, test model inference or actual peer approval is claimed.
 
 See [the verified R05 results and November 19–21 progress report](docs/progress-and-r05-results-20261121.md). Original checkbox identities and historical receipts remain intact.
+
+### Nov. 21 R06 review and bounded training-capacity preparation
+
+The final 99-item preference packet now has two unordered candidates per item, preserving 80 train / 19 dev and the declared partial group. All 198 complete candidate sequences pass exact prefix/EOS/mask/context audits. Four reviewer ZIPs support a four-item timing pilot and partial downloads; no genuine decisions are supplied. A separately checksummed synthetic NF4 capacity transfer is ready for user execution, with four bounded shapes, real optimizer/save/reload measurements, stop-on-first-failure behavior and source-bound return verification. It cannot qualify project training. The final native suite passes 1,730 tests; three opt-in tiny CPU training tests pass separately.
+
+See [the R06 evidence and remaining dependencies](docs/r06-preparation-and-capacity-20261121.md). Actual human decisions, Alienware capacity measurements, reviewed-data qualification/training, adapter evaluation, held-out results and actual peer review remain pending. No original checkbox is closed by preparation alone.

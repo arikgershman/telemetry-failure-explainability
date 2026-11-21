@@ -1,5 +1,7 @@
 # Progress and verified R05 results — November 21, 2026
 
+Subsequent preparation is ready: [R06 review packets and the bounded NF4 capacity pilot](r06-preparation-and-capacity-20261121.md). R05 results below remain unchanged; genuine reviewer decisions and target-GPU training acceptance remain pending.
+
 R05 completed the declared development inference and train-candidate collection. Every fitting request generated an accepted response; the 33 known context refusals were preserved. The project now has certified study data, independently verified real-model development results and actual sources for the prospective preference cohort. It does not yet have reviewed training data, a GPU-qualified training configuration, a trained project adapter, a held-out study or final peer approval.
 
 ## 1. Independent R05 return verification

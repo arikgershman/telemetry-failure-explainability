@@ -2,11 +2,15 @@
 
 This is a **synthetic capacity experiment**, run while people review the R05 candidates. It performs at most four optimizer updates on arbitrary repeated token IDs. It produces no reviewed-data adapter or project-training qualification. Keep R05 and the inference environment intact. No test examples or model predictions enter this pilot.
 
+**Ready for user execution.** Frozen executable source: `015a789357d05510913d33860a2301a7e9aca46c`. Transfer SHA-256: `3a3953a5e90efad74361a3392fac740d4eedd5428696d4bced1f89c1e2232a92` (2,727,295 bytes). All 276 payload hashes, 272 exact Git-archive source files and the complete extracted file set verify in a fresh directory. GPU execution has not started. Local evidence is `runs/training-capacity-20261121-r06/transfer-verification.json`.
+
 The four complete sequence lengths are **24,576, 32,768, 49,152 and 57,344 tokens**, each with a 512-token completion including EOS. Each length independently loads NF4/double-quantized weights, computes adapter-disabled reference probabilities, runs sequential policy forward/backward, verifies finite nonzero gradients and an actual update, checks the frozen base/reference, saves and reloads optimizer/adapter artifacts, and compares inference before/after reload. It releases the original model before reloading. There is one update per length, with no automatic retry or shrinking after failure.
 
 The compute pilot has a **45-minute cooperative deadline** between operations and an external **60-minute timeout** plus 30 seconds to kill a stuck process. Dependency installation precedes that compute limit; each pip install has a separate 20-minute limit. The script creates its own `.venv-training` inside the fresh job directory, using the existing Python 3.12 interpreter only to create it. It records installation reports, complete package versions, cached checkpoint hashes, GPU snapshots, operation timings and memory. Model loading is offline, pinned to the existing cached checkpoint. The `nvidia-smi` CUDA capability version does not override Torch's pinned CUDA 13.0 runtime.
 
 The shape plan is tied to a CPU audit of all 99 prospective preference items and both complete candidate sequences. Its longest shape covers the selected prompts plus the declared 2,048-token output reserve. This does **not** prove capacity for every 65,536-token input, different completion lengths, genuine reviewer edits, gradient accumulation across an experiment, or adapter quality. A completed synthetic pilot remains unusable as the launcher's genuine reviewed-data qualification receipt.
+
+All **198 actual/proposed complete candidate sequences** pass prefix, EOS, mask and budget audits. Their longest complete sequence is **51,988 tokens**; the longest prompt plus output reserve is **53,882**. Completion lengths range from 34 to 247 tokens including EOS, below the pilot's deliberately larger 512-token tail. Human corrections can change these lengths and require another exact audit.
 
 ## 1. Mac: verify and upload
 
