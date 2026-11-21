@@ -564,6 +564,195 @@ def _implementation():
     return {str(path.resolve()): _hash(path.read_bytes()) for path in sorted(Path(__file__).parent.glob('*.py'))}
 
 
+def _capacity_cuda_snapshot(torch):
+    """Best-effort diagnostics must never hide the original CUDA failure."""
+    result = {}
+    if torch is None:
+        return result
+    for name, getter in (
+        ('cuda_peak_allocated_bytes', lambda: torch.cuda.max_memory_allocated()),
+        ('cuda_peak_reserved_bytes', lambda: torch.cuda.max_memory_reserved()),
+        ('cuda_free_bytes', lambda: torch.cuda.mem_get_info()[0]),
+        ('cuda_allocator_retries', lambda: torch.cuda.memory_stats().get('num_alloc_retries')),
+        ('cuda_ooms', lambda: torch.cuda.memory_stats().get('num_ooms')),
+    ):
+        try:
+            result[name] = getter()
+        except Exception as exc:
+            result.setdefault('diagnostic_errors', {})[name] = type(exc).__name__
+    return result
+
+
+def _capacity_state_hash(value, torch):
+    """Compare a genuinely loaded optimizer state, including every tensor byte."""
+    def normalized(item):
+        if torch.is_tensor(item):
+            data = item.detach().reshape(-1).contiguous().view(torch.uint8).cpu().numpy().tobytes()
+            return {'dtype': str(item.dtype), 'shape': list(item.shape), 'sha256': _hash(data)}
+        if isinstance(item, dict):
+            return {str(key): normalized(val) for key, val in item.items()}
+        if isinstance(item, (list, tuple)):
+            return [normalized(val) for val in item]
+        return item
+    return _digest(normalized(value))
+
+
+def _capacity_validate_model(base):
+    if getattr(base, 'is_loaded_in_4bit', False) is not True:
+        raise ValueError('capacity pilot requires a genuinely 4-bit quantized base')
+    device_map = getattr(base, 'hf_device_map', {})
+    if not device_map or any(not (type(value) is int and value >= 0
+                                 or str(value) == 'cuda' or str(value).startswith('cuda:'))
+                             for value in device_map.values()):
+        raise ValueError('capacity pilot refuses CPU/disk offload')
+    quantization = getattr(getattr(base, 'config', None), 'quantization_config', None)
+    if callable(getattr(quantization, 'to_dict', None)):
+        quantization = quantization.to_dict()
+    if (not isinstance(quantization, dict) or quantization.get('bnb_4bit_quant_type') != 'nf4'
+            or quantization.get('bnb_4bit_use_double_quant') is not True
+            or str(quantization.get('bnb_4bit_compute_dtype')) not in ('bfloat16', 'torch.bfloat16')
+            or not (quantization.get('load_in_4bit') is True or quantization.get('_load_in_4bit') is True)):
+        raise ValueError('capacity pilot loaded quantization differs from NF4/double-quant/BF16')
+    if any(parameter.device.type != 'cuda' for parameter in base.parameters()):
+        raise ValueError('capacity pilot requires every model parameter on CUDA')
+
+
+def _run_capacity_shape(factory, seq, config, output, torch, runtime, stage):
+    """One synthetic shape, one update, and a complete adapter round trip.
+
+    Loading a fresh base per shape keeps the memory measurement independent of
+    the previous shape and ensures the original model is gone before reload.
+    This routine is deliberately unable to create a training qualification.
+    """
+    device = runtime['cuda_device']
+    autocast_ctx = lambda: torch.amp.autocast('cuda', dtype=torch.bfloat16)
+    with stage('model_setup'):
+        from peft import LoraConfig, get_peft_model
+        base = factory()
+        _capacity_validate_model(base)
+        loaded_quantization = base.config.quantization_config
+        loaded_quantization = (loaded_quantization.to_dict() if callable(getattr(loaded_quantization, 'to_dict', None))
+                               else dict(loaded_quantization))
+        base.config.use_cache = False
+        model = get_peft_model(base, LoraConfig(
+            r=config.lora_rank, lora_alpha=config.lora_alpha, lora_dropout=0.,
+            target_modules=list(config.target_modules), bias='none', task_type='CAUSAL_LM',
+        ))
+        del base
+        model.enable_input_require_grads()
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant': False})
+        if not (getattr(model, 'is_gradient_checkpointing', False)
+                or getattr(model, 'is_activation_checkpointing', False)):
+            raise ValueError('capacity pilot gradient checkpointing was not enabled')
+        cast_trainable_lora_dtype(model, torch.bfloat16)
+        parameters = [p for p in model.parameters() if p.requires_grad]
+        optimizer_settings = dict(lr=config.learning_rate, betas=(0.9, 0.999), eps=1e-8, weight_decay=0.0)
+        optimizer = torch.optim.AdamW(parameters, **optimizer_settings)
+        frozen_before = _parameter_hashes(model, torch, trainable=False)
+        adapters_before = _parameter_hashes(model, torch, trainable=True)
+        if not frozen_before or not adapters_before or any('lora_' not in name for name in adapters_before):
+            raise ValueError('capacity pilot requires a frozen base and trainable LoRA parameters only')
+    with stage('reference_forward'):
+        ref_c, ref_r = precompute_reference_logps(
+            model, [seq], device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)[0]
+        _write(output / 'ref_log_probs.json', {'reference_policy': 'frozen_base_with_adapter_disabled',
+                                              'sequence_sha256': _digest(seq), 'chosen': ref_c, 'rejected': ref_r})
+    with stage('policy_forward_backward'):
+        optimizer.zero_grad(set_to_none=True)
+        model.train()
+        stats = decoupled_dpo_backward_step(
+            model, seq, ref_chosen_logp=ref_c, ref_rejected_logp=ref_r,
+            beta=config.beta, accum_divisor=config.gradient_accumulation_steps,
+            device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
+        )
+        grads = [p.grad for p in parameters if p.grad is not None]
+        if not grads or any(not torch.isfinite(g).all() for g in grads):
+            raise ValueError('capacity pilot produced missing/nonfinite gradients')
+        norm = sum(float(g.detach().float().norm().cpu()) ** 2 for g in grads) ** .5
+        if not math.isfinite(norm) or norm <= 0:
+            raise ValueError('capacity pilot produced zero/nonfinite gradients')
+        torch.nn.utils.clip_grad_norm_(parameters, 1., error_if_nonfinite=True)
+    with stage('optimizer_step'):
+        optimizer.step()
+        adapters_after = _parameter_hashes(model, torch, trainable=True)
+        changed = [name for name in adapters_before if adapters_before[name] != adapters_after[name]]
+        if not changed or not optimizer.state:
+            raise ValueError('capacity pilot did not perform a genuine parameter update')
+        if any(not torch.isfinite(v).all() for state in optimizer.state.values()
+               for v in state.values() if torch.is_tensor(v)):
+            raise ValueError('capacity pilot optimizer state is nonfinite')
+    with stage('frozen_reference_recheck'):
+        after_c, after_r = precompute_reference_logps(
+            model, [seq], device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)[0]
+        tolerance = .02
+        if abs(after_c - ref_c) > tolerance or abs(after_r - ref_r) > tolerance:
+            raise ValueError('capacity pilot frozen reference changed after update')
+        if frozen_before != _parameter_hashes(model, torch, trainable=False):
+            raise ValueError('capacity pilot changed frozen base weights')
+    # Use the same complete sequence for both sides of the reload comparison.
+    # logits_to_keep=1 bounds the head without shortening the input sequence.
+    with stage('adapter_inference_before_save'):
+        model.eval()
+        ids = torch.tensor([seq['prompt_ids'] + seq['chosen_ids']], device=device)
+        with torch.inference_mode(), autocast_ctx():
+            expected = model(input_ids=ids, use_cache=False, logits_to_keep=1).logits.detach().float().cpu()
+        if not torch.isfinite(expected).all():
+            raise ValueError('capacity pilot produced nonfinite inference logits')
+    with stage('save_and_optimizer_reload'):
+        model.save_pretrained(output / 'adapter', safe_serialization=True)
+        torch.save(optimizer.state_dict(), output / 'optimizer.pt')
+        optimizer_hash = _capacity_state_hash(optimizer.state_dict(), torch)
+        loaded_state = torch.load(output / 'optimizer.pt', map_location='cpu', weights_only=True)
+        restored_optimizer = torch.optim.AdamW(parameters, **optimizer_settings)
+        restored_optimizer.load_state_dict(loaded_state)
+        if not loaded_state.get('state') or _capacity_state_hash(restored_optimizer.state_dict(), torch) != optimizer_hash:
+            raise ValueError('capacity pilot saved optimizer state did not reload exactly')
+    with stage('release_before_reload'):
+        del model, optimizer, restored_optimizer, loaded_state, parameters, grads, ids
+        gc.collect()
+        torch.cuda.empty_cache()
+    with stage('adapter_reload'):
+        from peft import PeftModel
+        base = factory()
+        _capacity_validate_model(base)
+        restored = PeftModel.from_pretrained(base, output / 'adapter', is_trainable=False,
+                                             local_files_only=True, autocast_adapter_dtype=False,
+                                             low_cpu_mem_usage=False)
+        del base
+        restored.eval()
+        restored_hashes = _parameter_hashes(restored, torch, trainable=False)
+        if any(restored_hashes.get(name) != expected_hash for name, expected_hash in frozen_before.items()):
+            raise ValueError('capacity pilot frozen base differs after reload')
+        restored_values = dict(restored.named_parameters())
+        for name, expected_hash in adapters_after.items():
+            parameter = restored_values.get(name)
+            if parameter is None:
+                raise ValueError('capacity pilot adapter parameter names changed on reload')
+            data = parameter.detach().reshape(-1).contiguous().view(torch.uint8).cpu().numpy().tobytes()
+            if _hash(data) != expected_hash:
+                raise ValueError('capacity pilot adapter parameter bytes changed on reload')
+        del restored_values
+    with stage('adapter_inference_after_reload'):
+        ids = torch.tensor([seq['prompt_ids'] + seq['chosen_ids']], device=device)
+        with torch.inference_mode(), autocast_ctx():
+            actual = restored(input_ids=ids, use_cache=False, logits_to_keep=1).logits.detach().float().cpu()
+        if not torch.isfinite(actual).all() or not torch.allclose(expected, actual, atol=.02, rtol=0):
+            raise ValueError('capacity pilot saved/reloaded adapter inference differs')
+    del restored, ids
+    gc.collect()
+    torch.cuda.empty_cache()
+    return {
+        'loss': stats['loss'], 'gradient_norm': norm, 'optimizer_steps': 1,
+        'optimizer_settings': optimizer_settings, 'parameter_update_verified': True,
+        'changed_trainable_parameters': changed, 'frozen_base_unchanged': True,
+        'frozen_reference_check': {'before': [ref_c, ref_r], 'after': [after_c, after_r], 'atol': tolerance},
+        'optimizer_state_reloaded': True, 'optimizer_state_sha256': optimizer_hash,
+        'adapter_save_reload_inference_matched': True, 'adapter_reload_atol': .02,
+        'activation_checkpointing_enabled_for_backward': True, 'reloaded_frozen_base_matched': True,
+        'loaded_quantization_config': loaded_quantization,
+    }
+
+
 def _execute(output, report, factory, tokenizer, sequences, rows, config, torch, runtime):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
@@ -783,127 +972,164 @@ def verify_qualification(path, *, config_path, data_dir, variant, runtime=None):
     return report
 
 
-def probe_memory_ceilings(output, config_path, lengths):
-    """Measure synthetic QLoRA CUDA VRAM ceilings at explicit token lengths.
+def probe_memory_ceilings(output, config_path, lengths, *, shape_plan=None, max_wall_seconds=2700):
+    """Bounded, explicitly synthetic NF4 capacity pilot; never qualifies training.
 
-    Never qualifies project training; measures one completion-only step per
-    requested synthetic length using the exact QLoRA forward/backward engine.
+    Stops at the first failed shape or stage. The time limit is cooperative
+    between stages; the caller must use a hard process timeout for stuck CUDA
+    operations. Every stage start is persisted before entering the operation.
     """
     output = Path(output)
     if output.exists() or output.is_symlink():
         raise ValueError('probe output must be absent')
-    if not lengths or any(type(n) is not int or n < 512 for n in lengths):
-        raise ValueError('--probe-lengths requires positive integer lengths >= 512')
+    if not lengths or len(lengths) > 4 or any(type(n) is not int or n < 512 for n in lengths):
+        raise ValueError('--probe-lengths requires positive integer lengths >= 512 (one to four shapes)')
+    if type(max_wall_seconds) is not int or not 1 <= max_wall_seconds <= 2700:
+        raise ValueError('capacity pilot max-wall-seconds must be an integer from 1 to 2700')
     config = load_training_config(config_path)
     if config.profile != QLORA_PROFILE:
         raise ValueError('memory ceiling probe requires cuda_bnb_nf4_dpo_20261120 configuration')
     if lengths != sorted(set(lengths)) or any(n > config.max_length for n in lengths):
         raise ValueError('memory probe lengths must increase uniquely within the configured maximum length')
-    torch, runtime = _runtime(profile=config.profile)
-    from peft import LoraConfig, get_peft_model
-    from transformers import AutoModelForCausalLM, BitsAndBytesConfig, set_seed
-    set_seed(config.seed)
+    plan = None
+    plan_hash = None
+    if shape_plan is not None:
+        plan_bytes = Path(shape_plan).read_bytes()
+        plan = json.loads(plan_bytes)
+        if (plan.get('schema_version') != 1 or plan.get('synthetic') is not True
+                or plan.get('qualified_for_project_training') is not False
+                or plan.get('probe_lengths') != lengths or plan.get('completion_tokens') != 512):
+            raise ValueError('capacity shape plan must bind exactly these synthetic lengths and 512 completion tokens')
+        plan_hash = _hash(plan_bytes)
     output.mkdir(parents=True, exist_ok=False)
     receipt = output / 'memory_ceiling_probe.json'
     report = {
-        'schema_version': 1, 'status': 'running', 'synthetic': True,
+        'schema_version': 2, 'status': 'running', 'synthetic': True,
         'qualified_for_project_training': False, 'training_acceptance': 'synthetic_memory_probe_only',
         'optimizer_acceptance': 'pending', 'profile_id': config.profile,
-        'configuration': config.model_dump(mode='json'), 'runtime': runtime,
+        'configuration': config.model_dump(mode='json'), 'runtime': {},
         'implementation_sha256': _implementation(), 'config_sha256': _hash(Path(config_path).read_bytes()),
-        'probes': [], 'started_at': datetime.now(timezone.utc).isoformat(),
+        'probe_lengths': lengths, 'completion_tokens': 512, 'maximum_optimizer_steps': len(lengths),
+        'max_wall_seconds': max_wall_seconds, 'time_limit_policy': 'cooperative_between_stages_external_hard_timeout_required',
+        'shape_semantics': 'arbitrary_repeated_synthetic_token_ids_no_preferences_or_diagnostic_quality',
+        'failure_policy': 'stop_on_first_failed_stage_no_retry_no_shrinking',
+        'invocation': [sys.executable, *sys.argv], 'probes': [], 'events': [],
+        'started_at': datetime.now(timezone.utc).isoformat(),
     }
+    if plan is not None:
+        report['shape_plan_sha256'] = plan_hash
+        report['shape_plan'] = plan
+        (output / 'shape_plan.json').write_bytes(plan_bytes)
+    (output / 'training_config.yaml').write_bytes(Path(config_path).read_bytes())
     _write(receipt, report)
+    started = time.monotonic()
+    deadline = started + max_wall_seconds
+    torch = None
+    active_probe = None
+
+    @contextmanager
+    def stage(name):
+        if time.monotonic() >= deadline:
+            report['stopped_before_stage'] = name
+            raise TimeoutError(f'capacity pilot cooperative wall limit reached before {name}')
+        event = {'stage': name, 'status': 'running', 'started_at': datetime.now(timezone.utc).isoformat(),
+                 'elapsed_s_at_start': time.monotonic() - started}
+        if active_probe is not None:
+            event['total_tokens'] = active_probe['total_tokens']
+        report['events'].append(event)
+        report['active_stage'] = name
+        _write(receipt, report)
+        tick = time.monotonic()
+        try:
+            if torch is not None and hasattr(torch, 'cuda'):
+                torch.cuda.synchronize()
+            yield
+            if torch is not None and hasattr(torch, 'cuda'):
+                torch.cuda.synchronize()
+            event['status'] = 'passed'
+        except BaseException as exc:
+            event.update(status='failed', error_type=type(exc).__name__, error_message=str(exc)[:8000])
+            raise
+        finally:
+            event.update(elapsed_s=time.monotonic() - tick, **_capacity_cuda_snapshot(torch))
+            _write(receipt, report)
+
+    def persist_artifacts():
+        report['artifacts'] = {
+            path.relative_to(output).as_posix(): {'sha256': _hash(path.read_bytes()), 'size_bytes': path.stat().st_size}
+            for path in sorted(output.rglob('*')) if path.is_file() and path not in (receipt, receipt.with_suffix('.json.tmp'))}
+
     try:
-        base = AutoModelForCausalLM.from_pretrained(
-            config.model_id, revision=config.revision, local_files_only=True, trust_remote_code=False,
-            use_safetensors=True, dtype=torch.bfloat16, attn_implementation='sdpa',
-            device_map={'': runtime['cuda_device']},
-            quantization_config=BitsAndBytesConfig(
-                load_in_4bit=True, bnb_4bit_quant_type='nf4',
-                bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.bfloat16,
-            ),
-        )
-        base.config.use_cache = False
-        model = get_peft_model(base, LoraConfig(
-            r=config.lora_rank, lora_alpha=config.lora_alpha, lora_dropout=0.,
-            target_modules=list(config.target_modules), bias='none', task_type='CAUSAL_LM',
-        ))
-        model.enable_input_require_grads()
-        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant': False})
-        cast_trainable_lora_dtype(model, torch.bfloat16)
-        params = [p for p in model.parameters() if p.requires_grad]
-        optimizer = torch.optim.AdamW(params, lr=config.learning_rate)
-        device = runtime['cuda_device']
-        autocast_ctx = lambda: torch.amp.autocast('cuda', dtype=torch.bfloat16)
-        results = []
+        with stage('runtime_validation'):
+            torch, runtime = _runtime(profile=config.profile)
+            report['runtime'] = runtime
+        with stage('runtime_imports'):
+            from transformers import AutoModelForCausalLM, BitsAndBytesConfig, set_seed
+            set_seed(config.seed)
+
+        def factory():
+            return AutoModelForCausalLM.from_pretrained(
+                config.model_id, revision=config.revision, local_files_only=True, trust_remote_code=False,
+                use_safetensors=True, dtype=torch.bfloat16, attn_implementation='sdpa',
+                device_map={'': runtime['cuda_device']},
+                quantization_config=BitsAndBytesConfig(
+                    load_in_4bit=True, bnb_4bit_quant_type='nf4',
+                    bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.bfloat16,
+                ),
+            )
+
         for total_tokens in lengths:
             completion_len = min(512, total_tokens // 4)
             prompt_len = total_tokens - completion_len
-            seq = {
-                'prompt_ids': [1000] * prompt_len,
-                'chosen_ids': [1001] * (completion_len - 1) + [128009],
-                'rejected_ids': [1002] * (completion_len - 1) + [128009],
-            }
-            torch.cuda.synchronize()
-            torch.cuda.reset_peak_memory_stats()
-            t0 = time.monotonic()
-            try:
-                optimizer.zero_grad(set_to_none=True)
-                model.train()
-                before = _parameter_hashes(model, torch, trainable=True)
-                ref_c, ref_r = precompute_reference_logps(
-                    model, [seq], device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)[0]
-                stats = decoupled_dpo_backward_step(
-                    model, seq, ref_chosen_logp=ref_c, ref_rejected_logp=ref_r,
-                    beta=config.beta, accum_divisor=config.gradient_accumulation_steps,
-                    device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
-                )
-                grads = [p.grad for p in params if p.grad is not None]
-                if not grads or any(not torch.isfinite(g).all() for g in grads):
-                    raise ValueError('memory probe produced missing/nonfinite gradients')
-                norm = sum(float(g.detach().float().norm().cpu()) ** 2 for g in grads) ** .5
-                if not math.isfinite(norm) or norm <= 0:
-                    raise ValueError('memory probe produced zero/nonfinite gradients')
-                torch.nn.utils.clip_grad_norm_(params, 1., error_if_nonfinite=True)
-                optimizer.step()
-                if before == _parameter_hashes(model, torch, trainable=True) or not optimizer.state:
-                    raise ValueError('memory probe did not perform a genuine parameter update')
-                torch.cuda.synchronize()
-                results.append({
-                    'total_tokens': total_tokens, 'prompt_tokens': prompt_len,
-                    'completion_tokens': completion_len, 'status': 'passed',
-                    'elapsed_s': time.monotonic() - t0, 'loss': stats['loss'],
-                    'gradient_norm': norm, 'parameter_update_verified': True,
-                    'cuda_peak_allocated_bytes': torch.cuda.max_memory_allocated(),
-                    'cuda_peak_reserved_bytes': torch.cuda.max_memory_reserved(),
-                })
-            except Exception as exc:
-                torch.cuda.synchronize()
-                results.append({
-                    'total_tokens': total_tokens, 'prompt_tokens': prompt_len,
-                    'completion_tokens': completion_len, 'status': 'failed',
-                    'error_type': type(exc).__name__, 'error_message': str(exc),
-                    'cuda_peak_allocated_bytes': torch.cuda.max_memory_allocated(),
-                    'cuda_peak_reserved_bytes': torch.cuda.max_memory_reserved(),
-                })
-                break
+            seq = {'prompt_ids': [1000] * prompt_len,
+                   'chosen_ids': [1001] * (completion_len - 1) + [128009],
+                   'rejected_ids': [1002] * (completion_len - 1) + [128009]}
+            active_probe = {'total_tokens': total_tokens, 'prompt_tokens': prompt_len,
+                            'completion_tokens': completion_len, 'status': 'running',
+                            'sequence_sha256': _digest(seq), 'operations': {}, 'operation_seconds': {}}
+            report['probes'].append(active_probe)
+            _write(receipt, report)
+            shape_dir = output / f'shape-{total_tokens}'
+            shape_dir.mkdir()
+            _write(shape_dir / 'complete_token_sequences.json', seq)
+            if hasattr(torch, 'cuda'):
+                torch.cuda.reset_peak_memory_stats()
+            tick = time.monotonic()
+            active_probe['operations'] = _run_capacity_shape(
+                factory, seq, config, shape_dir, torch, runtime, stage)
+            active_probe['operation_seconds'] = {
+                event['stage']: event['elapsed_s'] for event in report['events']
+                if event.get('total_tokens') == total_tokens}
+            active_probe.update(status='passed', elapsed_s=time.monotonic() - tick,
+                                **_capacity_cuda_snapshot(torch))
+            # A later hard timeout must not erase verifiability of completed shapes.
+            persist_artifacts()
+            _write(receipt, report)
+        if time.monotonic() >= deadline:
+            raise TimeoutError('capacity pilot cooperative wall limit reached after final stage')
+        if (_implementation() != report['implementation_sha256']
+                or _hash(Path(config_path).read_bytes()) != report['config_sha256']
+                or shape_plan is not None and _hash(Path(shape_plan).read_bytes()) != plan_hash):
+            raise ValueError('source/config/shape plan changed during memory probe')
+        report.update(status='completed', optimizer_acceptance='synthetic_api_smoke_only',
+                      completed_at=datetime.now(timezone.utc).isoformat(), elapsed_s=time.monotonic() - started)
+        report.pop('active_stage', None)
+        persist_artifacts()
+        _write(receipt, report)
+        return report
     except BaseException as exc:
-        report.update(status='failed', failure={'type': type(exc).__name__, 'message': str(exc)},
-                      optimizer_acceptance='not_accepted', completed_at=datetime.now(timezone.utc).isoformat())
+        if active_probe is not None and active_probe['status'] == 'running':
+            active_probe.update(status='failed', error_type=type(exc).__name__, error_message=str(exc)[:8000],
+                                **_capacity_cuda_snapshot(torch))
+            active_probe['operation_seconds'] = {
+                event['stage']: event['elapsed_s'] for event in report['events']
+                if event.get('total_tokens') == active_probe['total_tokens']}
+        report.update(status='failed', failure={'type': type(exc).__name__, 'message': str(exc)[:8000]},
+                      optimizer_acceptance='not_accepted', qualified_for_project_training=False,
+                      completed_at=datetime.now(timezone.utc).isoformat(), elapsed_s=time.monotonic() - started)
+        persist_artifacts()
         _write(receipt, report)
         raise
-
-    report.update(
-        status='completed' if len(results) == len(lengths) and all(r['status'] == 'passed' for r in results) else 'failed',
-        optimizer_acceptance='synthetic_api_smoke_only', probes=results,
-        completed_at=datetime.now(timezone.utc).isoformat(),
-    )
-    if (_implementation() != report['implementation_sha256']
-            or _hash(Path(config_path).read_bytes()) != report['config_sha256']):
-        report.update(status='failed', failure={'type': 'InputDrift', 'message': 'source/config changed during memory probe'})
-    _write(receipt, report)
-    return report
 
 
 def main(argv=None):
@@ -918,8 +1144,13 @@ def main(argv=None):
     action.add_argument('--tiny-cpu', action='store_true', help='synthetic tiny API smoke; never GPU/project acceptance')
     action.add_argument('--tiny-qlora-cpu', action='store_true', help='unquantized tiny CPU test of the QLoRA loss engine; never NF4/CUDA acceptance')
     action.add_argument('--probe-lengths', type=int, nargs='+', help='synthetic CUDA VRAM probe lengths; never qualifies training')
+    parser.add_argument('--shape-plan', type=Path, help='bind a CPU source-shape audit to the synthetic capacity pilot')
+    parser.add_argument('--max-wall-seconds', type=int, default=2700,
+                        help='capacity pilot cooperative limit between stages (1..2700; use an external hard timeout)')
     args = parser.parse_args(argv)
     try:
+        if args.probe_lengths is None and (args.shape_plan is not None or args.max_wall_seconds != 2700):
+            raise ValueError('--shape-plan and --max-wall-seconds require --probe-lengths')
         if args.tiny_cpu or args.tiny_qlora_cpu:
             if any((args.data_dir, args.variant, args.tokenizer_dir)):
                 raise ValueError('--tiny-cpu cannot consume or relabel project/reviewed inputs')
@@ -927,7 +1158,8 @@ def main(argv=None):
         elif args.probe_lengths is not None:
             if any((args.data_dir, args.variant, args.tokenizer_dir)):
                 raise ValueError('--probe-lengths cannot consume or relabel project/reviewed inputs')
-            report = probe_memory_ceilings(args.output_dir, args.config, args.probe_lengths)
+            report = probe_memory_ceilings(args.output_dir, args.config, args.probe_lengths,
+                                           shape_plan=args.shape_plan, max_wall_seconds=args.max_wall_seconds)
         else:
             if args.data_dir is None or args.variant is None:
                 raise ValueError('--data-dir and --variant are required')

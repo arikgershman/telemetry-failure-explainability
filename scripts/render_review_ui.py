@@ -200,6 +200,7 @@ def _render_preference_html(
   </div>
   <div>
     <button class="primary" onclick="downloadJsonl()">Download decisions_{html.escape(reviewer)}.jsonl</button>
+    <button onclick="downloadJsonl(true)">Download completed items (partial)</button>
   </div>
 </div>
 <div id="cards"></div>
@@ -265,12 +266,13 @@ function render() {{
   }}).join("");
   updateProgress();
 }}
-function downloadJsonl() {{
+function downloadJsonl(partial = false) {{
   const rev = document.getElementById("reviewerId").value.trim() || "{html.escape(reviewer)}";
   const lines = [];
   for (const it of ITEMS) {{
     const st = state[it.item_id];
     if (!st || !st.decision || !(st.rationale || "").trim()) {{
+      if (partial) continue;
       alert("Incomplete item: " + it.item_id + ". Choose a decision and enter a rationale for all items.");
       return;
     }}
@@ -290,10 +292,14 @@ function downloadJsonl() {{
       rationale: st.rationale.trim(),
     }}));
   }}
+  if (!lines.length) {{
+    alert("No completed items to download. Choose a decision and enter a rationale for at least one item.");
+    return;
+  }}
   const blob = new Blob([lines.join("\\n") + "\\n"], {{type: "application/x-ndjson"}});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "decisions_" + rev + ".jsonl";
+  a.download = "decisions_" + rev + (partial ? "_partial" : "") + ".jsonl";
   a.click();
 }}
 render();

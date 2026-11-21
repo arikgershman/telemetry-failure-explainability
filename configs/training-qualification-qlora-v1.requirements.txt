@@ -16,3 +16,5 @@ numpy==2.5.4
 pandas==3.1.0
 psutil==7.2.2
 PyYAML==6.0.3
+# Required by the local training/configuration/schema import chain.
+pydantic==2.14.1
