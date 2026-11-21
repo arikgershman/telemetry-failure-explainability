@@ -8,6 +8,10 @@ R04 reports the actual generation exception, preserves device state before loadi
 
 Before running, inspect `nvidia-smi`. If an unrelated job is consuming several GiB, let it finish or close your own unused application normally. Do not terminate unknown processes. No package upgrades or SSH access for the agent are needed. The script still packages results and stops expansion if qualification fails; return that archive even on failure.
 
+Local validation: **1,656 passed, 2 skipped** with `HF_TINY_NATIVE=1 TRACK2_REAL_SIM=1 PYTHONPATH=src .venv/bin/python -m pytest -q` (169.55 s); the skips require the separate pinned training environment. The targeted qualification, inference, v4, and shell-failure tests passed **255/255**. A fresh extraction verified all **345** checksummed files and all three portable bundles. Each bundle's complete portable input inventory and token budget exactly match R03; only the implementation provenance changed.
+
+Frozen source: `6bae9edb7cb798fb5ae788c2190d4b612390901f`. Transfer SHA-256: `c7c30561b814c276a2fa6de20d10294d29a1f05b013d087fc57d749c1425831d` (10,560,365 bytes). Preserve the original R03 evidence. This run still plans 75 HF requests, with longest-request qualification before each 24-request arm. GPU success and diagnostic quality remain unmeasured.
+
 ## 1. Mac: transfer the prepared artifact
 
 Run in Terminal; enter the SSH password there if requested.
