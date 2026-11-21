@@ -2003,7 +2003,8 @@
         ],
         "cannot_be_substituted_with": "fake backend or CPU-only tests"
       },
-      "state": "pending_genuine_external_evidence"
+      "state": "bounded_r04_real_inference_verified_full_dev_training_and_heldout_pending",
+      "evidence": "docs/gpu-r04-results-20261120.md"
     },
     {
       "dependency": {

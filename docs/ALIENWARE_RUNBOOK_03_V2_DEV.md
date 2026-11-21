@@ -6,6 +6,10 @@ The dev bundle retains **300 intended requests** (100 pairs, all three LLM views
 
 The script qualifies each bundle's own longest request before running it: dev pickup `000111/main`, 51,834 input tokens; train pickup `000103/main`, 51,075 input tokens. Output reserve is 2,048 and declared context is 65,536. These requests qualify this cohort's maximum, not every possible input filling the entire context window. The planned count is **349 actual HF generations**, including two qualification requests, plus 33 refusal predictions. Source, raw completions, errors, memory/process snapshots and full denominators are retained.
 
+Local verification: **1,670 passed, 2 skipped** in the full native suite (170.39 s), with **89/89** focused handoff/runner tests passing. All 99 cohort main prompts match their exact recorded hashes; all **486** transfer file hashes and both bundles pass after a fresh extraction. The portable input bytes and token budgets match the earlier preparation; no dataset or prompt bytes were changed.
+
+Frozen source: `6140d6c1b6d9aa9c8fa51f9525fc96f10f37776d`. Archive SHA-256: `12aba405ef94a37a3a4ada0d76d832e841644a74aa237404c578bdfb27d3645e` (22,000,327 bytes). Evidence: `runs/study-expansion-20261120-r05/{source.json,bundle-preparation.json,cohort-handoff-audit.json,transfer-packaging.json,transfer-verification.json}`. GPU execution of this stage remains pending.
+
 ## 1. Mac: verify and upload
 
 ```bash

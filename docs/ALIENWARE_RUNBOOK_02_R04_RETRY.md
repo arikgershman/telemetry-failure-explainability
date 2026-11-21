@@ -1,5 +1,7 @@
 # Alienware R04 retry: retain the memory failure and improve diagnostics
 
+R04 has now returned and been independently verified. Both constrained arms pass; the raw control retains 22 response errors. See [the results and limitations](gpu-r04-results-20261120.md) and use [R05](ALIENWARE_RUNBOOK_03_V2_DEV.md) for the next execution. The commands below remain the historical R04 record.
+
 R03 passed all four fused-attention kernel cases, then refused its first longest request before generation. Its resident guard required 11.14 GiB free (7.14 GiB KV cache plus 4 GiB workspace), with only 9.17 GiB available. The 56,474-token input fits the declared context window; that alone does not establish physical memory capacity. R03 generated one error prediction, zero raw completions, and no cohort results. The returned archive SHA-256 is `90bf9162b70c8f9b6ce823d4e81fda116fc6bc858e668807ef38e6cf3d65eebb`; all 12 extracted files and qualification inventory hashes verified. Audit: `runs/gpu-recovery-20261120-r04/r03-return-audit.json`.
 
 About 7.08 GiB was unavailable at the first kernel case, before loading weights. The later user-provided `nvidia-smi` snapshot showed only 578 MiB used and no compute processes. The original allocation owner is unknown. This may be transient competing usage or memory owned outside PyTorch's allocator in the CUDA process; the historical evidence cannot distinguish these possibilities.

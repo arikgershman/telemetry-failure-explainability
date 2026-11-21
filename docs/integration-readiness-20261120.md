@@ -6,7 +6,7 @@ The next prepared external stage is [certified v2 dev inference and train-candid
 
 The historical CPU freeze and R03 transfer evidence below remain intact. They document the earlier preparation; use the current runbook for the next execution.
 
-## Frozen implementation and preservation
+## Earlier CPU freeze and preservation
 
 Code/configuration revision: `3a93576a173fba3fa3ef06f08426b914b6ca5644`. The exact 253-file Git archive and SHA-256 inventory are at `runs/continuation-20261120-r02/validated-source.{tar,json}`. Execute return verification with that frozen source, as the runbook specifies.
 
