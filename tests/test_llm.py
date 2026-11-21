@@ -1283,6 +1283,26 @@ def test_resident_inference_still_refuses_insufficient_workspace(tree, monkeypat
     assert len(calls["generate"]) == 1
 
 
+def test_resident_cuda_admission_failure_retains_memory_and_reports_required_headroom(tree, monkeypatch):
+    calls = fake_hf_modules(monkeypatch, cuda_available=True)
+    backend = llm.HFBackend(LLMConfig(device="cuda", dtype="bfloat16", max_new_tokens=8))
+    backend._load_tokenizer()
+    backend._load_model()
+    cuda = backend._torch.cuda
+    cuda.mem_get_info = lambda: (9847570432, 33647230976)
+    cuda.is_initialized = lambda: True
+    cuda.memory_stats = lambda: {}
+    cuda.memory_allocated = cuda.max_memory_allocated = lambda: 15 * llm.GIB
+    cuda.memory_reserved = cuda.max_memory_reserved = lambda: 15 * llm.GIB
+    backend._preflight_host(kv_cache_bytes=7670595584)
+    with pytest.raises(llm.ResourceSafetyError, match=r"resident execution.*free=9.17 GiB, required=11.14 GiB"):
+        backend._preflight_device(backend._torch, kv_cache_bytes=7670595584)
+    memory = backend.provenance()["resources"]["cuda_admission_snapshot"]["cuda"]
+    assert memory["driver_free_bytes"] == 9847570432
+    assert memory["allocated_bytes"] == 15 * llm.GIB
+    assert calls["generate"] == []
+
+
 @pytest.mark.parametrize("cached_free_gib", [1, 4])
 def test_resident_cuda_releases_unused_cache_only_when_existing_guard_would_refuse(
     tree, monkeypatch, cached_free_gib,

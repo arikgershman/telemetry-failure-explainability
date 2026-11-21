@@ -139,6 +139,7 @@ def test_one_longest_fitting_actual_request_is_measured_and_portably_verified(pr
     assert receipt["status"] == "passed", receipt["failures"]
     assert receipt["selected_request"]["model_variant"] == "main"
     assert receipt["selected_request"]["input_tokens"] == 10
+    assert receipt["initial_device_state"]["free_memory_bytes"] == 12 * GIB
     assert prepared.backend.generated == 1
     assert prepared.backend.counted == 2
     assert receipt["kernel_probe_source_binding"] == "original_v1_report_has_no_source_fingerprint"
@@ -156,6 +157,26 @@ def test_token_recount_mismatch_refuses_before_any_generation_and_retains_receip
     assert not (prepared.output / "inference").exists()
     with pytest.raises(ValueError, match="did not pass"):
         qualify.verify_qualification(prepared.bundle, prepared.output)
+
+
+@pytest.mark.parametrize("available", [True, False])
+def test_live_process_snapshot_is_bounded_and_optional(prepared, monkeypatch, available):
+    def query(args, **kwargs):
+        assert args[0] == "nvidia-smi"
+        assert kwargs["timeout"] == 5 and kwargs["capture_output"] is True
+        if not available:
+            raise FileNotFoundError("synthetic unavailable diagnostic utility")
+        return SimpleNamespace(returncode=0, stdout="x" * 20000, stderr="e" * 2000)
+    monkeypatch.setattr(qualify.subprocess, "run", query)
+    receipt = _run(prepared)
+    assert receipt["status"] == "passed", receipt["failures"]
+    for key in ("initial_device_state", "device_state"):
+        processes = receipt[key]["gpu_processes"]
+        assert processes["current_pid"] > 0
+        if available:
+            assert len(processes["stdout"]) == 16000 and len(processes["stderr"]) == 1000
+        else:
+            assert processes["query_error"] == "FileNotFoundError"
 
 
 @pytest.mark.parametrize("mutation", [
@@ -272,10 +293,16 @@ def test_real_generation_failure_still_publishes_predictions_and_failure_receipt
     monkeypatch.setattr(prepared.backend, "generate", fail)
     receipt = _run(prepared)
     assert receipt["status"] == "failed"
+    assert "Qualification generation failed (RuntimeError): synthetic CUDA failure" in receipt["failures"][0]
+    assert "no raw completion was produced" in receipt["failures"][0]
+    assert "exactly one actual HF request" not in receipt["failures"][0]
     assert (prepared.output / "inference/run_manifest.json").is_file()
     assert (prepared.output / "inference/main.jsonl").is_file()
     assert (prepared.output / qualify.RECEIPT).is_file()
     assert json.loads((prepared.output / "inference/main.jsonl").read_text())["status"] == "error"
+    assert (prepared.output / "inference/completions.jsonl").read_text() == ""
+    with pytest.raises(ValueError, match="did not pass"):
+        qualify.verify_qualification(prepared.bundle, prepared.output)
 
 
 def test_cli_forwards_explicit_inputs_and_returns_failure_status(tmp_path, monkeypatch):

@@ -440,8 +440,18 @@ class HFBackend:
                 recovery["free_after_bytes"] = free
             self._resource_diagnostics.update(cuda_free_memory_bytes=free, cuda_total_memory_bytes=total,
                                               minimum_cuda_memory_bytes=required)
+            # Capture allocator ownership even when admission rejects the
+            # request before generation's peak-memory observer is installed.
+            from telemetry_reasoning.models.decoding_diagnostics import memory_snapshot
+            self._resource_diagnostics["cuda_admission_snapshot"] = memory_snapshot(torch, "cuda")
             if type(free) is not int or type(total) is not int or min(free, total) < required:
-                raise ResourceSafetyError("CUDA loading refused: insufficient free/total VRAM for this checkpoint and dtype")
+                phase = "resident execution" if self._model is not None else "loading"
+                measured = (f"free={free / GIB:.2f} GiB, required={required / GIB:.2f} GiB, "
+                            f"total={total / GIB:.2f} GiB" if type(free) is int and type(total) is int
+                            else "invalid CUDA memory measurements")
+                raise ResourceSafetyError(
+                    f"CUDA {phase} refused: insufficient free/total VRAM ({measured}); "
+                    "safety threshold retained; no generation attempted")
             if self.config.dtype == "bfloat16" and not torch.cuda.is_bf16_supported():
                 raise RuntimeError("configured CUDA device does not support bfloat16")
         if self.config.device == "mps":

@@ -1,5 +1,7 @@
 # Alienware milestone 1: bounded v4 protocol comparison
 
+R03 returned a verified memory-admission failure before generation. Preserve its directory and return archive. Use [the separately frozen R04 retry](ALIENWARE_RUNBOOK_02_R04_RETRY.md) for the next attempt.
+
 This milestone executes **75 HF requests**: three identical eight-pair / three-view cohorts, plus one longest fitting qualification request per arm. It uses the existing BF16 inference environment and cached weights. No training, test inputs, human annotations, package upgrades, or direct agent SSH execution are involved.
 
 The three arms are `protocol-legacy-v4` (new grammar, legacy representation), `protocol-columnar-v4` (new grammar, lossless columnar representation), and `protocol-columnar-raw` (unconstrained strict-JSON control). All use the same physical pairs and instructions. Each arm qualifies its own longest request. A raw-control parse failure is preserved and does not become a production acceptance claim.

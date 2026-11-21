@@ -1,5 +1,7 @@
 # Integration readiness after cross-agent reconciliation — November 20, 2026
 
+R03 GPU execution update: the returned artifact verified, but longest-request qualification stopped on a memory-safety refusal before any completion. GPU acceptance remains pending. See [the R04 diagnosis and retry](ALIENWARE_RUNBOOK_02_R04_RETRY.md).
+
 The implementation is reconciled and CPU-verified. The next executable milestone is the [bounded Alienware protocol runbook](ALIENWARE_RUNBOOK_01_V4_PROTOCOL.md). The study is not complete: new GPU results, genuine reviews/preferences, practical NF4 qualification, reviewed-data optimization, matched adapter evaluation, the held-out study and actual peer review remain open.
 
 ## Frozen implementation and preservation

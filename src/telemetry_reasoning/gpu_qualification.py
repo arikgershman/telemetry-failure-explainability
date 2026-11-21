@@ -11,6 +11,8 @@ import hashlib
 import importlib.util
 from importlib import metadata
 import json
+import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -138,12 +140,23 @@ def _device_state(backend):
     torch = backend._torch
     device = torch.cuda.current_device()
     free, total = torch.cuda.mem_get_info()
+    from telemetry_reasoning.models.decoding_diagnostics import memory_snapshot
+    processes = {"current_pid": os.getpid()}
+    try:
+        query = subprocess.run(
+            ["nvidia-smi", "--query-compute-apps=pid,process_name,used_gpu_memory", "--format=csv"],
+            capture_output=True, text=True, timeout=5, check=False)
+        processes.update(returncode=query.returncode, stdout=query.stdout[:16000], stderr=query.stderr[:1000])
+    except (OSError, subprocess.SubprocessError) as exc:
+        processes["query_error"] = type(exc).__name__
     return {
         "device": {"index": int(device), "name": torch.cuda.get_device_name(device),
                    "capability": list(torch.cuda.get_device_capability(device)),
                    "bfloat16_supported": bool(torch.cuda.is_bf16_supported())},
         "cuda_runtime": str(torch.version.cuda),
         "free_memory_bytes": int(free), "total_memory_bytes": int(total),
+        "runtime_memory": memory_snapshot(torch, "cuda"),
+        "gpu_processes": processes,
     }
 
 
@@ -175,6 +188,17 @@ def _validate_inference(bundle, root, selected, config, probe, state):
     completions = lines(directory / "completions.jsonl")
     predictions = lines(directory / f"{selected['model_variant']}.jsonl")
     requests = manifest.get("requests")
+    # A rejected generation legitimately has a prediction but no raw text.
+    # Surface its recorded cause before the structural completion check hides
+    # it. This remains a failed qualification, including for raw controls.
+    if (manifest.get("backend") == "hf" and manifest.get("synthetic") is False
+            and isinstance(requests, list) and len(requests) == 1
+            and isinstance(requests[0], dict) and not completions
+            and requests[0].get("error_type")):
+        request = requests[0]
+        raise ValueError(
+            f"Qualification generation failed ({str(request['error_type'])[:100]}): "
+            f"{str(request.get('error_message', ''))[:1000]}; no raw completion was produced")
     if (manifest.get("backend") != "hf" or manifest.get("synthetic") is not False
             or manifest.get("n_inputs") != 1 or manifest.get("n_predictions") != 1
             or not isinstance(requests, list) or len(requests) != 1
@@ -382,6 +406,7 @@ def qualify_experiment(*, bundle, kernel_report, output_dir):
             if type(count) is not int or count != selected["input_tokens"]:
                 raise ValueError("Actual HF tokenizer count differs from the frozen CPU preflight; no weights opened")
             initial_device = _device_state(backend)
+            receipt["initial_device_state"] = initial_device
             _binding(probe, initial_device)
             result = run_inference([tree], [selected["model_variant"]], config, backend=backend)
             publisher = _script("run_llm.py")
