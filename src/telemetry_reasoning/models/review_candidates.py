@@ -12,24 +12,27 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import hashlib
+import json
 from pathlib import Path
 from typing import Any
 
 from telemetry_reasoning.eval.contracts import read_predictions
 from telemetry_reasoning.eval.review import canonical, digest, fingerprint, loads, publish_packet, read_jsonl
 from telemetry_reasoning.models.llm import parse_response
+from telemetry_reasoning.models.constrained_bytes import validate_completion_text
 from telemetry_reasoning.models.prompts import build_prompt, DEFAULT_TEMPLATE_DIR, Prompt, TEMPLATE_FILENAMES
 from telemetry_reasoning.models.training_data import _bt_path, _split_index
 from telemetry_reasoning.schemas import PairedBehaviorTree
 
 
-POLICY_ID = "observed_uncertainty_proposal_v1"
+POLICY_ID = "observed_uncertainty_proposal_v2"
 POLICY = {
     "policy_id": POLICY_ID,
     "candidate_1": "Exact independently parsed actual HF response on the audited main prompt.",
-    "candidate_2": "Proposed conservative abstention citing one or two previously uncited exact failure observations.",
+    "candidate_2": "Proposed conservative abstention reporting one or two previously uncited exact failure observations literally in its explanation; structured evidence stays empty under the unchanged observed_json_v2 abstention protocol.",
     "selection": "Prefer final observed stage endpoints, then earlier retained rows; feature order obj_pos, gripper_state, contact_force, gripper_force, ee_pos.",
     "label_access": "Candidate construction uses prompt-visible failure_samples and actual response citations only; no storage labels, injected settings, target poses, or test prompts.",
+    "grounding": "Private audit records retain each literal observation and its complete exact source failure row. These are grounding records, not structured abstention citations.",
     "limitations": [
         "The proposal may abstain unnecessarily; its conservatism is not evidence of correctness.",
         "Actual abstention versus proposed abstention compares concrete observations and explanation support, not alternative causal diagnoses.",
@@ -44,8 +47,8 @@ def _controlled(value: dict[str, Any]) -> dict[str, Any]:
     return {key: item for key, item in value.items() if key not in {"pair_id", "model_variant", "backend"}}
 
 
-def uncertainty_proposal(prompt: Prompt, actual_response: dict[str, Any]) -> dict[str, Any]:
-    """Make a literal observation summary with at least one new citation.
+def _grounded_uncertainty_proposal(prompt: Prompt, actual_response: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Make a literal observation summary with at least one new observation.
 
     This function deliberately accepts no dataset manifest or stored BT metadata.
     Exact values and original timestamps are copied, never rounded or inferred.
@@ -86,14 +89,31 @@ def uncertainty_proposal(prompt: Prompt, actual_response: dict[str, Any]) -> dic
                        f"{item['feature']}={canonical(item['value'])}. "
                        "This retained observation alone does not verify an initiating failure mode. I abstain from assigning a cause.")
     response = {"predicted_failure_mode": None, "predicted_subtask": None,
-                "explanation": explanation, "evidence": selected, "status": "abstain"}
+                "explanation": explanation, "evidence": [], "status": "abstain"}
     if len(canonical(explanation).encode("utf-8")) - 2 > 512:
         raise ValueError("proposed explanation exceeds the unchanged protocol wire cap")
     # Independent structured/citation validation is required even for proposals.
     parsed = _controlled(parse_response(canonical(response), prompt, "candidate-validation", "stub"))
+    wire = json.dumps({name: parsed[name] for name in (
+        "predicted_failure_mode", "predicted_subtask", "explanation", "evidence", "status")},
+        ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    if validate_completion_text(prompt, wire, max_new_tokens=65536).get("complete") is not True:
+        raise ValueError("proposed response cannot be emitted by the unchanged observed_json_v2 protocol")
     if canonical(parsed) == canonical(_controlled(actual_response)):
         raise ValueError("proposal duplicates the actual response")
-    return parsed
+    grounding = []
+    for observation in selected:
+        matching = [row for stage in stages for row in stage
+                    if (row["subtask"], row["timestamp"]) == (observation["subtask"], observation["timestamp"])]
+        if len(matching) != 1 or matching[0][observation["feature"]] != observation["value"]:
+            raise ValueError("literal proposal observation does not have one exact source failure row")
+        grounding.append({"observation": observation, "source_row": dict(matching[0])})
+    return parsed, grounding
+
+
+def uncertainty_proposal(prompt: Prompt, actual_response: dict[str, Any]) -> dict[str, Any]:
+    """Return the protocol-compatible proposal; private grounding stays separate."""
+    return _grounded_uncertainty_proposal(prompt, actual_response)[0]
 
 
 def prepare_candidates(source_index: str | Path, cohort: str | Path, manifest: str | Path,
@@ -201,7 +221,7 @@ def prepare_candidates(source_index: str | Path, cohort: str | Path, manifest: s
                 or request.get("status") != actual["status"] or record.get("status") != actual["status"]
                 or canonical(_controlled(parse_response(raw, prompt, pair_id, "hf"))) != canonical(actual)):
             raise ValueError("candidate raw text, exact prompt, status, and prediction provenance disagree")
-        proposal = uncertainty_proposal(prompt, actual)
+        proposal, grounding = _grounded_uncertainty_proposal(prompt, actual)
         proposal_id = digest({"policy": POLICY_ID, "prompt_sha256": prompt.prompt_sha256, "response": proposal})
         candidates.append({"task": task, "pair_id": pair_id, "model_variant": "main", "candidates": [
             {"response": canonical(actual), "source": {"kind": "model_output", "prediction_file": str(pred_path.resolve()), "run_file": str(run_path.resolve())}},
@@ -214,7 +234,8 @@ def prepare_candidates(source_index: str | Path, cohort: str | Path, manifest: s
             "actual_response_sha256": digest(actual), "proposal_response_sha256": digest(proposal),
             "proposal_id": proposal_id, "actual_status": actual["status"],
             "contrast": "diagnosis_vs_conservative_uncertainty" if actual["status"] == "ok" else "abstention_evidence_summary",
-            "novel_exact_citations": len(proposal["evidence"]), "policy_id": POLICY_ID})
+            "novel_exact_observations": len(grounding), "grounding_records": grounding,
+            "structured_abstention_evidence_items": 0, "policy_id": POLICY_ID})
     unique_sources = list({source["path"]: source for source in sources}.values())
     summary = {"schema_version": 1, "kind": "preference_candidate_preparation", "policy_id": POLICY_ID,
         "sources": unique_sources, "count": len(candidates), "counts_by_split": counts,

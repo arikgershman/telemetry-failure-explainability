@@ -137,7 +137,12 @@ def audit_preference_capacity(packet, cohort, tokenizer_dir, output_dir):
                 or {candidate.get("candidate_id") for candidate in candidates} != {"C1", "C2"}):
             raise ValueError("capacity pilot audit requires exactly two C1/C2 candidate slots")
         candidates = sorted(candidates, key=lambda candidate: candidate["candidate_id"])
-        wires = [_response_wire(candidate["response"], prompt, key["pair_id"]) for candidate in candidates]
+        wires = []
+        for candidate in candidates:
+            try:
+                wires.append(_response_wire(candidate["response"], prompt, key["pair_id"]))
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"{item['item_id']}/{candidate['candidate_id']}: {exc}") from exc
         rows[key["split"]].append({"prompt": prompt.messages,
                                    "chosen": [{"role": "assistant", "content": wires[0]}],
                                    "rejected": [{"role": "assistant", "content": wires[1]}]})

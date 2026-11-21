@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 
 import pytest
 
@@ -141,3 +142,24 @@ def test_output_is_fresh_and_no_blank_review_becomes_training_data(capacity_pack
     assert not (tmp_path / "audited/train.jsonl").exists()
     with pytest.raises(ValueError, match="output must be absent"):
         run(capacity_packet, tmp_path)
+
+
+def test_cited_abstention_is_rejected_by_unchanged_protocol_with_item_context(capacity_packet, tmp_path):
+    data, _, cohort, _, _ = capacity_packet
+    spec = data["candidates"][0]
+    node = data["trees"][spec["task"]].subtasks[0]
+    sample = node.failure_samples[0]
+    candidate = spec["candidates"][0]
+    response = json.loads(candidate["response"])
+    response["evidence"] = [{"subtask": node.subtask.value, "timestamp": sample.timestamp,
+                             "feature": "obj_pos", "value": sample.obj_pos}]
+    candidate["response"] = json.dumps(response)
+    data["candidates_path"].write_text("".join(json.dumps(row) + "\n" for row in data["candidates"]))
+    shutil.rmtree(data["packet"])
+    export(data, cohort=cohort, prompt_serialization="telemetry_columnar_v1")
+    item, invalid = next((item, candidate) for item in read_jsonl(data["packet"] / "blinded.jsonl")
+                         for candidate in item["candidates"] if candidate["response"]["evidence"])
+    with pytest.raises(ValueError, match=f"{item['item_id']}/{invalid['candidate_id']}: invalid observed JSON bytes") as error:
+        run(capacity_packet, tmp_path)
+    assert error.value.__cause__ is not None
+    assert not (tmp_path / "audited").exists()

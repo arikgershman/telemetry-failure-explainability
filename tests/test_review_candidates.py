@@ -11,9 +11,10 @@ import pytest
 from test_training_data import case as training_case, response, tree_for
 from telemetry_reasoning.eval.review import canonical, fingerprint, read_jsonl, verify_packet
 from telemetry_reasoning.models.llm import parse_response
+from telemetry_reasoning.models.constrained_bytes import validate_completion_text
 from telemetry_reasoning.models.preference_review import export_preference_packet
 from telemetry_reasoning.models.prompts import build_prompt
-from telemetry_reasoning.models.review_candidates import prepare_candidates, uncertainty_proposal
+from telemetry_reasoning.models.review_candidates import prepare_candidates, uncertainty_proposal, _grounded_uncertainty_proposal
 from telemetry_reasoning.schemas import Task
 
 
@@ -76,12 +77,24 @@ def test_preparation_exports_blindable_unordered_sources_without_human_choices(c
     assert receipt["human_decisions"] == 0 and receipt["training_eligible"] is False
     assert verify_packet(data["candidate_output"], "preference_candidate_preparation")["count"] == 2
     candidates = read_jsonl(data["candidate_output"] / "candidates.jsonl")
+    audits = {(row["task"], row["pair_id"]): row for row in read_jsonl(data["candidate_output"] / "audit.jsonl")}
     for item in candidates:
         assert "chosen" not in item and "rejected" not in item
         assert [candidate["source"]["kind"] for candidate in item["candidates"]] == ["model_output", "proposed"]
         actual, proposed = [json.loads(candidate["response"]) for candidate in item["candidates"]]
         assert actual["status"] == proposed["status"] == "abstain"
-        assert proposed["evidence"] and actual["evidence"] == []
+        assert proposed["evidence"] == actual["evidence"] == []
+        audit = audits[item["task"], item["pair_id"]]
+        assert audit["novel_exact_observations"] == len(audit["grounding_records"]) > 0
+        assert audit["structured_abstention_evidence_items"] == 0
+        assert "novel_exact_citations" not in audit
+        prompt = build_prompt(data["trees"][item["task"]], "main", serialization="telemetry_columnar_v1")
+        for grounding in audit["grounding_records"]:
+            observation, row = grounding["observation"], grounding["source_row"]
+            assert row in [row for node in prompt.payload["subtasks"] for row in node["failure_samples"]]
+            assert observation["value"] == row[observation["feature"]]
+            assert f"{observation['feature']}={canonical(observation['value'])}" in proposed["explanation"]
+        assert validate_completion_text(prompt, protocol_wire(proposed), max_new_tokens=65536)["complete"] is True
     packet_dir = tmp_path / "packet"
     manifest = export_preference_packet(data["root"], data["candidate_output"] / "candidates.jsonl",
         data["manifest_path"], packet_dir, scope="Engineering fixture; no actual review claim.",
@@ -90,7 +103,8 @@ def test_preparation_exports_blindable_unordered_sources_without_human_choices(c
     assert all(not row["decision"] for row in read_jsonl(packet_dir / "decisions_template.jsonl"))
     blinded = (packet_dir / "blinded.jsonl").read_text()
     assert "proposal_id" not in blinded and "prediction_file" not in blinded
-    assert "observed_uncertainty_proposal_v1" not in blinded
+    assert "observed_uncertainty_proposal_v2" not in blinded
+    assert "grounding_records" not in blinded and "source_row" not in blinded
     # Raw completion bytes are also part of the preparation source inventory.
     raw_path = tmp_path / "sources" / "pick_up_object" / "completions.jsonl"
     raw_path.write_text(raw_path.read_text() + "\n")
@@ -103,9 +117,10 @@ def test_proposal_uses_exact_novel_observations_and_is_invariant_to_hidden_label
     prompt = build_prompt(tree, "main", serialization="telemetry_columnar_v1")
     actual = json.loads(response("Fixture supported mode", mode="position_error", subtask="approach",
         evidence=[{"subtask": "lift", "timestamp": 6.0, "feature": "obj_pos", "value": [0.1, 0.2, 0.25]}]))
-    proposed = uncertainty_proposal(prompt, actual)
+    proposed, grounding = _grounded_uncertainty_proposal(prompt, actual)
     assert proposed["predicted_failure_mode"] is None and proposed["predicted_subtask"] is None
-    assert all(item not in actual["evidence"] for item in proposed["evidence"])
+    assert proposed["evidence"] == []
+    assert grounding and all(item["observation"] not in actual["evidence"] for item in grounding)
     parse_response(canonical(proposed), prompt, "fixture", "stub")
     assert len(canonical(proposed["explanation"]).encode()) - 2 <= 512
     changed = tree.model_copy(deep=True)
@@ -115,6 +130,22 @@ def test_proposal_uses_exact_novel_observations_and_is_invariant_to_hidden_label
     changed_prompt = build_prompt(changed, "main", serialization="telemetry_columnar_v1")
     assert changed_prompt.messages == prompt.messages
     assert uncertainty_proposal(changed_prompt, actual) == proposed
+
+
+def protocol_wire(response):
+    return json.dumps({name: response[name] for name in (
+        "predicted_failure_mode", "predicted_subtask", "explanation", "evidence", "status")},
+        ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def test_old_cited_abstention_is_parser_valid_but_byte_protocol_incompatible():
+    prompt = build_prompt(tree_for(Task.PICK_UP_OBJECT), "main", serialization="telemetry_columnar_v1")
+    proposal, grounding = _grounded_uncertainty_proposal(prompt, json.loads(response("Fixture uncertainty")))
+    assert validate_completion_text(prompt, protocol_wire(proposal), max_new_tokens=65536)["complete"]
+    incompatible = {**proposal, "evidence": [grounding[0]["observation"]]}
+    assert parse_response(protocol_wire(incompatible), prompt, "fixture", "stub")["status"] == "abstain"
+    with pytest.raises(ValueError):
+        validate_completion_text(prompt, protocol_wire(incompatible), max_new_tokens=65536)
 
 
 def test_proposal_refuses_empty_observations_and_error_source():
