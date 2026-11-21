@@ -1,10 +1,19 @@
 #!/usr/bin/env bash
-# User-executed, bounded BF16 protocol milestone. Run from the transfer root.
+# User-executed BF16 milestone. Run from its immutable transfer root.
 set -euo pipefail
+if [[ "$#" -gt 1 ]]; then echo 'Usage: bash run_gpu_milestone.sh [protocol|study]' >&2; exit 2; fi
+case "${1:-protocol}" in
+  protocol)
+    ARMS=(protocol-legacy-v4 protocol-columnar-v4 protocol-columnar-raw)
+    RETURN_NAME="milestone-v4-results-20261120-r04.tar.gz" ;;
+  study)
+    ARMS=(v2-dev-columnar v2-preference-train-main)
+    RETURN_NAME="milestone-study-results-20261120-r05.tar.gz" ;;
+  *) echo 'Unknown milestone; choose protocol or study.' >&2; exit 2 ;;
+esac
 JOB_ROOT="$PWD"
 GPU_PY="$HOME/CMSC723/telemetry-failure-explainability-alienware-20261118/.venv-gpu/bin/python"
 RETURN_ROOT="$HOME/CMSC723"
-RETURN_NAME="milestone-v4-results-20261120-r04.tar.gz"
 test -f "$JOB_ROOT/transfer_manifest.json"
 test -x "$GPU_PY"
 test ! -e "$JOB_ROOT/results"
@@ -51,7 +60,7 @@ cd "$JOB_ROOT/source"
 "$GPU_PY" scripts/probe_cuda_inference.py --chunk-tokens 2048 --prefix-tokens 65536 \
   --output "$RESULTS/kernel_report.json" 2>&1 | tee "$RESULTS/kernel_probe.log"
 gpu_snapshot after-kernel-probe
-for arm in protocol-legacy-v4 protocol-columnar-v4 protocol-columnar-raw; do
+for arm in "${ARMS[@]}"; do
   bundle="$JOB_ROOT/bundles/$arm"
   "$GPU_PY" scripts/gpu_experiment.py verify --bundle "$bundle"
   gpu_snapshot "before-qualification-$arm"

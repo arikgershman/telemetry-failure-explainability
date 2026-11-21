@@ -1,8 +1,10 @@
 # Integration readiness after cross-agent reconciliation — November 20, 2026
 
-R03 GPU execution update: the returned artifact verified, but longest-request qualification stopped on a memory-safety refusal before any completion. GPU acceptance remains pending. See [the R04 diagnosis and retry](ALIENWARE_RUNBOOK_02_R04_RETRY.md).
+R04 returned **75 real GPU requests**. Both constrained arms pass execution and response acceptance; the raw control retains 22/24 independently reproduced response errors. Columnar v4 answers 13/24, with 4/24 joint-correct labels; its main variant is 1/8 joint-correct. See [the verified results and limitations](gpu-r04-results-20261120.md). Human review remains pending.
 
-The implementation is reconciled and CPU-verified. The next executable milestone is the [bounded Alienware protocol runbook](ALIENWARE_RUNBOOK_01_V4_PROTOCOL.md). The study is not complete: new GPU results, genuine reviews/preferences, practical NF4 qualification, reviewed-data optimization, matched adapter evaluation, the held-out study and actual peer review remain open.
+The next prepared external stage is [certified v2 dev inference and train-candidate collection](ALIENWARE_RUNBOOK_03_V2_DEV.md). New cohorts require their own longest-request qualification. The study remains incomplete: genuine reviews/preferences, practical NF4 qualification, reviewed-data optimization, matched adapter evaluation, the held-out study and actual peer review remain open.
+
+The historical CPU freeze and R03 transfer evidence below remain intact. They document the earlier preparation; use the current runbook for the next execution.
 
 ## Frozen implementation and preservation
 
@@ -57,7 +59,7 @@ The unchanged rule configuration was scored on all 100 certified v2 dev pairs, u
 
 There are no errors, invalid records or missing outputs. Supported citations do not establish causal correctness. Actuator effort, contact force and gripper closure must retain their measured meanings; absent desired-pose/target information cannot be filled from labels. The [observable audit](baseline-1-observable-audit-20261119.md) remains applicable. Per-task metrics, grouped uncertainty and plots are in `baseline1-v2-dev-<task>/`.
 
-## Ready external milestone
+## Historical R03 transfer (completed attempt; preserve only)
 
 Transfer: `runs/continuation-20261120-r02/transfer/milestone-v4-20261120-r03.tar.gz` (**10,552,007 bytes**).
 

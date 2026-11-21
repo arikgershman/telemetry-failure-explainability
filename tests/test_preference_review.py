@@ -12,6 +12,7 @@ from test_training_data import case as training_case, response
 from telemetry_reasoning.eval.review import read_jsonl
 from telemetry_reasoning.models.preference_review import export_preference_packet, import_preference_decisions
 from telemetry_reasoning.models.training_data import prepare_training_data
+from telemetry_reasoning.models.prompts import build_prompt
 
 
 @pytest.fixture
@@ -199,3 +200,83 @@ def test_manifest_group_selection_cannot_drop_a_pair(prospective):
     prospective["write"]()
     with pytest.raises(ValueError, match="groups must be intact"):
         export(prospective)
+
+
+@pytest.fixture
+def fitting_cohort(prospective, tmp_path):
+    data = prospective
+    manifest = data["manifest"]
+    extra = dict(manifest["splits"]["splits"]["train"][0])
+    extra.update(pair_id="excluded-over-budget", success_file=f"{extra['task']}/success/extra.csv",
+                 failure_file=f"{extra['task']}/failure/extra.csv")
+    manifest["splits"]["splits"]["train"].append(extra)
+    for name in ("success_file", "failure_file"):
+        manifest["files"][extra[name]] = {"sha256": "0" * 64, "size_bytes": 0}
+    from telemetry_reasoning.sim.dataset_certification import inventory_sha256
+    manifest["source_inventory_sha256"] = inventory_sha256(manifest["files"])
+    data["write"]()
+    rows = []
+    for split in ("train", "dev"):
+        for source in manifest["splits"]["splits"][split]:
+            if source["pair_id"] == extra["pair_id"]:
+                continue
+            prompt = build_prompt(data["trees"][source["task"]], "main", serialization="telemetry_columnar_v1")
+            rows.append({"task": source["task"], "pair_id": source["pair_id"], "split": split,
+                         "initial_condition_id": source["initial_condition_id"], "input_tokens": 100,
+                         "prompt_sha256": prompt.prompt_sha256})
+    record = {"schema_version": 1, "kind": "prospective_preference_cohort",
+              "scope": "fitting_pairs_within_existing_train_dev_groups", "synthetic": False,
+              "test_data_used": False, "context_tokens": 65536, "reserved_output_tokens": 2048,
+              "dataset_manifest_sha256": hashlib.sha256(data["manifest_path"].read_bytes()).hexdigest(),
+              "counts": {"train": 1, "dev": 1}, "pairs": rows}
+    path = tmp_path / "fitting-cohort.json"
+    path.write_text(json.dumps(record))
+    return data, record, path
+
+
+def test_explicit_fitting_cohort_reports_incomplete_group_without_changing_splits(fitting_cohort, tmp_path):
+    data, _, path = fitting_cohort
+    receipt = export(data, cohort=path, prompt_serialization="telemetry_columnar_v1")
+    incomplete, = [row for row in receipt["group_coverage"] if not row["complete"]]
+    assert incomplete["selected_pairs"] == 1 and incomplete["total_pairs"] == 2
+    assert incomplete["excluded_pair_ids"] == ["excluded-over-budget"]
+    assert receipt["rows"] == {"train": 1, "dev": 1}
+    assert receipt["fitting_cohort"]["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    _, ratings = decisions(data, tmp_path)
+    imported = import_preference_decisions(data["packet"], [ratings], tmp_path / "imported")
+    assert imported["training_acceptance"] == "reviewed_annotations_supplied"
+    formatted = prepare_training_data(data["root"], tmp_path / "imported/reviewed.jsonl",
+        data["manifest_path"], data["output"], prompt_serialization="telemetry_columnar_v1")
+    assert formatted["rows"] == {"train": 1, "dev": 1}
+
+
+@pytest.mark.parametrize("change", [
+    lambda c: c.update(dataset_manifest_sha256="0" * 64),
+    lambda c: c.update(synthetic=True),
+    lambda c: c.update(test_data_used=True),
+    lambda c: c.update(counts={"train": 2, "dev": 1}),
+    lambda c: c["pairs"].pop(),
+    lambda c: c["pairs"].append(dict(c["pairs"][0])),
+    lambda c: c["pairs"][0].update(split="test"),
+    lambda c: c["pairs"][0].update(split="dev"),
+    lambda c: c["pairs"][0].update(initial_condition_id="other"),
+    lambda c: c["pairs"][0].update(input_tokens=65536),
+    lambda c: c["pairs"][0].update(prompt_sha256="0" * 64),
+])
+def test_fitting_cohort_cannot_hide_a_missing_pair_or_change_sources(fitting_cohort, change):
+    data, cohort, path = fitting_cohort
+    change(cohort)
+    path.write_text(json.dumps(cohort))
+    with pytest.raises(ValueError):
+        export(data, cohort=path, prompt_serialization="telemetry_columnar_v1")
+    assert not data["packet"].exists()
+
+
+def test_fitting_cohort_hash_is_still_required_when_decisions_are_imported(fitting_cohort, tmp_path):
+    data, cohort, path = fitting_cohort
+    export(data, cohort=path, prompt_serialization="telemetry_columnar_v1")
+    _, ratings = decisions(data, tmp_path)
+    cohort["counts"]["train"] = 2
+    path.write_text(json.dumps(cohort))
+    with pytest.raises(ValueError, match="changed"):
+        import_preference_decisions(data["packet"], [ratings], tmp_path / "imported")

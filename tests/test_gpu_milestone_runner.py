@@ -10,7 +10,11 @@ import tarfile
 import pytest
 
 
-def test_failed_qualification_packages_diagnostics_and_stops_expansion(tmp_path):
+@pytest.mark.parametrize("mode,first,second", [
+    ("protocol", "protocol-legacy-v4", "protocol-columnar"),
+    ("study", "v2-dev-columnar", "v2-preference-train-main"),
+])
+def test_failed_qualification_packages_diagnostics_and_stops_expansion(tmp_path, mode, first, second):
     for command in ("bash", "tar", "sha256sum"):
         if not shutil.which(command):
             pytest.skip(f"shell rehearsal requires {command}")
@@ -39,19 +43,20 @@ exit 0
         path.write_text(f"#!/usr/bin/env bash\n{body}\n")
         path.chmod(0o755)
     environment = {**os.environ, "HOME": str(home), "PATH": f"{commands}:{os.environ['PATH']}"}
-    result = subprocess.run(["bash", str(script)], cwd=job, env=environment, capture_output=True, text=True)
+    invocation = ["bash", str(script), *([mode] if mode == "study" else [])]
+    result = subprocess.run(invocation, cwd=job, env=environment, capture_output=True, text=True)
     assert result.returncode == 1, result.stderr
     assert json.loads((job / "results/runner_exit.json").read_text())["script_exit_code"] == 1
     calls = (home / "invocations.txt").read_text()
     assert "qualify_gpu_experiment.py" in calls
     assert "gpu_experiment.py run" not in calls
-    assert "protocol-columnar" not in calls
-    archive, = (home / "CMSC723").glob("milestone-v4-results-*.tar.gz")
+    assert first in calls and second not in calls
+    archive, = (home / "CMSC723").glob("milestone-*-results-*.tar.gz")
     before = archive.read_bytes()
     with tarfile.open(archive) as handle:
-        for label in ("initial", "after-kernel-probe", "before-qualification-protocol-legacy-v4", "exit"):
+        for label in ("initial", "after-kernel-probe", f"before-qualification-{first}", "exit"):
             assert b"synthetic snapshot" in handle.extractfile(f"results/gpu-{label}.txt").read()
-        assert handle.extractfile("results/qualification-protocol-legacy-v4.log").read() == b"synthetic memory refusal\n"
-    again = subprocess.run(["bash", str(script)], cwd=job, env=environment, capture_output=True)
+        assert handle.extractfile(f"results/qualification-{first}.log").read() == b"synthetic memory refusal\n"
+    again = subprocess.run(invocation, cwd=job, env=environment, capture_output=True)
     assert again.returncode != 0
     assert archive.read_bytes() == before

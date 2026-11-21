@@ -20,23 +20,23 @@
     },
     "P03": {
       "title": "Diagnose and version the output protocol",
-      "state": "implementation_or_preparation_complete_external_acceptance_pending"
+      "state": "bounded_real_v4_execution_verified_diagnostic_quality_limited"
     },
     "P04": {
       "title": "Resolve context and freeze inference-identical representation",
-      "state": "implementation_or_preparation_complete_external_acceptance_pending"
+      "state": "lossless_columnar_real_smoke_verified_full_cohort_context_refusals_retained"
     },
     "P05": {
       "title": "Quality metrics, real explanation review and baseline audit",
-      "state": "implementation_or_preparation_complete_external_acceptance_pending"
+      "state": "real_smoke_metrics_and_review_packets_verified_genuine_ratings_pending"
     },
     "P06": {
       "title": "Verify production and prepare new portable bundles",
-      "state": "implementation_or_preparation_complete_external_acceptance_pending"
+      "state": "certified_source_bound_bundles_verified"
     },
     "P07": {
       "title": "Bounded real validation and broader dev inference",
-      "state": "implementation_or_preparation_complete_external_acceptance_pending"
+      "state": "bounded_real_validation_verified_full_dev_execution_pending"
     },
     "P08": {
       "title": "Publish genuine reviewed train/dev preferences",

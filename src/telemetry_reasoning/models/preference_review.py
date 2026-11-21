@@ -73,12 +73,13 @@ def export_preference_packet(
     output_dir: str | Path, *, scope: str, seed: int = 723,
     bt_subdir: str = "enriched-bt", template_dir: str | Path | None = None,
     prompt_serialization: str = "legacy_json_v1", min_raters: int = 1,
+    cohort: str | Path | None = None,
 ) -> dict[str, Any]:
     """Export an explicit bounded cohort; selected condition groups stay complete.
 
-    The candidate input defines the prospective annotation budget. Every chosen
-    group must contain all its manifest pairs for each intended variant. Scope
-    is a required human-readable declaration, not an inferred scientific claim.
+    Groups stay complete by default. An explicit source-bound fitting cohort
+    may retain fewer pairs within their original groups; report every exclusion
+    and require the exact audited main prompt. No pair may change split.
     """
     require_text(scope, "experiment scope")
     if type(seed) is not int or seed < 0 or type(min_raters) is not int or min_raters < 1:
@@ -121,8 +122,53 @@ def export_preference_packet(
     groups = {(task, index[task, pair]["initial_condition_id"]) for task, pair, _ in selected}
     expected = {(task, pair, variant) for (task, pair), source in index.items()
                 if (task, source["initial_condition_id"]) in groups for variant in variants}
-    if selected != expected:
+    cohort_rows = None
+    cohort_source = None
+    if cohort is not None:
+        cohort_source = fingerprint(cohort)
+        declared = loads(Path(cohort).read_bytes())
+        if (not isinstance(declared, dict)
+                or type(declared.get("schema_version")) is not int or declared["schema_version"] != 1
+                or declared.get("kind") != "prospective_preference_cohort"
+                or declared.get("scope") != "fitting_pairs_within_existing_train_dev_groups"
+                or declared.get("dataset_manifest_sha256") != fingerprint(manifest_path)["sha256"]
+                or declared.get("synthetic") is not False or declared.get("test_data_used") is not False
+                or prompt_serialization != "telemetry_columnar_v1" or variants != ["main"]):
+            raise ValueError("fitting cohort requires the exact dataset and audited columnar main profile")
+        context, reserve = declared.get("context_tokens"), declared.get("reserved_output_tokens")
+        if (type(context) is not int or not 0 < context <= 65536
+                or type(reserve) is not int or not 0 < reserve < context
+                or not isinstance(declared.get("pairs"), list) or not declared["pairs"]):
+            raise ValueError("fitting cohort requires explicit pairs and a bounded token budget")
+        cohort_rows = {}
+        for row in declared["pairs"]:
+            key = row["task"], row["pair_id"]
+            original = index.get(key)
+            if (key in cohort_rows or original is None or row.get("split") not in ("train", "dev")
+                    or (row["split"], str(row["initial_condition_id"])) !=
+                       (original["split"], original["initial_condition_id"])
+                    or type(row.get("input_tokens")) is not int or row["input_tokens"] <= 0
+                    or row["input_tokens"] + reserve > context):
+                raise ValueError("fitting cohort changes a frozen group/split, duplicates a pair, or exceeds budget")
+            cohort_rows[key] = row
+        if selected != {(task, pair, "main") for task, pair in cohort_rows}:
+            raise ValueError("candidate identities must exactly cover the declared fitting cohort")
+        counts_declared = {split: sum(row["split"] == split for row in cohort_rows.values())
+                           for split in ("train", "dev")}
+        if declared.get("counts") != counts_declared:
+            raise ValueError("fitting cohort counts disagree with its explicit pairs")
+        sources.append(cohort_source)
+    elif selected != expected:
         raise ValueError("selected condition groups must be intact for every intended variant")
+    group_coverage = []
+    for task, condition in sorted(groups):
+        members = {pair for (t, pair), row in index.items()
+                   if t == task and row["initial_condition_id"] == condition}
+        included = {pair for t, pair, _ in selected if t == task and pair in members}
+        group_coverage.append({"task": task, "initial_condition_id": condition,
+            "split": index[task, next(iter(members))]["split"], "total_pairs": len(members),
+            "selected_pairs": len(included), "complete": included == members,
+            "excluded_pair_ids": sorted(members - included)})
     counts = {split: sum(index[task, pair]["split"] == split for task, pair, _ in selected)
               for split in ("train", "dev")}
     if not all(counts.values()):
@@ -146,6 +192,8 @@ def export_preference_packet(
         if tree.metadata.failure_mode.value != source["failure_mode"]:
             raise ValueError("BT storage metadata differs from manifest")
         prompt = build_prompt(tree, variant, template_dir=directory, serialization=prompt_serialization)
+        if cohort_rows is not None and cohort_rows[task, pair_id].get("prompt_sha256") != prompt.prompt_sha256:
+            raise ValueError("fitting cohort audited prompt hash differs from the exact review prompt")
         candidates = spec["candidates"]
         if not isinstance(candidates, list) or len(candidates) < 2:
             raise ValueError("at least two structured candidates are required")
@@ -188,6 +236,8 @@ def export_preference_packet(
                                   "failure_modes": {mode: sum(index[key[:2]]["failure_mode"] == mode for key in selected)
                                                     for mode in sorted({index[key[:2]]["failure_mode"] for key in selected})},
                                   "condition_groups": len(groups)},
+                "group_coverage": group_coverage,
+                **({"fitting_cohort": cohort_source} if cohort_source is not None else {}),
                 "review_status": "awaiting_human_decisions", "excluded_splits": ["test"],
                 "private_files": ["private_key.jsonl"], "reviewer_files": ["blinded.jsonl", "decisions_template.jsonl"]}
     return publish_packet(output_dir, manifest, {"blinded.jsonl": blinded, "private_key.jsonl": private,
@@ -345,6 +395,7 @@ def main(argv: list[str] | None = None) -> int:
     export.add_argument("--min-raters", type=int, default=1)
     export.add_argument("--bt-subdir", default="enriched-bt")
     export.add_argument("--template-dir", type=Path)
+    export.add_argument("--cohort", type=Path, help="explicit source-bound fitting main pairs within original train/dev groups")
     export.add_argument("--prompt-serialization", default="legacy_json_v1",
                         choices=("legacy_json_v1", "telemetry_columnar_v1"))
     imported = commands.add_parser("import")
@@ -356,7 +407,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "export":
             result = export_preference_packet(args.bt_dir, args.candidates, args.manifest, args.output_dir,
                 scope=args.scope, seed=args.seed, min_raters=args.min_raters, bt_subdir=args.bt_subdir,
-                template_dir=args.template_dir, prompt_serialization=args.prompt_serialization)
+                template_dir=args.template_dir, prompt_serialization=args.prompt_serialization, cohort=args.cohort)
         else:
             result = import_preference_decisions(args.packet, args.decisions, args.output_dir)
     except (OSError, ValueError, TypeError, KeyError) as exc:
