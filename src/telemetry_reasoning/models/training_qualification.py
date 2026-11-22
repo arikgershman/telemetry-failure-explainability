@@ -25,6 +25,7 @@ from telemetry_reasoning.models.qlora_dpo import (
     QLORA_PINS, QLORA_PROFILE, cast_trainable_lora_dtype,
     decoupled_dpo_backward_step, evaluate_dpo_split, precompute_reference_logps,
 )
+from telemetry_reasoning.models.device_placement import model_placement_snapshot, validate_single_cuda_placement
 from telemetry_reasoning.models.training import (
     TrainingConfig, _canonical, _hash, check_training, load_training_config,
 )
@@ -407,9 +408,7 @@ def _run_qlora_operations(model_factory, tokenizer, sequences, rows, config, out
         if device == 'cuda':
             if getattr(base_model, 'is_loaded_in_4bit', False) is not True:
                 raise ValueError('QLoRA qualification requires 4-bit quantized base weights')
-            dev_map = getattr(base_model, 'hf_device_map', {})
-            if not dev_map or any('cpu' in str(d).lower() or 'disk' in str(d).lower() for d in dev_map.values()):
-                raise ValueError('QLoRA qualification refuses CPU/disk offload')
+            validate_single_cuda_placement(base_model, runtime['cuda_device'], context='QLoRA qualification')
         base_model.config.use_cache = False
         lora = LoraConfig(r=config.lora_rank, lora_alpha=config.lora_alpha, lora_dropout=0.,
                           target_modules=list(config.target_modules), bias='none', task_type='CAUSAL_LM')
@@ -597,14 +596,10 @@ def _capacity_state_hash(value, torch):
     return _digest(normalized(value))
 
 
-def _capacity_validate_model(base):
+def _capacity_validate_model(base, expected_device=0):
     if getattr(base, 'is_loaded_in_4bit', False) is not True:
         raise ValueError('capacity pilot requires a genuinely 4-bit quantized base')
-    device_map = getattr(base, 'hf_device_map', {})
-    if not device_map or any(not (type(value) is int and value >= 0
-                                 or str(value) == 'cuda' or str(value).startswith('cuda:'))
-                             for value in device_map.values()):
-        raise ValueError('capacity pilot refuses CPU/disk offload')
+    placement = validate_single_cuda_placement(base, expected_device, context='capacity pilot')
     quantization = getattr(getattr(base, 'config', None), 'quantization_config', None)
     if callable(getattr(quantization, 'to_dict', None)):
         quantization = quantization.to_dict()
@@ -613,8 +608,7 @@ def _capacity_validate_model(base):
             or str(quantization.get('bnb_4bit_compute_dtype')) not in ('bfloat16', 'torch.bfloat16')
             or not (quantization.get('load_in_4bit') is True or quantization.get('_load_in_4bit') is True)):
         raise ValueError('capacity pilot loaded quantization differs from NF4/double-quant/BF16')
-    if any(parameter.device.type != 'cuda' for parameter in base.parameters()):
-        raise ValueError('capacity pilot requires every model parameter on CUDA')
+    return placement
 
 
 def _run_capacity_shape(factory, seq, config, output, torch, runtime, stage):
@@ -629,7 +623,8 @@ def _run_capacity_shape(factory, seq, config, output, torch, runtime, stage):
     with stage('model_setup'):
         from peft import LoraConfig, get_peft_model
         base = factory()
-        _capacity_validate_model(base)
+        _write(output / 'loaded_model_placement.json', model_placement_snapshot(base))
+        placement = _capacity_validate_model(base, runtime['cuda_device'])
         loaded_quantization = base.config.quantization_config
         loaded_quantization = (loaded_quantization.to_dict() if callable(getattr(loaded_quantization, 'to_dict', None))
                                else dict(loaded_quantization))
@@ -714,7 +709,8 @@ def _run_capacity_shape(factory, seq, config, output, torch, runtime, stage):
     with stage('adapter_reload'):
         from peft import PeftModel
         base = factory()
-        _capacity_validate_model(base)
+        _write(output / 'reloaded_model_placement.json', model_placement_snapshot(base))
+        reloaded_placement = _capacity_validate_model(base, runtime['cuda_device'])
         restored = PeftModel.from_pretrained(base, output / 'adapter', is_trainable=False,
                                              local_files_only=True, autocast_adapter_dtype=False,
                                              low_cpu_mem_usage=False)
@@ -750,6 +746,7 @@ def _run_capacity_shape(factory, seq, config, output, torch, runtime, stage):
         'adapter_save_reload_inference_matched': True, 'adapter_reload_atol': .02,
         'activation_checkpointing_enabled_for_backward': True, 'reloaded_frozen_base_matched': True,
         'loaded_quantization_config': loaded_quantization,
+        'loaded_model_placement': placement, 'reloaded_model_placement': reloaded_placement,
     }
 
 

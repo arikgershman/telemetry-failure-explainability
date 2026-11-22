@@ -177,7 +177,7 @@ def test_capacity_loaded_nf4_and_cuda_are_measured():
                  bnb_4bit_compute_dtype='bfloat16')
     base = SimpleNamespace(is_loaded_in_4bit=True, hf_device_map={'': 0},
                            config=SimpleNamespace(quantization_config=quant),
-                           parameters=lambda: [SimpleNamespace(device=SimpleNamespace(type='cuda'))])
+                           parameters=lambda: [SimpleNamespace(device=SimpleNamespace(type='cuda', index=0))])
     qual._capacity_validate_model(base)
     for change, match in [('fp4', 'quantization'), ('cpu', 'offload'), ('parameter', 'every model')]:
         copied = deepcopy(base)
@@ -213,7 +213,7 @@ def test_capacity_shape_actual_tiny_cpu_optimizer_and_adapter_roundtrip(tmp_path
         # Metadata is only an operation fixture; the validator is replaced.
         model.config.quantization_config = {'unit_fixture_unquantized_cpu': True}
         return model
-    monkeypatch.setattr(qual, '_capacity_validate_model', lambda model: None)
+    monkeypatch.setattr(qual, '_capacity_validate_model', lambda model, *_: {'cpu_unit_fixture_only': True})
     shim = SimpleNamespace(**vars(torch))
     shim.tensor = lambda *args, **kwargs: torch.tensor(*args, **{**kwargs, 'device': 'cpu'})
     shim.amp = SimpleNamespace(autocast=lambda *args, **kwargs: nullcontext())

@@ -1,16 +1,24 @@
 #!/usr/bin/env bash
 # User-executed synthetic NF4 capacity pilot. Run from the frozen transfer root.
 set -euo pipefail
-if [[ "$#" -ne 0 ]]; then echo 'Usage: bash run_training_capacity.sh' >&2; exit 2; fi
+REUSE_ENV=""
+if [[ "$#" -eq 2 && "$1" == --reuse-training-env ]]; then REUSE_ENV=$2
+elif [[ "$#" -ne 0 ]]; then echo 'Usage: bash run_training_capacity.sh [--reuse-training-env /absolute/path]' >&2; exit 2; fi
 JOB_ROOT="$PWD"
 BASE_PY="$HOME/CMSC723/telemetry-failure-explainability-alienware-20261118/.venv-gpu/bin/python"
 TRAIN_ENV="$JOB_ROOT/.venv-training"
+if [[ -n "$REUSE_ENV" ]]; then
+  [[ "$REUSE_ENV" == /* ]] || { echo 'Reused environment must be an absolute path.' >&2; exit 2; }
+  TRAIN_ENV="$REUSE_ENV"
+fi
 TRAIN_PY="$TRAIN_ENV/bin/python"
 RETURN_ROOT="$HOME/CMSC723"
-RETURN_NAME="training-capacity-results-20261121-r06.tar.gz"
+JOB_NAME="${JOB_ROOT##*/}"
+[[ "$JOB_NAME" =~ ^training-capacity-[0-9]{8}-r[0-9]+$ ]] || { echo 'Unexpected capacity job directory name.' >&2; exit 2; }
+RETURN_NAME="${JOB_NAME/training-capacity-/training-capacity-results-}.tar.gz"
 test -f "$JOB_ROOT/transfer_manifest.json"
 test -x "$BASE_PY"
-test ! -e "$TRAIN_ENV"
+if [[ -n "$REUSE_ENV" ]]; then test -x "$TRAIN_PY"; else test ! -e "$TRAIN_ENV"; fi
 test ! -e "$JOB_ROOT/results"
 test ! -e "$RETURN_ROOT/$RETURN_NAME"
 test ! -e "$RETURN_ROOT/$RETURN_NAME.sha256"
@@ -46,9 +54,11 @@ if [[ -n "${BNB_CUDA_VERSION:-}" ]]; then echo 'Unset BNB_CUDA_VERSION before th
 unset PYTHONHOME PYTHONPATH
 export PYTHONNOUSERSITE=1
 "$BASE_PY" -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version' > "$RESULTS/bootstrap-python.txt" 2>&1
-"$BASE_PY" -m venv "$TRAIN_ENV"
+if [[ -z "$REUSE_ENV" ]]; then "$BASE_PY" -m venv "$TRAIN_ENV"; fi
+"$TRAIN_PY" -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version' > "$RESULTS/training-python.txt" 2>&1
 "$TRAIN_PY" -m pip --version > "$RESULTS/pip-version.txt"
 # Installation is separate from the 45/60-minute compute bounds. Each install is capped at 20 minutes.
+if [[ -z "$REUSE_ENV" ]]; then
 timeout --signal=TERM --kill-after=30s 1200s "$TRAIN_PY" -m pip install \
   --report "$RESULTS/install-torch.json" --index-url https://download.pytorch.org/whl/cu130 \
   'torch==2.14.1+cu130' 2>&1 | tee "$RESULTS/install-torch.log"
@@ -56,6 +66,13 @@ timeout --signal=TERM --kill-after=30s 1200s "$TRAIN_PY" -m pip install \
   --report "$RESULTS/install-training.json" \
   -r "$JOB_ROOT/source/configs/training-qualification-qlora-v1.requirements.txt" \
   2>&1 | tee "$RESULTS/install-training.log"
+else
+  # Read-only reuse: runtime validation still enforces every training-library pin.
+  "$TRAIN_PY" - "$TRAIN_ENV" <<'PY' > "$RESULTS/environment-reuse.json"
+import json,sys
+print(json.dumps({'training_environment':sys.argv[1], 'package_installation':'not_attempted', 'runtime_pins_rechecked_by_pilot':True}))
+PY
+fi
 "$TRAIN_PY" -m pip check > "$RESULTS/pip-check.txt" 2>&1
 "$TRAIN_PY" -m pip freeze --all > "$RESULTS/pip-freeze.txt"
 export PYTHONPATH="$JOB_ROOT/source/src"

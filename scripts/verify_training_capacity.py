@@ -96,6 +96,17 @@ def verify_return(results: Path, shape_plan: Path, source_root: Path | None = No
                 or not math.isfinite(operations.get('gradient_norm', float('nan')))
                 or operations['gradient_norm'] <= 0):
             raise ValueError('passed shape lacks finite loss and a nonzero parameter update')
+        device = report.get('runtime', {}).get('cuda_device')
+        if type(device) is not int or device < 0:
+            raise ValueError('passed shape lacks a selected CUDA device')
+        for key in ('loaded_model_placement', 'reloaded_model_placement'):
+            placement = operations.get(key, {})
+            if (placement.get('validated') is not True or placement.get('expected_cuda_device') != device
+                    or placement.get('parameter_tensors', 0) <= 0
+                    or set(placement.get('parameter_devices', {})) != {f'cuda:{device}'}
+                    or any(tag != f'cuda:{device}' for tag in placement.get('buffer_devices', {}))
+                    or placement.get('offload_hook_modules')):
+                raise ValueError('passed shape lacks verified actual single-GPU tensor placement')
         reference = operations.get('frozen_reference_check', {})
         before, after = reference.get('before', []), reference.get('after', [])
         if (len(before) != 2 or len(after) != 2 or reference.get('atol') != .02
@@ -109,7 +120,8 @@ def verify_return(results: Path, shape_plan: Path, source_root: Path | None = No
         claimed.append(row['total_tokens'])
         required_files = {f"shape-{row['total_tokens']}/{name}" for name in (
             'complete_token_sequences.json', 'ref_log_probs.json', 'optimizer.pt',
-            'adapter/adapter_config.json', 'adapter/adapter_model.safetensors')}
+            'adapter/adapter_config.json', 'adapter/adapter_model.safetensors',
+            'loaded_model_placement.json', 'reloaded_model_placement.json')}
         if required_files <= inventory.keys():
             completed.append(row['total_tokens'])
         elif complete:

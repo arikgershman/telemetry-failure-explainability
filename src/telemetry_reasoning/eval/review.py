@@ -143,6 +143,7 @@ def export_explanation_packet(
     output_dir: str | Path, *, source_files: Sequence[str | Path],
     run_files: Sequence[str | Path], views: Mapping[str, Mapping[str, Any]],
     config: RubricConfig | None = None, min_raters: int = 1, disagreement_range: int = 2,
+    model_prompts: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Export a seeded fixed sample, including genuine abstention explanations.
 
@@ -173,6 +174,12 @@ def export_explanation_packet(
         item = {name: row[name] for name in ("item_id", "task", "reference_failure_mode",
                 "reference_failed_subtask", "status", "predicted_failure_mode", "predicted_subtask", "explanation")}
         item.update(evidence=loads(row["evidence"]), observations=observations)
+        if model_prompts is not None:
+            prompt = model_prompts[key["pair_id"]]
+            from telemetry_reasoning.models.prompts import Prompt
+            if not isinstance(prompt, Prompt) or prompt.payload.get('task') != row['task']:
+                raise ValueError('review context requires the task-matching exact inference Prompt')
+            item.update(model_input_messages=prompt.messages, prompt_sha256=prompt.prompt_sha256)
         item["item_sha256"] = digest(item)
         blinded.append(item)
         record = indexed.by_key[key["pair_id"], key["model_variant"]]
@@ -186,6 +193,8 @@ def export_explanation_packet(
                 "sources": sources, "n_items": len(blinded), "min_raters": min_raters,
                 "disagreement_range": disagreement_range, "sampling": cfg.model_dump(mode="json"),
                 "review_status": "awaiting_human_review", "score_direction": "5 is best for every score",
+                "reference_labels": "dataset_mode_and_subtask_v1",
+                "exact_model_input_context": model_prompts is not None,
                 "rubric": {"factual_consistency": "Claims agree with the supplied observations.",
                            "unsupported_claims": "No unsupported success, failure or causal claims.",
                            "evidence_support": "Citations support the explanation; NA if no citations.",

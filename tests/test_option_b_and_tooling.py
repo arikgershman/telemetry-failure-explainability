@@ -371,6 +371,10 @@ def test_qlora_training_requires_qualification_and_emits_verified_adapter_spec(t
         "cuda_device": "cpu", "package_versions": {"peft": "0.21.3", "bitsandbytes": "0.50.2"},
     }
     monkeypatch.setattr(training, "_qlora_gpu_runtime", lambda cfg: (fake_torch, fake_runtime, fake_runtime))
+    # This test executes an explicitly unquantized CPU fixture. Real placement
+    # checks are exercised independently and cannot accept these CPU tensors.
+    from telemetry_reasoning.models import device_placement
+    monkeypatch.setattr(device_placement, "validate_single_cuda_placement", lambda *a, **kw: {'cpu_unit_fixture_only': True})
     monkeypatch.setattr(qual, "verify_qualification", lambda *a, **k: {"profile_id": "cuda_bnb_nf4_dpo_20261120"})
     monkeypatch.setattr(qual, "_parameter_hashes", lambda m, t, trainable: {"base_model.model.model.layers.0.self_attn.q_proj.lora_A.default.weight": hashlib.sha256(m.lora_q.detach().view(torch.uint8).numpy().tobytes()).hexdigest()} if trainable else {"frozen": "0" * 64})
     monkeypatch.setattr(training, "_verify_cached_tokenizer", lambda cfg, tok: {

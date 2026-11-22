@@ -518,9 +518,8 @@ def _run_qlora_training(
         )
         if getattr(base, "is_loaded_in_4bit", False) is not True:
             raise ValueError("QLoRA base model did not load in 4-bit NF4")
-        dev_map = getattr(base, "hf_device_map", {})
-        if not dev_map or any("cpu" in str(d).lower() or "disk" in str(d).lower() for d in dev_map.values()):
-            raise ValueError("QLoRA base model offloaded to CPU or disk")
+        from telemetry_reasoning.models.device_placement import validate_single_cuda_placement
+        validate_single_cuda_placement(base, runtime["cuda_device"], context="QLoRA base model")
         base.config.use_cache = False
         return base
 

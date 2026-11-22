@@ -28,7 +28,8 @@ def returned(tmp_path):
     artifacts = {}
     for length in [24576, 32768, 49152, 57344]:
         for name in ('complete_token_sequences.json', 'ref_log_probs.json', 'optimizer.pt',
-                     'adapter/adapter_config.json', 'adapter/adapter_model.safetensors'):
+                     'adapter/adapter_config.json', 'adapter/adapter_model.safetensors',
+                     'loaded_model_placement.json', 'reloaded_model_placement.json'):
             relative = f'shape-{length}/{name}'
             artifact = output / relative
             artifact.parent.mkdir(parents=True, exist_ok=True)
@@ -41,12 +42,16 @@ def returned(tmp_path):
                'implementation_sha256': {'/remote/source/src/telemetry_reasoning/models/' + path.name:
                                          MODULE.fingerprint(path)['sha256'] for path in models.glob('*.py')},
                'config_sha256': MODULE.fingerprint(config)['sha256'], 'artifacts': artifacts,
+               'runtime': {'cuda_device': 0},
                'probes': [{'total_tokens': n, 'status': 'passed', 'operations': {
                    'optimizer_steps': 1, 'frozen_base_unchanged': True, 'optimizer_state_reloaded': True,
                    'adapter_save_reload_inference_matched': True, 'parameter_update_verified': True,
                    'reloaded_frozen_base_matched': True, 'activation_checkpointing_enabled_for_backward': True,
                    'changed_trainable_parameters': ['lora_B'], 'loss': .69, 'gradient_norm': .01,
-                   'frozen_reference_check': {'before': [-12., -13.], 'after': [-12., -13.], 'atol': .02}}}
+                   'frozen_reference_check': {'before': [-12., -13.], 'after': [-12., -13.], 'atol': .02},
+                   **{key: {'validated': True, 'expected_cuda_device': 0, 'parameter_tensors': 1,
+                            'parameter_devices': {'cuda:0': 1}, 'buffer_devices': {}, 'offload_hook_modules': []}
+                      for key in ('loaded_model_placement', 'reloaded_model_placement')}}}
                           for n in [24576, 32768, 49152, 57344]],
                'events': [{'total_tokens': n, 'stage': stage, 'status': 'passed'}
                           for n in [24576, 32768, 49152, 57344] for stage in (
@@ -66,7 +71,7 @@ def test_completed_shapes_never_qualify_training(returned):
     report = MODULE.verify_return(results, plan, source)
     assert report['completed_lengths'] == receipt['probe_lengths']
     assert report['qualified_for_project_training'] is False
-    assert report['artifacts_checked'] == 20
+    assert report['artifacts_checked'] == 28
     assert report['claimed_completed_lengths'] == report['completed_lengths']
 
 

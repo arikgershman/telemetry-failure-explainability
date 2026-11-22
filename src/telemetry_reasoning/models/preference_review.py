@@ -74,6 +74,7 @@ def export_preference_packet(
     bt_subdir: str = "enriched-bt", template_dir: str | Path | None = None,
     prompt_serialization: str = "legacy_json_v1", min_raters: int = 1,
     cohort: str | Path | None = None,
+    include_reference_labels: bool = False,
 ) -> dict[str, Any]:
     """Export an explicit bounded cohort; selected condition groups stay complete.
 
@@ -211,6 +212,9 @@ def export_preference_packet(
                 "prompt_sha256": prompt.prompt_sha256, "bt_sha256": bt["sha256"],
                 "candidates": [{"candidate_id": f"C{i + 1}", "response": loads(value)}
                                for i, (value, _) in enumerate(proposals)]}
+        if include_reference_labels:
+            item.update(reference_failure_mode=tree.metadata.failure_mode.value,
+                        reference_failed_subtask=tree.metadata.failed_subtask.value)
         item["item_sha256"] = digest(item)
         blinded.append(item)
         private.append({"item_id": item["item_id"], "item_sha256": item["item_sha256"],
@@ -239,6 +243,7 @@ def export_preference_packet(
                 "group_coverage": group_coverage,
                 **({"fitting_cohort": cohort_source} if cohort_source is not None else {}),
                 "review_status": "awaiting_human_decisions", "excluded_splits": ["test"],
+                "reference_labels": "dataset_mode_and_subtask_v1" if include_reference_labels else "not_supplied",
                 "private_files": ["private_key.jsonl"], "reviewer_files": ["blinded.jsonl", "decisions_template.jsonl"]}
     return publish_packet(output_dir, manifest, {"blinded.jsonl": blinded, "private_key.jsonl": private,
                                                 "decisions_template.jsonl": template})
@@ -393,6 +398,8 @@ def main(argv: list[str] | None = None) -> int:
     export.add_argument("--scope", required=True)
     export.add_argument("--seed", type=int, default=723)
     export.add_argument("--min-raters", type=int, default=1)
+    export.add_argument("--include-reference-labels", action="store_true",
+                        help="show dataset mode/subtask labels to reviewers only; inference messages stay unchanged")
     export.add_argument("--bt-subdir", default="enriched-bt")
     export.add_argument("--template-dir", type=Path)
     export.add_argument("--cohort", type=Path, help="explicit source-bound fitting main pairs within original train/dev groups")
@@ -407,7 +414,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "export":
             result = export_preference_packet(args.bt_dir, args.candidates, args.manifest, args.output_dir,
                 scope=args.scope, seed=args.seed, min_raters=args.min_raters, bt_subdir=args.bt_subdir,
-                template_dir=args.template_dir, prompt_serialization=args.prompt_serialization, cohort=args.cohort)
+                template_dir=args.template_dir, prompt_serialization=args.prompt_serialization, cohort=args.cohort,
+                include_reference_labels=args.include_reference_labels)
         else:
             result = import_preference_decisions(args.packet, args.decisions, args.output_dir)
     except (OSError, ValueError, TypeError, KeyError) as exc:

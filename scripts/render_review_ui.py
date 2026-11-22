@@ -166,6 +166,8 @@ def _render_preference_html(
             "summary": summary,
             "raw_payload_pretty": json.dumps(payload, indent=2, ensure_ascii=False) if payload else user_text,
             "candidates": cands,
+            "reference_failure_mode": item.get("reference_failure_mode"),
+            "reference_failed_subtask": item.get("reference_failed_subtask"),
         })
 
     payload_json = json.dumps(cards_data, ensure_ascii=False).replace("</", "<\\/")
@@ -251,6 +253,7 @@ function render() {{
     return `<div class="card">
       <div><strong>${{idx + 1}}. ${{esc(it.item_id)}}</strong> <span class="badge">${{esc(it.task)}}</span></div>
       <p style="margin:6px 0;"><strong>Goal:</strong> ${{esc(it.summary.overall_goal || "See observations below")}}</p>
+      ${{it.reference_failure_mode ? `<p><strong>Dataset reference:</strong> ${{esc(it.reference_failure_mode)}} @ ${{esc(it.reference_failed_subtask)}}. Assess explanation support separately from this recorded label.</p>` : ""}}
       <details open><summary><strong>Subtasks, Divergence &amp; Cited Telemetry Samples</strong></summary>
         <pre>${{esc(JSON.stringify({{subtasks: it.summary.subtasks, divergences: it.summary.divergences, cited_rows: it.summary.cited_rows}}, null, 2))}}</pre>
       </details>
@@ -336,6 +339,8 @@ def _render_explanation_html(
             "expected_na": na,
             "summary": summary,
             "raw_obs": json.dumps(item.get("observations"), indent=2, ensure_ascii=False),
+            "model_context": json.dumps(item.get("model_input_messages"), indent=2, ensure_ascii=False)
+                if item.get("model_input_messages") is not None else None,
         })
     payload_json = json.dumps(cards_data, ensure_ascii=False).replace("</", "<\\/")
     score_names_json = json.dumps(list(SCORES))
@@ -407,8 +412,9 @@ function render() {{
     }}).join("");
     return `<div class="card">
       <div><strong>${{idx+1}}. ${{esc(it.item_id)}}</strong> <span class="badge">${{esc(it.task)}}</span> <span class="${{badgeCls}}">${{esc(it.status)}}</span></div>
-      <p><strong>Reference truth:</strong> ${{esc(it.reference_failure_mode)}} @ ${{esc(it.reference_failed_subtask)}}</p>
+      <p><strong>Dataset reference:</strong> ${{esc(it.reference_failure_mode)}} @ ${{esc(it.reference_failed_subtask)}}. Judge explanation support separately from this recorded label.</p>
       <p><strong>Model prediction:</strong> ${{esc(it.predicted_failure_mode)}} @ ${{esc(it.predicted_subtask)}}</p>
+      ${{it.model_context ? `<details><summary>Exact input supplied to the model (including paired context)</summary><pre>${{esc(it.model_context)}}</pre></details>` : ""}}
       <p><strong>Explanation:</strong> ${{esc(it.explanation)}}</p>
       <details><summary>Cited Evidence (${{it.evidence.length}}) &amp; Observation Summary</summary><pre>${{esc(JSON.stringify({{evidence: it.evidence, summary: it.summary}}, null, 2))}}</pre></details>
       <details><summary>Full Observations</summary><pre>${{esc(it.raw_obs)}}</pre></details>

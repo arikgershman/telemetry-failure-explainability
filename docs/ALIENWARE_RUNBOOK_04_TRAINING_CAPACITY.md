@@ -1,5 +1,7 @@
 # Alienware R06: bounded NF4 training-capacity pilot
 
+**Historical run completed with a verified setup failure.** No length or optimizer operation completed. Use [the R07 retry](ALIENWARE_RUNBOOK_05_CAPACITY_RETRY.md) and [the November 22 findings](r06-findings-and-review-approach-20261122.md); preserve these executed R06 commands and artifacts.
+
 This is a **synthetic capacity experiment**, run while people review the R05 candidates. It performs at most four optimizer updates on arbitrary repeated token IDs. It produces no reviewed-data adapter or project-training qualification. Keep R05 and the inference environment intact. No test examples or model predictions enter this pilot.
 
 **Ready for user execution.** Frozen executable source: `015a789357d05510913d33860a2301a7e9aca46c`. Transfer SHA-256: `3a3953a5e90efad74361a3392fac740d4eedd5428696d4bced1f89c1e2232a92` (2,727,295 bytes). All 276 payload hashes, 272 exact Git-archive source files and the complete extracted file set verify in a fresh directory. GPU execution has not started. Local evidence is `runs/training-capacity-20261121-r06/transfer-verification.json`.

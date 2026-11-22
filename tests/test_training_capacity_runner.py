@@ -14,10 +14,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.parametrize('failure', ['', 'install', 'pilot'])
-def test_capacity_runner_isolated_env_stop_and_return(tmp_path, failure):
+@pytest.mark.parametrize('reuse', [False, True])
+def test_capacity_runner_isolated_env_stop_and_return(tmp_path, failure, reuse):
+    effective_failure = '' if reuse and failure == 'install' else failure
     home = tmp_path / 'home'
     cmsc = home / 'CMSC723'
-    job = cmsc / 'training-capacity-20261121-r06'
+    name = 'training-capacity-20261122-r07' if reuse else 'training-capacity-20261121-r06'
+    job = cmsc / name
     job.mkdir(parents=True)
     (job / 'source').mkdir()
     base = cmsc / 'telemetry-failure-explainability-alienware-20261118/.venv-gpu/bin/python'
@@ -59,15 +62,27 @@ elif args and args[0].endswith('qualify_training.py'):
     env = dict(os.environ, HOME=str(home), PATH=str(tools) + os.pathsep + os.environ['PATH'],
                STUB_FAILURE=failure, STUB_CALLS=str(calls))
     env.pop('BNB_CUDA_VERSION', None)
-    result = subprocess.run(['bash', str(script)], cwd=job, env=env, capture_output=True, text=True, timeout=20)
-    assert result.returncode == (0 if not failure else 2 if failure == 'pilot' else 3), result.stderr
+    reused_python = cmsc / 'training-capacity-20261121-r06/.venv-training/bin/python'
+    command = ['bash', str(script)]
+    if reuse:
+        reused_python.parent.mkdir(parents=True)
+        shutil.copyfile(base, reused_python)
+        reused_python.chmod(0o755)
+        command += ['--reuse-training-env', str(reused_python.parent.parent)]
+    result = subprocess.run(command, cwd=job, env=env, capture_output=True, text=True, timeout=20)
+    assert result.returncode == (0 if not effective_failure else 2 if effective_failure == 'pilot' else 3), result.stderr
     assert hashlib.sha256(base.read_bytes()).hexdigest() == base_hash
     rows = [json.loads(line) for line in calls.read_text().splitlines()]
     installs = [r for r in rows if r['args'][:3] == ['-m', 'pip', 'install']]
     assert all('/.venv-training/bin/python' in r['executable'] for r in installs)
+    if reuse:
+        assert installs == []
+        assert not any(r['args'][:2] == ['-m', 'venv'] for r in rows)
+        assert hashlib.sha256(reused_python.read_bytes()).hexdigest() == base_hash
+        assert not (job / '.venv-training').exists()
     pilots = [r for r in rows if r['args'] and r['args'][0].endswith('qualify_training.py')]
-    assert len(pilots) == (0 if failure == 'install' else 1)
-    archive = cmsc / 'training-capacity-results-20261121-r06.tar.gz'
+    assert len(pilots) == (0 if effective_failure == 'install' else 1)
+    archive = cmsc / (name.replace('training-capacity-', 'training-capacity-results-') + '.tar.gz')
     with tarfile.open(archive) as handle:
         names = handle.getnames()
         receipt = json.load(handle.extractfile('results/runner_exit.json'))
