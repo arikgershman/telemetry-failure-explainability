@@ -40,13 +40,13 @@
     },
     "P08": {
       "title": "Publish genuine reviewed train/dev preferences",
-      "state": "99_protocol_valid_candidate_pairs_and_blinded_workbooks_prepared_genuine_decisions_pending",
-      "evidence": "docs/r06-preparation-and-capacity-20261121.md"
+      "state": "bulk_preference_review_on_hold_diagnostic_reference_label_packets_ready_genuine_decisions_pending",
+      "evidence": "docs/r06-findings-and-review-approach-20261122.md"
     },
     "P09": {
       "title": "Qualify executable training runtime/profile",
-      "state": "bounded_nf4_capacity_transfer_ready_actual_gpu_and_reviewed_qualification_pending",
-      "evidence": "docs/r06-preparation-and-capacity-20261121.md"
+      "state": "r06_setup_failure_verified_actual_placement_fix_r07_retry_ready_gpu_capacity_unqualified",
+      "evidence": "docs/r06-findings-and-review-approach-20261122.md"
     },
     "P10": {
       "title": "Source-bound adapter inference/evaluation",
@@ -1466,8 +1466,8 @@
       "required_package_states": {
         "P03": "implementation_or_preparation_complete_external_acceptance_pending",
         "P04": "implementation_or_preparation_complete_external_acceptance_pending",
-        "P08": "99_protocol_valid_candidate_pairs_and_blinded_workbooks_prepared_genuine_decisions_pending",
-        "P09": "bounded_nf4_capacity_transfer_ready_actual_gpu_and_reviewed_qualification_pending",
+        "P08": "bulk_preference_review_on_hold_diagnostic_reference_label_packets_ready_genuine_decisions_pending",
+        "P09": "r06_setup_failure_verified_actual_placement_fix_r07_retry_ready_gpu_capacity_unqualified",
         "P10": "implementation_or_preparation_complete_external_acceptance_pending",
         "P13": "cpu_validation_in_progress_actual_peer_review_pending"
       }
@@ -1494,8 +1494,8 @@
       "required_package_states": {
         "P03": "implementation_or_preparation_complete_external_acceptance_pending",
         "P04": "implementation_or_preparation_complete_external_acceptance_pending",
-        "P08": "99_protocol_valid_candidate_pairs_and_blinded_workbooks_prepared_genuine_decisions_pending",
-        "P09": "bounded_nf4_capacity_transfer_ready_actual_gpu_and_reviewed_qualification_pending",
+        "P08": "bulk_preference_review_on_hold_diagnostic_reference_label_packets_ready_genuine_decisions_pending",
+        "P09": "r06_setup_failure_verified_actual_placement_fix_r07_retry_ready_gpu_capacity_unqualified",
         "P10": "implementation_or_preparation_complete_external_acceptance_pending",
         "P13": "cpu_validation_in_progress_actual_peer_review_pending"
       }
@@ -1525,7 +1525,7 @@
         "P04": "implementation_or_preparation_complete_external_acceptance_pending",
         "P05": "implementation_or_preparation_complete_external_acceptance_pending",
         "P07": "implementation_or_preparation_complete_external_acceptance_pending",
-        "P08": "99_protocol_valid_candidate_pairs_and_blinded_workbooks_prepared_genuine_decisions_pending"
+        "P08": "bulk_preference_review_on_hold_diagnostic_reference_label_packets_ready_genuine_decisions_pending"
       },
       "current_text": "**Nov. 13 execution and formatter, verified Nov. 19:** main and both HF baselines completed on the same eight real pairs (24 requests); B1 and four-variant Mac evaluation artifacts independently verify. The reviewed-only formatter is implemented and tested; genuine annotations/optimization and causal explanation review remain separate requirements. Evidence: `runs/completion-20261119-r01/baseline_verification.json`.",
       "wording_reconciliation": "Original requirement split explicitly into execution evidence and remaining quality/study acceptance; no original requirement discarded."
@@ -1552,8 +1552,8 @@
       "required_package_states": {
         "P03": "implementation_or_preparation_complete_external_acceptance_pending",
         "P04": "implementation_or_preparation_complete_external_acceptance_pending",
-        "P08": "99_protocol_valid_candidate_pairs_and_blinded_workbooks_prepared_genuine_decisions_pending",
-        "P09": "bounded_nf4_capacity_transfer_ready_actual_gpu_and_reviewed_qualification_pending",
+        "P08": "bulk_preference_review_on_hold_diagnostic_reference_label_packets_ready_genuine_decisions_pending",
+        "P09": "r06_setup_failure_verified_actual_placement_fix_r07_retry_ready_gpu_capacity_unqualified",
         "P10": "implementation_or_preparation_complete_external_acceptance_pending",
         "P13": "cpu_validation_in_progress_actual_peer_review_pending"
       }
@@ -1580,8 +1580,8 @@
       "required_package_states": {
         "P03": "implementation_or_preparation_complete_external_acceptance_pending",
         "P04": "implementation_or_preparation_complete_external_acceptance_pending",
-        "P08": "99_protocol_valid_candidate_pairs_and_blinded_workbooks_prepared_genuine_decisions_pending",
-        "P09": "bounded_nf4_capacity_transfer_ready_actual_gpu_and_reviewed_qualification_pending",
+        "P08": "bulk_preference_review_on_hold_diagnostic_reference_label_packets_ready_genuine_decisions_pending",
+        "P09": "r06_setup_failure_verified_actual_placement_fix_r07_retry_ready_gpu_capacity_unqualified",
         "P10": "implementation_or_preparation_complete_external_acceptance_pending",
         "P13": "cpu_validation_in_progress_actual_peer_review_pending"
       }
@@ -1608,8 +1608,8 @@
       "required_package_states": {
         "P03": "implementation_or_preparation_complete_external_acceptance_pending",
         "P04": "implementation_or_preparation_complete_external_acceptance_pending",
-        "P08": "99_protocol_valid_candidate_pairs_and_blinded_workbooks_prepared_genuine_decisions_pending",
-        "P09": "bounded_nf4_capacity_transfer_ready_actual_gpu_and_reviewed_qualification_pending",
+        "P08": "bulk_preference_review_on_hold_diagnostic_reference_label_packets_ready_genuine_decisions_pending",
+        "P09": "r06_setup_failure_verified_actual_placement_fix_r07_retry_ready_gpu_capacity_unqualified",
         "P10": "implementation_or_preparation_complete_external_acceptance_pending",
         "P13": "cpu_validation_in_progress_actual_peer_review_pending"
       }
@@ -1636,8 +1636,8 @@
       "required_package_states": {
         "P03": "implementation_or_preparation_complete_external_acceptance_pending",
         "P04": "implementation_or_preparation_complete_external_acceptance_pending",
-        "P08": "99_protocol_valid_candidate_pairs_and_blinded_workbooks_prepared_genuine_decisions_pending",
-        "P09": "bounded_nf4_capacity_transfer_ready_actual_gpu_and_reviewed_qualification_pending",
+        "P08": "bulk_preference_review_on_hold_diagnostic_reference_label_packets_ready_genuine_decisions_pending",
+        "P09": "r06_setup_failure_verified_actual_placement_fix_r07_retry_ready_gpu_capacity_unqualified",
         "P10": "implementation_or_preparation_complete_external_acceptance_pending",
         "P13": "cpu_validation_in_progress_actual_peer_review_pending"
       }
@@ -1664,8 +1664,8 @@
       "required_package_states": {
         "P03": "implementation_or_preparation_complete_external_acceptance_pending",
         "P04": "implementation_or_preparation_complete_external_acceptance_pending",
-        "P08": "99_protocol_valid_candidate_pairs_and_blinded_workbooks_prepared_genuine_decisions_pending",
-        "P09": "bounded_nf4_capacity_transfer_ready_actual_gpu_and_reviewed_qualification_pending",
+        "P08": "bulk_preference_review_on_hold_diagnostic_reference_label_packets_ready_genuine_decisions_pending",
+        "P09": "r06_setup_failure_verified_actual_placement_fix_r07_retry_ready_gpu_capacity_unqualified",
         "P10": "implementation_or_preparation_complete_external_acceptance_pending",
         "P13": "cpu_validation_in_progress_actual_peer_review_pending"
       }
@@ -1718,8 +1718,8 @@
       "required_package_states": {
         "P03": "implementation_or_preparation_complete_external_acceptance_pending",
         "P04": "implementation_or_preparation_complete_external_acceptance_pending",
-        "P08": "99_protocol_valid_candidate_pairs_and_blinded_workbooks_prepared_genuine_decisions_pending",
-        "P09": "bounded_nf4_capacity_transfer_ready_actual_gpu_and_reviewed_qualification_pending",
+        "P08": "bulk_preference_review_on_hold_diagnostic_reference_label_packets_ready_genuine_decisions_pending",
+        "P09": "r06_setup_failure_verified_actual_placement_fix_r07_retry_ready_gpu_capacity_unqualified",
         "P10": "implementation_or_preparation_complete_external_acceptance_pending",
         "P13": "cpu_validation_in_progress_actual_peer_review_pending"
       }
@@ -1746,8 +1746,8 @@
       "required_package_states": {
         "P03": "implementation_or_preparation_complete_external_acceptance_pending",
         "P04": "implementation_or_preparation_complete_external_acceptance_pending",
-        "P08": "99_protocol_valid_candidate_pairs_and_blinded_workbooks_prepared_genuine_decisions_pending",
-        "P09": "bounded_nf4_capacity_transfer_ready_actual_gpu_and_reviewed_qualification_pending",
+        "P08": "bulk_preference_review_on_hold_diagnostic_reference_label_packets_ready_genuine_decisions_pending",
+        "P09": "r06_setup_failure_verified_actual_placement_fix_r07_retry_ready_gpu_capacity_unqualified",
         "P10": "implementation_or_preparation_complete_external_acceptance_pending",
         "P13": "cpu_validation_in_progress_actual_peer_review_pending"
       }
@@ -1770,8 +1770,8 @@
       "final_integration_acceptance": "pending_actual_peer_review_and_applicable_external_gates",
       "evidence_index": "docs/continuation-reconciliation-20261120.md",
       "required_package_states": {
-        "P08": "99_protocol_valid_candidate_pairs_and_blinded_workbooks_prepared_genuine_decisions_pending",
-        "P09": "bounded_nf4_capacity_transfer_ready_actual_gpu_and_reviewed_qualification_pending",
+        "P08": "bulk_preference_review_on_hold_diagnostic_reference_label_packets_ready_genuine_decisions_pending",
+        "P09": "r06_setup_failure_verified_actual_placement_fix_r07_retry_ready_gpu_capacity_unqualified",
         "P10": "implementation_or_preparation_complete_external_acceptance_pending",
         "P11": "implementation_or_preparation_complete_external_acceptance_pending"
       }
@@ -2021,6 +2021,6 @@
   ],
   "current_checked": 80,
   "current_unchecked": 8,
-  "last_reconciled": "2026-11-21",
-  "latest_evidence": "docs/r06-preparation-and-capacity-20261121.md"
+  "last_reconciled": "2026-11-22",
+  "latest_evidence": "docs/r06-findings-and-review-approach-20261122.md"
 }

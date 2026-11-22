@@ -25,3 +25,13 @@ As requested, reviewer workbooks show the **dataset reference failure mode and f
 5. **Review final explanations after adapter development evaluation.** Include both answers and abstentions and use actual rubric ratings. This is separate from preferences used to train the model. Freeze all method choices before opening held-out model results.
 
 You do not need to complete all 99 reviews now. The next useful human effort is the small diagnostic pass, which can happen while R07 runs. The full preference workload should wait for more informative candidate pairs, rather than an arbitrary answer-rate threshold.
+
+## Ready diagnostic review packets
+
+Four ZIPs are at `runs/training-capacity-20261122-r07/diagnostic-review/reviewer-packets/reviewer_{1,2,3,4}.zip`. Each contains two standalone four-case HTML workbooks and neutral instructions: eight actual R05 development outputs, four answers and four abstentions, with two of each per task. There are no proposed candidates. Each shows dataset references, the actual prediction/explanation, citation observations and the exact paired model input. Source, prompt and reference-label bindings verify; all eight rendered HTML scripts pass Node syntax checks. No ratings are supplied.
+
+One or two reviewers can begin independently. Complete one four-case workbook, record elapsed time and download its actual ratings JSONL before closing the page; continue with the other task if time permits. Stable reviewer IDs can be changed to genuine names or pseudonyms. Return the files and measured seconds; do not combine results from different packet IDs or fabricate N/A scores. The rubric handles genuine abstentions and absent citations explicitly. These are diagnostic explanation ratings, not DPO preference decisions or a representative estimate of study quality. Other reviewers can use the remaining ZIPs for independent feedback.
+
+The preference exporter also supports `--include-reference-labels` for the future revised preference packet. Those reviewer-only fields participate in packet hashes while exact inference messages and their hashes remain unchanged. Existing unlabelled R06 packets are preserved rather than edited in place.
+
+Final executable verification: **1,754 passed, 3 skipped** in the full native suite (177.44 seconds); the three opt-in tiny CPU training checks pass separately. Placement tests include a real tiny single-device Transformers load reproducing absent metadata, correct CUDA-device representations, actual CPU/meta buffers/weights, wrong GPUs, contradictory maps and nested offload hooks. The eight diagnostic HTML scripts pass Node syntax checks. All checks remain CPU engineering evidence; actual NF4/CUDA forward/backward capacity awaits R07.

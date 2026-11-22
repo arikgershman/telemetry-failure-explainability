@@ -1,5 +1,7 @@
 # R06 review preparation and bounded training capacity
 
+**November 22 update:** R06 returned a verified setup failure; no capacity length completed. Use [the R07 retry and revised review approach](r06-findings-and-review-approach-20261122.md). Bulk preference review is on hold, and eight actual-output diagnostic review cases are ready with the requested dataset reference labels. The preparation record below is historical.
+
 R06 is ready for **actual reviewer timing and a user-executed Alienware capacity pilot**. It has not run on the GPU, and no genuine preferences or project-training qualification are claimed. R05 results, dataset-v2, original grouped splits and the sealed test cohort remain unchanged.
 
 ## Ready artifacts

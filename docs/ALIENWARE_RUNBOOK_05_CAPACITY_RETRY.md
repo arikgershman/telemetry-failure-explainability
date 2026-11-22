@@ -1,5 +1,7 @@
 # Alienware R07: measured placement and bounded NF4 capacity retry
 
+**Ready for user execution.** Frozen source: `5087234c5ecbdace8dc8f30a8df3394571154c5a`. Transfer SHA-256: `31b6628a22703e2d234250d4647039ce7655f0ca91109c3c47b33039baabb7bb`, 2,739,045 bytes. Fresh extraction verifies 282 payload hashes, all 278 exact source files and the complete file set. The retry has not been launched.
+
 R06 returned a verified setup failure before any forward, backward or optimizer operation. It recorded zero CUDA OOMs. Its guard required optional `hf_device_map` metadata, which the pinned Transformers loader can omit for a single-device load. The return did not record the actual tensor placements, so R06 cannot establish whether any tensor was offloaded or whether training fits.
 
 R07 checks every actual parameter and buffer against the selected CUDA device, rejects CPU/disk/meta placement, other GPUs and active offload hooks, and retains present dispatch metadata as an additional consistency check. It saves placement diagnostics before validation and on reload. The same check is shared by capacity, genuine qualification and training. No memory floor, model setting, sequence length or output protocol is relaxed.
