@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import hashlib
 import json
 from pathlib import Path
 import random
@@ -157,6 +158,7 @@ def _render_preference_html(
             "item_sha256": item["item_sha256"],
             "packet_id": packet_id,
             "task": item["task"],
+            "review_mode": item.get("review_mode", "comparison"),
             "template_extra": {
                 k: tmpl[k] for k in tmpl
                 if k not in ("item_id", "item_sha256", "packet_id", "annotation_id", "reviewer_id",
@@ -165,12 +167,14 @@ def _render_preference_html(
             },
             "summary": summary,
             "raw_payload_pretty": json.dumps(payload, indent=2, ensure_ascii=False) if payload else user_text,
+            "exact_messages_pretty": json.dumps(msgs, indent=2, ensure_ascii=False),
             "candidates": cands,
             "reference_failure_mode": item.get("reference_failure_mode"),
             "reference_failed_subtask": item.get("reference_failed_subtask"),
         })
 
     payload_json = json.dumps(cards_data, ensure_ascii=False).replace("</", "<\\/")
+    correction_js = Path(__file__).with_name("review_corrections.js").read_text(encoding="utf-8")
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -191,6 +195,8 @@ def _render_preference_html(
   .controls label.btn {{ display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #d0d7de; border-radius: 6px; cursor: pointer; background: #fff; }}
   .controls input[type="radio"]:checked + span {{ font-weight: 700; color: #0969da; }}
   textarea {{ width: 100%; min-height: 54px; margin-top: 8px; padding: 8px; border-radius: 6px; border: 1px solid #d0d7de; font-family: inherit; }}
+  .correction textarea {{ min-height: 160px; box-sizing: border-box; font-family: monospace; }}
+  @media (max-width: 750px) {{ .grid {{ grid-template-columns: 1fr; }} .topbar {{ position: static; flex-wrap: wrap; }} }}
 </style>
 </head>
 <body>
@@ -221,6 +227,11 @@ function setDecision(itemId, decision, chosen, rejected) {{
   state[itemId].decision = decision;
   state[itemId].chosen_candidate_id = chosen;
   state[itemId].rejected_candidate_id = rejected;
+  state[itemId].chosen_response = null;
+  state[itemId].rejected_response = null;
+  state[itemId].correction_applied = false;
+  const correctionStatus = document.getElementById(itemId + "_correction_status");
+  if (correctionStatus) correctionStatus.textContent = "No correction ordering applied.";
   state[itemId].reviewed_at = new Date().toISOString();
   saveLocal();
 }}
@@ -258,17 +269,21 @@ function render() {{
         <pre>${{esc(JSON.stringify({{subtasks: it.summary.subtasks, divergences: it.summary.divergences, cited_rows: it.summary.cited_rows}}, null, 2))}}</pre>
       </details>
       <details><summary>Full Verbatim Telemetry Payload</summary><pre>${{esc(it.raw_payload_pretty)}}</pre></details>
+      <details><summary>Exact Model Messages (system and user)</summary><pre>${{esc(it.exact_messages_pretty)}}</pre></details>
       <div class="grid">${{candsHtml}}</div>
       <div class="controls">
         ${{choicesHtml}}
-        <label class="btn"><input type="radio" name="dec_${{it.item_id}}" ${{dec==="tie"?"checked":""}} onclick="setDecision('${{it.item_id}}','tie',null,null)"><span>Tie</span></label>
+        <label class="btn"><input type="radio" name="dec_${{it.item_id}}" ${{dec==="tie"?"checked":""}} onclick="setDecision('${{it.item_id}}','tie',null,null)"><span>${{it.review_mode === "correction" ? "No change needed / no strict preference" : "Tie"}}</span></label>
         <label class="btn"><input type="radio" name="dec_${{it.item_id}}" ${{dec==="skip"?"checked":""}} onclick="setDecision('${{it.item_id}}','skip',null,null)"><span>Skip</span></label>
+        <label class="btn"><input type="radio" name="dec_${{it.item_id}}" ${{dec==="disputed"?"checked":""}} onclick="setDecision('${{it.item_id}}','disputed',null,null)"><span>Needs adjudication</span></label>
       </div>
+      ${{correctionEditor(it, st)}}
       <textarea placeholder="Brief grounded rationale (required)..." oninput="setRationale('${{it.item_id}}', this.value)">${{esc(st.rationale || "")}}</textarea>
     </div>`;
   }}).join("");
   updateProgress();
 }}
+{correction_js}
 function downloadJsonl(partial = false) {{
   const rev = document.getElementById("reviewerId").value.trim() || "{html.escape(reviewer)}";
   const lines = [];
@@ -290,8 +305,8 @@ function downloadJsonl(partial = false) {{
       decision: st.decision,
       chosen_candidate_id: st.chosen_candidate_id ?? null,
       rejected_candidate_id: st.rejected_candidate_id ?? null,
-      chosen_response: null,
-      rejected_response: null,
+      chosen_response: st.chosen_response ?? null,
+      rejected_response: st.rejected_response ?? null,
       rationale: st.rationale.trim(),
     }}));
   }}
@@ -497,9 +512,12 @@ def render_review_ui(
     reviewers: Sequence[str] | None = None,
     overlap_count: int = 0,
     seed: int = 723,
+    instructions: str | None = None,
 ) -> dict[str, Any]:
     packet_dir = Path(packet_dir)
     output_dir = Path(output_dir)
+    if instructions is not None and (not isinstance(instructions, str) or not instructions.strip()):
+        raise ValueError('review instructions must be nonempty text')
     if output_dir.exists() or output_dir.is_symlink():
         raise ValueError("review UI output directory must be absent")
     if packet_dir.is_symlink() or not packet_dir.is_dir():
@@ -533,7 +551,6 @@ def render_review_ui(
         if not isinstance(expected, dict):
             raise ValueError(f"reviewer file lacks a fingerprint: {fname}")
         raw = (packet_dir / fname).read_bytes()
-        import hashlib
         if hashlib.sha256(raw).hexdigest() != expected["sha256"] or len(raw) != expected["size_bytes"]:
             raise ValueError(f"reviewer file changed: {fname}")
 
@@ -548,7 +565,10 @@ def render_review_ui(
             raise ValueError("unsafe blinded item identity")
         if kind == "preference_review":
             ids = [candidate.get("candidate_id") for candidate in item.get("candidates", [])]
-            if (len(ids) < 2 or len(set(ids)) != len(ids)
+            correction = manifest_raw.get("review_mode") == "correction"
+            if item.get("review_mode", "comparison") != manifest_raw.get("review_mode", "comparison"):
+                raise ValueError("item review mode differs from packet")
+            if ((len(ids) != 1 if correction else len(ids) < 2) or len(set(ids)) != len(ids)
                     or any(not isinstance(cid, str) or not re.fullmatch(r"C[1-9][0-9]*", cid) for cid in ids)):
                 raise ValueError("invalid blinded candidate identities")
     cohorts = _assign_reviewer_cohorts(blinded_items, reviewers, overlap_count, seed, manifest_raw["min_raters"])
@@ -579,6 +599,10 @@ def render_review_ui(
             else _render_explanation_html(reviewer, manifest_raw["packet_id"], subset)
         )
         md_text = _render_markdown(reviewer, kind, subset)
+        if instructions is not None:
+            html_text = html_text.replace('<body>', '<body>\n<section style="margin:24px;white-space:pre-wrap">'
+                + html.escape(instructions) + '</section>', 1)
+            md_text = instructions + '\n\n' + md_text
         html_path.write_text(html_text, encoding="utf-8")
         md_path.write_text(md_text, encoding="utf-8")
         rendered_files[reviewer] = {
@@ -599,6 +623,8 @@ def render_review_ui(
         "overlap_count": overlap_count,
         "min_raters": manifest_raw["min_raters"],
         "seed": seed,
+        **({"instructions_sha256": hashlib.sha256(instructions.encode('utf-8')).hexdigest()}
+           if instructions is not None else {}),
         "reviewers": rendered_files,
         "digest": digest(rendered_files),
     }

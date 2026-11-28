@@ -123,6 +123,28 @@ def test_runtime_drift_refuses_before_torch_import(monkeypatch):
         qualification._runtime(tiny=True)
 
 
+@pytest.mark.parametrize('current', [None, {'backend': 'cudaMallocAsync', 'environment': {}}])
+def test_reviewed_qualification_cannot_follow_changed_allocator(tmp_path, current):
+    recorded = dict(device='cuda', dtype='bfloat16', quantization='none', cuda_build='13.0',
+        cuda_name='fixture', cuda_capability=[12, 0], cuda_total_bytes=32,
+        package_versions=qualification.PINS, sdk_implementation_sha256={},
+        allocator={'backend': 'native', 'environment': {'PYTORCH_ALLOC_CONF': 'expandable_segments:True'}})
+    runtime = deepcopy(recorded)
+    if current is None:
+        runtime.pop('allocator')
+    else:
+        runtime['allocator'] = current
+    report = dict(status='completed', synthetic=False, qualified_for_project_training=True,
+        training_acceptance='reviewed_annotations_supplied', optimizer_acceptance='measured_reviewed_cuda_probe',
+        profile_id=qualification.PROFILE, qualification_scope='reviewed_export_cuda_optimizer_probe',
+        model_variant='main', runtime=recorded)
+    path = tmp_path / 'fixture-only.json'
+    path.write_text(json.dumps(report))
+    with pytest.raises(ValueError, match='allocator'):
+        qualification.verify_qualification(path, config_path=ROOT / 'configs/training-qualification-v1.yaml',
+                                          data_dir=tmp_path, variant='main', runtime=runtime)
+
+
 def test_qualifier_help_has_no_heavy_runtime_imports():
     source = '''import importlib.abc,runpy,sys
 class Block(importlib.abc.MetaPathFinder):

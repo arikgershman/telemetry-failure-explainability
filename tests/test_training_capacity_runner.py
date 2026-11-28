@@ -29,7 +29,8 @@ def test_capacity_runner_isolated_env_stop_and_return(tmp_path, failure, reuse):
 import json, os, pathlib, shutil, sys
 args = sys.argv[1:]
 with open(os.environ['STUB_CALLS'], 'a') as log:
-    log.write(json.dumps({{'executable': sys.argv[0], 'args': args}}) + '\\n')
+    log.write(json.dumps({{'executable': sys.argv[0], 'args': args,
+        'allocator': {{key: os.environ.get(key) for key in ('PYTORCH_ALLOC_CONF', 'PYTORCH_CUDA_ALLOC_CONF', 'PYTORCH_NO_CUDA_MEMORY_CACHING')}}}}) + '\\n')
 if args[:2] == ['-m', 'venv']:
     target = pathlib.Path(args[2]) / 'bin/python'
     target.parent.mkdir(parents=True)
@@ -60,7 +61,8 @@ elif args and args[0].endswith('qualify_training.py'):
     smi.chmod(0o755)
     calls = tmp_path / 'calls.jsonl'
     env = dict(os.environ, HOME=str(home), PATH=str(tools) + os.pathsep + os.environ['PATH'],
-               STUB_FAILURE=failure, STUB_CALLS=str(calls))
+               STUB_FAILURE=failure, STUB_CALLS=str(calls), PYTORCH_ALLOC_CONF='max_split_size_mb:64',
+               PYTORCH_CUDA_ALLOC_CONF='backend:cudaMallocAsync', PYTORCH_NO_CUDA_MEMORY_CACHING='1')
     env.pop('BNB_CUDA_VERSION', None)
     reused_python = cmsc / 'training-capacity-20261121-r06/.venv-training/bin/python'
     command = ['bash', str(script)]
@@ -73,6 +75,8 @@ elif args and args[0].endswith('qualify_training.py'):
     assert result.returncode == (0 if not effective_failure else 2 if effective_failure == 'pilot' else 3), result.stderr
     assert hashlib.sha256(base.read_bytes()).hexdigest() == base_hash
     rows = [json.loads(line) for line in calls.read_text().splitlines()]
+    assert all(row['allocator'] == {'PYTORCH_ALLOC_CONF': 'expandable_segments:True',
+        'PYTORCH_CUDA_ALLOC_CONF': None, 'PYTORCH_NO_CUDA_MEMORY_CACHING': None} for row in rows)
     installs = [r for r in rows if r['args'][:3] == ['-m', 'pip', 'install']]
     assert all('/.venv-training/bin/python' in r['executable'] for r in installs)
     if reuse:

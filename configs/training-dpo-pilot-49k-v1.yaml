@@ -1,0 +1,23 @@
+# Bounded first behavior experiment, distinct from the earlier one-update smoke.
+# Requalify this exact config on actual reviewed pairs before training.
+training:
+  profile: cuda_bnb_nf4_dpo_20261120
+  method: dpo
+  model_id: meta-llama/Llama-3.1-8B-Instruct
+  revision: 0e9e39f249a16976918f6564b8830bc894c89659
+  device: cuda
+  dtype: bfloat16
+  quantization: bnb_nf4_bf16_v1
+  output_protocol: observed_json_v2
+  response_policy: strict_json_v1
+  local_files_only: true
+  max_length: 49152
+  learning_rate: 0.000005
+  beta: 0.1
+  epochs: 3.0
+  gradient_accumulation_steps: 2
+  seed: 723
+  lora_rank: 16
+  lora_alpha: 32
+  lora_dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj]

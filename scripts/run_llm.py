@@ -126,6 +126,7 @@ def implementation_provenance(prompt_dir: Path | None) -> dict[str, Any]:
         ROOT / "src/telemetry_reasoning/models/prompt_serialization.py",
         ROOT / "src/telemetry_reasoning/models/constrained_bytes.py",
         ROOT / "src/telemetry_reasoning/models/adapters.py",
+        ROOT / "src/telemetry_reasoning/models/device_placement.py",
         ROOT / "src/telemetry_reasoning/eval/review.py",
         ROOT / "src/telemetry_reasoning/models/training_data.py",
         ROOT / "src/telemetry_reasoning/schemas.py",

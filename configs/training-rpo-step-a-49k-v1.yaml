@@ -1,0 +1,31 @@
+# Step-A diagnostic QLoRA RPO (length-normalized DPO + NLL anchor + structured-header weighting)
+# Controlled objective ablation on the exact R12 dataset (32 unique train + 8 unique dev reviewed preferences).
+# 32 train pairs * 3.0 epochs = 96 pair exposures; gradient_accumulation_steps=4 -> 24 optimizer steps.
+# Peak VRAM and wall-clock match R12 (zero extra forward/backward passes; one sequence graph at a time).
+training:
+  profile: cuda_bnb_nf4_dpo_20261120
+  method: dpo
+  model_id: meta-llama/Llama-3.1-8B-Instruct
+  revision: 0e9e39f249a16976918f6564b8830bc894c89659
+  device: cuda
+  dtype: bfloat16
+  quantization: bnb_nf4_bf16_v1
+  output_protocol: observed_json_v2
+  response_policy: strict_json_v1
+  local_files_only: true
+  max_length: 49152
+  learning_rate: 0.00002
+  lr_schedule: cosine
+  warmup_steps: 2
+  beta: 2.0
+  sft_loss_weight: 1.0
+  length_normalize_dpo: true
+  prefix_tokens: 21
+  prefix_weight_multiplier: 8.0
+  epochs: 3.0
+  gradient_accumulation_steps: 4
+  seed: 723
+  lora_rank: 16
+  lora_alpha: 32
+  lora_dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj]

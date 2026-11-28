@@ -1,5 +1,7 @@
 # Human explanation and preference review
 
+The current small-pilot workflow is documented in [R08 implementation and correction review](r08-implementation-and-preference-pilot-20261122.md). Correction mode starts from one audited actual response and requires a genuine reviewer-authored improvement for an ordered DPO pair; the default comparison workflow below is preserved. Existing R07 diagnostic review packets remain valid and unchanged.
+
 These tools prepare immutable packets and validate decisions supplied by actual
 reviewers. Export never supplies ratings, and successful import preserves reviewer
 assertions rather than independently establishing identity or annotation quality.

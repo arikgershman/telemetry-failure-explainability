@@ -172,6 +172,60 @@ def test_capacity_optimizer_hash_covers_scalar_step_and_state_bytes():
     assert original != qual._capacity_state_hash(state, torch)
 
 
+def test_allocator_retry_is_measured_and_failure_diagnostics_are_durable(tmp_path, monkeypatch):
+    torch = fake_runtime(monkeypatch)
+    monkeypatch.setenv('PYTORCH_ALLOC_CONF', 'expandable_segments:True')
+    monkeypatch.delenv('PYTORCH_CUDA_ALLOC_CONF', raising=False)
+    monkeypatch.delenv('PYTORCH_NO_CUDA_MEMORY_CACHING', raising=False)
+    policy = {'schema_version': 1, 'backend': 'native', 'environment': {
+        'PYTORCH_ALLOC_CONF': 'expandable_segments:True', 'PYTORCH_CUDA_ALLOC_CONF': None,
+        'PYTORCH_NO_CUDA_MEMORY_CACHING': None}}
+    monkeypatch.setattr(qual, '_runtime', lambda **kwargs: (torch, {'cuda_device': 0,
+        'allocator': {'environment': policy['environment'], 'backend': 'native'}}))
+    torch.cuda.memory_summary = lambda: 'fixture allocator summary'
+    torch.cuda.memory_snapshot = lambda: [{'address': 123, 'blocks': []}]
+    def runner(*args):
+        with args[-1]('policy_forward_backward'):
+            raise RuntimeError('original unit OOM')
+    monkeypatch.setattr(qual, '_run_capacity_shape', runner)
+    plan = tmp_path / 'plan.json'
+    plan.write_text(json.dumps(dict(schema_version=1, synthetic=True, qualified_for_project_training=False,
+        probe_lengths=[24576], completion_tokens=512, allocator_policy=policy)))
+    output = tmp_path / 'capacity'
+    with pytest.raises(RuntimeError, match='original unit OOM'):
+        qual.probe_memory_ceilings(output, CONFIG, [24576], shape_plan=plan)
+    report = json.loads((output / 'memory_ceiling_probe.json').read_text())
+    assert report['allocator_before_runtime']['environment'] == policy['environment']
+    diagnostics = report['events'][-1]['failure_diagnostics']
+    assert len(diagnostics['files']) == 3 and not diagnostics['errors']
+    for name in diagnostics['files']:
+        assert 'shape-24576/' + name in report['artifacts']
+    assert (output / 'shape-24576/failure-memory-summary.txt').read_text() == 'fixture allocator summary'
+
+
+def test_diagnostic_collection_errors_never_replace_original_failure(tmp_path):
+    def failed():
+        raise RuntimeError('unsupported unit diagnostic')
+    torch = SimpleNamespace(cuda=SimpleNamespace(memory_stats=failed, memory_summary=failed, memory_snapshot=failed))
+    report = qual._capacity_failure_diagnostics(torch, tmp_path)
+    assert report['files'] == [] and len(report['errors']) == 3
+    assert all(value['type'] == 'RuntimeError' for value in report['errors'].values())
+
+
+@pytest.mark.parametrize('change', ['backend', 'alias', 'caching', 'requested'])
+def test_retry_allocator_drift_refuses(change):
+    policy = {'schema_version': 1, 'backend': 'native', 'environment': {
+        'PYTORCH_ALLOC_CONF': 'expandable_segments:True', 'PYTORCH_CUDA_ALLOC_CONF': None,
+        'PYTORCH_NO_CUDA_MEMORY_CACHING': None}}
+    actual = deepcopy(policy)
+    if change == 'backend': actual['backend'] = 'cudaMallocAsync'
+    if change == 'alias': actual['environment']['PYTORCH_CUDA_ALLOC_CONF'] = 'max_split_size_mb:64'
+    if change == 'caching': actual['environment']['PYTORCH_NO_CUDA_MEMORY_CACHING'] = '1'
+    if change == 'requested': actual['environment']['PYTORCH_ALLOC_CONF'] = None
+    with pytest.raises(ValueError, match='differs'):
+        qual._validate_allocator_policy(policy, actual)
+
+
 def test_capacity_loaded_nf4_and_cuda_are_measured():
     quant = dict(load_in_4bit=True, bnb_4bit_quant_type='nf4', bnb_4bit_use_double_quant=True,
                  bnb_4bit_compute_dtype='bfloat16')

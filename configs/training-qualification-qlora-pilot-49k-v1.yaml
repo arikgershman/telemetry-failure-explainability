@@ -1,0 +1,27 @@
+# First bounded reviewed-data pilot after the R08 capacity return.
+# Same NF4/LoRA/optimizer settings as training-qualification-qlora-v1.yaml;
+# only the complete-sequence ceiling is lowered. No truncation is permitted.
+# Eight ordered train pairs at one epoch/accumulation eight give one update:
+# an execution smoke, not evidence of model improvement. Exact reviewed-data
+# CUDA qualification is mandatory before a training launch with this config.
+training:
+  profile: cuda_bnb_nf4_dpo_20261120
+  method: dpo
+  model_id: meta-llama/Llama-3.1-8B-Instruct
+  revision: 0e9e39f249a16976918f6564b8830bc894c89659
+  device: cuda
+  dtype: bfloat16
+  quantization: bnb_nf4_bf16_v1
+  output_protocol: observed_json_v2
+  response_policy: strict_json_v1
+  local_files_only: true
+  max_length: 49152
+  learning_rate: 0.000005
+  beta: 0.1
+  epochs: 1.0
+  gradient_accumulation_steps: 8
+  seed: 723
+  lora_rank: 16
+  lora_alpha: 32
+  lora_dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj]

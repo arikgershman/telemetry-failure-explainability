@@ -350,6 +350,7 @@ class HFBackend:
         self._torch = self._transformers = self._tokenizer = self._model = None
         self._kernel_diagnostics: dict[str, Any] | None = None
         self._resource_diagnostics: dict[str, Any] | None = None
+        self._device_placement: dict[str, Any] | None = None
         self._cuda_cache_releases: list[dict[str, Any]] = []
         self._constraint_diagnostics: list[dict[str, Any]] = []
         self._request_memory: list[dict[str, Any]] = []
@@ -685,41 +686,63 @@ class HFBackend:
                 cuda_device = self._torch.cuda.current_device() if callable(getattr(self._torch.cuda, "current_device", None)) else 0
                 kwargs.update(quantization_config=self._prepare_bnb_nf4(), device_map={"": cuda_device})
             model = self._transformers.AutoModelForCausalLM.from_pretrained(self.config.model_id, **kwargs)
-            if self.config.quantization == "none":
-                model = model.to(self.config.device)
-            model.eval()
-            revision = self._resolved_revision(model.config)
-            if revision is not None and revision != self.config.revision:
-                raise ValueError("model resolved revision differs from the pinned revision")
-            if self.config.quantization == "metal4":
-                quantizer = getattr(model, "hf_quantizer", None)
-                quant_config = getattr(quantizer, "quantization_config", None)
-                if quant_config is None or getattr(quant_config, "dequantize", True):
-                    raise ValueError("Metal quantization was not applied; refusing an unquantized fallback")
-                devices = getattr(model, "hf_device_map", {})
-                if any(not str(device).startswith("mps") for device in devices.values()):
-                    raise ValueError("Metal quantized weights must remain on MPS without offloading")
-            elif self.config.quantization == "bnb_nf4_bf16_v1":
-                quantizer = getattr(model, "hf_quantizer", None)
-                quant_config = (getattr(quantizer, "quantization_config", None)
-                                or getattr(getattr(model, "config", None), "quantization_config", None))
-                if (getattr(model, "is_loaded_in_4bit", False) is not True
-                        or getattr(quant_config, "load_in_4bit", False) is not True
-                        or getattr(quant_config, "bnb_4bit_quant_type", None) != "nf4"
-                        or getattr(quant_config, "bnb_4bit_use_double_quant", False) is not True
-                        or str(getattr(quant_config, "bnb_4bit_compute_dtype", None)).removeprefix("torch.") != "bfloat16"):
-                    raise ValueError("BnB NF4 quantization was not applied; refusing an unquantized fallback")
-                devices = getattr(model, "hf_device_map", {})
-                if not devices or any(not self._is_cuda_device_entry(device) for device in devices.values()):
-                    raise ValueError("BnB NF4 quantized weights must remain on CUDA without offloading")
-            if (self.config.attention_implementation != "auto" and
-                    getattr(model.config, "_attn_implementation", None) != self.config.attention_implementation):
-                raise RuntimeError("loaded model attention differs from the requested implementation")
-            if self._adapter_spec is not None:
-                from telemetry_reasoning.models.adapters import load_verified_adapter
-                # Failure propagates; the partially modified model is never
-                # retained as a usable unadapted fallback.
-                model = load_verified_adapter(model, self._verified_adapter)
+            placement = None
+            try:
+                if self.config.quantization == "none":
+                    model = model.to(self.config.device)
+                model.eval()
+                revision = self._resolved_revision(model.config)
+                if revision is not None and revision != self.config.revision:
+                    raise ValueError("model resolved revision differs from the pinned revision")
+                if self.config.quantization == "metal4":
+                    quantizer = getattr(model, "hf_quantizer", None)
+                    quant_config = getattr(quantizer, "quantization_config", None)
+                    if quant_config is None or getattr(quant_config, "dequantize", True):
+                        raise ValueError("Metal quantization was not applied; refusing an unquantized fallback")
+                    devices = getattr(model, "hf_device_map", {})
+                    if any(not str(device).startswith("mps") for device in devices.values()):
+                        raise ValueError("Metal quantized weights must remain on MPS without offloading")
+                elif self.config.quantization == "bnb_nf4_bf16_v1":
+                    quantizer = getattr(model, "hf_quantizer", None)
+                    quant_config = (getattr(quantizer, "quantization_config", None)
+                                    or getattr(getattr(model, "config", None), "quantization_config", None))
+                    if (getattr(model, "is_loaded_in_4bit", False) is not True
+                            or getattr(quant_config, "load_in_4bit", False) is not True
+                            or getattr(quant_config, "bnb_4bit_quant_type", None) != "nf4"
+                            or getattr(quant_config, "bnb_4bit_use_double_quant", False) is not True
+                            or str(getattr(quant_config, "bnb_4bit_compute_dtype", None)).removeprefix("torch.") != "bfloat16"):
+                        raise ValueError("BnB NF4 quantization was not applied; refusing an unquantized fallback")
+                    from telemetry_reasoning.models.device_placement import validate_single_cuda_placement
+                    placement = validate_single_cuda_placement(
+                        model, cuda_device, context="BnB NF4 inference",
+                    )
+                if (self.config.attention_implementation != "auto" and
+                        getattr(model.config, "_attn_implementation", None) != self.config.attention_implementation):
+                    raise RuntimeError("loaded model attention differs from the requested implementation")
+                if self._adapter_spec is not None:
+                    from telemetry_reasoning.models.adapters import load_verified_adapter
+                    # Failure propagates; the partially modified model is never
+                    # retained as a usable unadapted fallback.
+                    model = load_verified_adapter(
+                        model, self._verified_adapter, loaded_revision=self.config.revision,
+                    )
+                    if self.config.quantization == "bnb_nf4_bf16_v1":
+                        from telemetry_reasoning.models.device_placement import validate_single_cuda_placement
+                        placement = validate_single_cuda_placement(
+                            model, cuda_device, context="BnB NF4 adapter inference",
+                        )
+            except Exception:
+                del model
+                import gc
+                gc.collect()
+                release_cache = getattr(getattr(self._torch, "cuda", None), "empty_cache", None)
+                if self.config.device == "cuda" and callable(release_cache):
+                    try:
+                        release_cache()
+                    except Exception:
+                        pass
+                raise
+            self._device_placement = placement
             self._model = model
         native_limit = getattr(self._model.config, "max_position_embeddings", None)
         if native_limit and self.config.context_window_tokens > native_limit:
@@ -867,8 +890,11 @@ class HFBackend:
 
     def provenance(self) -> dict[str, Any]:
         tokenizer = self._tokenizer
-        model_config = self._model.config if self._model is not None else None
-        quantizer = getattr(self._model, "hf_quantizer", None)
+        base = getattr(getattr(self._model, "base_model", None), "model", None) if self._model is not None else None
+        model_config = (getattr(self._model, "config", None)
+                        or getattr(base, "config", None)) if self._model is not None else None
+        quantizer = (getattr(self._model, "hf_quantizer", None)
+                     or getattr(base, "hf_quantizer", None))
         quant_config = (getattr(quantizer, "quantization_config", None)
                         or (getattr(model_config, "quantization_config", None) if self.config.quantization == "bnb_nf4_bf16_v1" else None))
         if quant_config is None:
@@ -886,6 +912,9 @@ class HFBackend:
                 "group_size": getattr(quant_config, "group_size", None),
                 "dequantize": getattr(quant_config, "dequantize", None),
             }
+        device_map = getattr(self._model, "hf_device_map", None)
+        if device_map is None and base is not None:
+            device_map = getattr(base, "hf_device_map", None)
         result = {
             "implementation": ("transformers_batched_greedy_v4" if self.config.decoding_constraint == "observed_json_v2"
                                else "transformers_batched_greedy_v3" if self.config.prefill_chunk_size is not None
@@ -905,7 +934,7 @@ class HFBackend:
                         "transformers": getattr(self._transformers, "__version__", None),
                         "platform": platform.platform(), "machine": platform.machine()},
             "effective_quantization": effective_quantization,
-            "device_map": {name: str(device) for name, device in getattr(self._model, "hf_device_map", {}).items()},
+            "device_map": {name: str(device) for name, device in (device_map or {}).items()},
             "model": {"id": self.config.model_id, "requested_revision": self.config.revision,
                       "resolved_revision": self._resolved_revision(model_config)},
             "tokenizer": {"id": self.config.model_id, "requested_revision": self.config.revision,
@@ -915,6 +944,8 @@ class HFBackend:
                           "chat_template_sha256": hashlib.sha256(tokenizer.chat_template.encode("utf-8")).hexdigest() if tokenizer else None},
             "native_context_window_tokens": getattr(model_config, "max_position_embeddings", None),
         }
+        if self._device_placement is not None:
+            result["device_placement"] = self._device_placement
         if self._diagnostic_limits is not None:
             result["decoding_diagnostics"] = self._decoding_diagnostics
         if self._adapter_spec_path is not None:

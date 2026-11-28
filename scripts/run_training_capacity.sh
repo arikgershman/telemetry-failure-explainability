@@ -52,10 +52,24 @@ gpu_snapshot initial
 # Prevent an unrelated bitsandbytes CUDA override or source tree from changing this experiment.
 if [[ -n "${BNB_CUDA_VERSION:-}" ]]; then echo 'Unset BNB_CUDA_VERSION before this pilot.' >&2; exit 2; fi
 unset PYTHONHOME PYTHONPATH
-export PYTHONNOUSERSITE=1
+export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+# R08 changes only allocator policy; pin it before any model runtime is imported.
+# Preserve inherited values in the receipt rather than silently conflating runs.
+INHERITED_ALLOC_CONF="${PYTORCH_ALLOC_CONF-}"
+INHERITED_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF-}"
+INHERITED_NO_CACHING="${PYTORCH_NO_CUDA_MEMORY_CACHING-}"
+unset PYTORCH_CUDA_ALLOC_CONF PYTORCH_NO_CUDA_MEMORY_CACHING
+export PYTORCH_ALLOC_CONF=expandable_segments:True
 "$BASE_PY" -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version' > "$RESULTS/bootstrap-python.txt" 2>&1
 if [[ -z "$REUSE_ENV" ]]; then "$BASE_PY" -m venv "$TRAIN_ENV"; fi
 "$TRAIN_PY" -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version' > "$RESULTS/training-python.txt" 2>&1
+"$TRAIN_PY" - "$INHERITED_ALLOC_CONF" "$INHERITED_CUDA_ALLOC_CONF" "$INHERITED_NO_CACHING" <<'PY' > "$RESULTS/allocator-environment.json"
+import json, os, sys
+keys = ('PYTORCH_ALLOC_CONF', 'PYTORCH_CUDA_ALLOC_CONF', 'PYTORCH_NO_CUDA_MEMORY_CACHING')
+print(json.dumps({'schema_version': 1, 'policy': 'expandable_segments_native_v1',
+    'inherited': dict(zip(keys, sys.argv[1:])),
+    'effective': {key: os.environ.get(key) for key in keys}}))
+PY
 "$TRAIN_PY" -m pip --version > "$RESULTS/pip-version.txt"
 # Installation is separate from the 45/60-minute compute bounds. Each install is capped at 20 minutes.
 if [[ -z "$REUSE_ENV" ]]; then

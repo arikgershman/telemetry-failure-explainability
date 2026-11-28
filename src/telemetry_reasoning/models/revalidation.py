@@ -43,6 +43,8 @@ PROTOCOL_SOURCES = (CONSTRAINT_SOURCE, "src/telemetry_reasoning/models/decoding_
 CURRENT_PROTOCOL_SOURCES = (*PROTOCOL_SOURCES,
     "src/telemetry_reasoning/models/constrained_bytes.py", "src/telemetry_reasoning/models/adapters.py",
     "src/telemetry_reasoning/eval/review.py", "src/telemetry_reasoning/models/training_data.py")
+PLACEMENT_PROTOCOL_SOURCES = (*CURRENT_PROTOCOL_SOURCES,
+    "src/telemetry_reasoning/models/device_placement.py")
 VALIDATOR_UPGRADES = set(SOURCE_PATHS[:2])
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -237,18 +239,21 @@ def _sources(bundle: Path, manifest: dict[str, Any], prompt_dir: Path | None) ->
     records = manifest.get("source_files")
     if not isinstance(records, list) or len(records) not in (len(SOURCE_PATHS), len(SOURCE_PATHS) + 1,
                                                             len(SOURCE_PATHS) + len(PROTOCOL_SOURCES),
-                                                            len(SOURCE_PATHS) + len(CURRENT_PROTOCOL_SOURCES)):
+                                                            len(SOURCE_PATHS) + len(CURRENT_PROTOCOL_SOURCES),
+                                                            len(SOURCE_PATHS) + len(PLACEMENT_PROTOCOL_SOURCES)):
         raise ValueError("invalid generation source inventory")
-    additions = (CURRENT_PROTOCOL_SOURCES if len(records) == len(SOURCE_PATHS) + len(CURRENT_PROTOCOL_SOURCES)
+    additions = (PLACEMENT_PROTOCOL_SOURCES if len(records) == len(SOURCE_PATHS) + len(PLACEMENT_PROTOCOL_SOURCES)
+                 else CURRENT_PROTOCOL_SOURCES if len(records) == len(SOURCE_PATHS) + len(CURRENT_PROTOCOL_SOURCES)
                  else PROTOCOL_SOURCES if len(records) == len(SOURCE_PATHS) + len(PROTOCOL_SOURCES)
                  else (CONSTRAINT_SOURCE,) if len(records) > len(SOURCE_PATHS) else ())
     if (manifest.get("config", {}).get("prompt_serialization", "legacy_json_v1") != "legacy_json_v1"
-            and additions not in (PROTOCOL_SOURCES, CURRENT_PROTOCOL_SOURCES)):
+            and additions not in (PROTOCOL_SOURCES, CURRENT_PROTOCOL_SOURCES, PLACEMENT_PROTOCOL_SOURCES)):
         raise ValueError("compact generation requires the complete representation source inventory")
     if (manifest.get("config", {}).get("decoding_constraint") == "observed_json_v2"
-            and additions != CURRENT_PROTOCOL_SOURCES):
+            and additions not in (CURRENT_PROTOCOL_SOURCES, PLACEMENT_PROTOCOL_SOURCES)):
         raise ValueError("byte grammar generation requires the complete current protocol source inventory")
-    if manifest.get("backend_provenance", {}).get("adapter") is not None and additions != CURRENT_PROTOCOL_SOURCES:
+    if (manifest.get("backend_provenance", {}).get("adapter") is not None
+            and additions not in (CURRENT_PROTOCOL_SOURCES, PLACEMENT_PROTOCOL_SOURCES)):
         raise ValueError("adapter generation requires the complete current protocol source inventory")
     source_paths = SOURCE_PATHS + additions
     matched = set()

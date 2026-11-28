@@ -219,6 +219,7 @@ def test_fake_gpu_execution_saves_adapter_and_complete_receipt(reviewed, tmp_pat
     assert report["adapter_quality"] == "not_evaluated"
     assert report["inputs_unchanged"]
     assert calls[0]["ref_model"] is None
+    assert calls[0]["peft_config"]["revision"] == training.MODEL_REVISION
     assert calls[0]["args"]["max_prompt_length"] is None
     assert calls[0]["args"]["max_completion_length"] is None
     assert calls[0]["args"]["push_to_hub"] is False

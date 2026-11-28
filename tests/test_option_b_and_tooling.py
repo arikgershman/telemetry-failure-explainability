@@ -138,14 +138,32 @@ def test_llm_config_bnb_nf4_validation():
             llm.LLMConfig.model_validate(bad)
 
 
-def _patch_bnb_hf(monkeypatch, *, is_4bit=True, device_map=None, quant_type="nf4", double_quant=True):
-    calls = fake_hf_modules(monkeypatch, cuda_available=True)
+def _fake_device(tag):
+    kind, _, index = tag.partition(":")
+    return SimpleNamespace(type=kind, index=int(index) if index else None)
+
+
+def _patch_bnb_hf(
+    monkeypatch,
+    *,
+    is_4bit=True,
+    device_map="absent",
+    quant_type="nf4",
+    double_quant=True,
+    param_device="cuda:0",
+    buffer_device="cuda:0",
+    commit_hash=None,
+    peft_loader=None,
+):
+    calls = fake_hf_modules(monkeypatch, cuda_available=True, resolved_revision=commit_hash)
     orig_import = llm.importlib.import_module
     fake_bnb = SimpleNamespace(__version__="0.50.2")
 
     def importer(name, *args, **kwargs):
         if name == "bitsandbytes":
             return fake_bnb
+        if name == "peft" and peft_loader is not None:
+            return SimpleNamespace(PeftModel=SimpleNamespace(from_pretrained=peft_loader))
         mod = orig_import(name, *args, **kwargs)
         if name == "transformers":
             mod.BitsAndBytesConfig = lambda **kw: SimpleNamespace(**kw)
@@ -154,7 +172,28 @@ def _patch_bnb_hf(monkeypatch, *, is_4bit=True, device_map=None, quant_type="nf4
             def loader(model_id, **kw):
                 model = orig_loader(model_id, **kw)
                 model.is_loaded_in_4bit = is_4bit
-                model.hf_device_map = device_map if device_map is not None else {"": 0}
+                model.dtype = "torch.bfloat16"
+                model.config._name_or_path = model_id
+                model.config._commit_hash = commit_hash
+                if device_map == "absent":
+                    if hasattr(model, "hf_device_map"):
+                        delattr(model, "hf_device_map")
+                else:
+                    model.hf_device_map = device_map
+                model.named_parameters = lambda: [
+                    ("model.layers.0.self_attn.q_proj.weight", SimpleNamespace(device=_fake_device(param_device))),
+                ]
+                model.named_buffers = lambda: [
+                    ("model.rotary_emb.inv_freq", SimpleNamespace(device=_fake_device(buffer_device))),
+                ]
+                q_proj = SimpleNamespace(
+                    in_features=4, out_features=4,
+                    weight=SimpleNamespace(quant_state=object(), shape=(8, 1), device=_fake_device(param_device)),
+                )
+                model.named_modules = lambda: [
+                    ("", model),
+                    ("model.layers.0.self_attn.q_proj", q_proj),
+                ]
                 if "quantization_config" in kw:
                     kw["quantization_config"].bnb_4bit_quant_type = quant_type
                     kw["quantization_config"].bnb_4bit_use_double_quant = double_quant
@@ -179,13 +218,19 @@ def test_hf_bnb_nf4_loading_and_offload_refusals(monkeypatch):
         device="cuda", dtype="bfloat16", quantization="bnb_nf4_bf16_v1",
         prompt_serialization="telemetry_columnar_v1", max_new_tokens=8,
     )
-    _patch_bnb_hf(monkeypatch)
+    # Transformers 5.23 omits hf_device_map on single-device CUDA loads; real
+    # parameter/buffer placement on cuda:0 must pass without optional metadata.
+    _patch_bnb_hf(monkeypatch, device_map="absent")
     backend = llm.HFBackend(cfg)
     backend._runtime()
     assert backend._resource_diagnostics["minimum_cuda_memory_bytes"] == 12 * llm.GIB
     backend.generate(prompt)
     prov = backend.provenance()
     assert prov["quantization"] == "bnb_nf4_bf16_v1"
+    assert prov["device_map"] == {}
+    assert prov["device_placement"]["validated"] is True
+    assert prov["device_placement"]["hf_device_map_present"] is False
+    assert prov["device_placement"]["parameter_devices"] == {"cuda:0": 1}
     assert prov["effective_quantization"] == {
         "load_in_4bit": True, "quant_type": "nf4", "use_double_quant": True, "compute_dtype": "bfloat16",
     }
@@ -195,8 +240,107 @@ def test_hf_bnb_nf4_loading_and_offload_refusals(monkeypatch):
         llm.HFBackend(cfg).generate(prompt)
 
     _patch_bnb_hf(monkeypatch, device_map={"model.layers.0": "cpu"})
-    with pytest.raises(ValueError, match="without offloading"):
+    with pytest.raises(ValueError, match="refuses CPU/disk offload"):
         llm.HFBackend(cfg).generate(prompt)
+
+    _patch_bnb_hf(monkeypatch, device_map="absent", param_device="cpu")
+    with pytest.raises(ValueError, match="every model parameter and buffer on cuda:0"):
+        llm.HFBackend(cfg).generate(prompt)
+
+
+def test_hf_bnb_nf4_adapter_load_without_commit_hash_or_device_map(adapter, monkeypatch, tmp_path):
+    from telemetry_reasoning.eval.review import digest as review_digest
+    tree = tree_for(Task.PICK_UP_OBJECT)
+    prompt = build_prompt(tree, "main", serialization="telemetry_columnar_v1")
+    cfg = llm.LLMConfig(
+        device="cuda", dtype="bfloat16", quantization="bnb_nf4_bf16_v1",
+        prompt_serialization="telemetry_columnar_v1", max_new_tokens=8,
+    )
+    lock = json.loads(Path("configs/tokenizer-llama31.json").read_text())
+    fake_tok_dir = tmp_path / "tok"
+    fake_tok_dir.mkdir()
+    for name, info in lock["files"].items():
+        (fake_tok_dir / name).write_bytes(b"x")
+    monkeypatch.setattr(
+        llm.importlib, "import_module",
+        llm.importlib.import_module,
+    )
+    adapter["spec"]["bitsandbytes_version"] = "0.50.2"
+    for target in (adapter["spec"], adapter["expected"], adapter["receipt"]["adapter_compatibility"]):
+        target.update(
+            base_model_id=cfg.model_id, base_revision=cfg.revision,
+            tokenizer_id=cfg.model_id, tokenizer_revision=cfg.revision,
+            tokenizer_inventory_sha256=review_digest(lock["files"]),
+            chat_template_sha256=hashlib.sha256(b"test chat template").hexdigest(),
+            prompt_template_sha256=prompt.template_sha256,
+            dtype="bfloat16", quantization="bnb_nf4_bf16_v1", output_protocol="none",
+        )
+    adapter["config"].update(base_model_name_or_path=cfg.model_id, revision=cfg.revision)
+    rebind(adapter, receipt=True, config=True)
+
+    @contextmanager
+    def _disable():
+        yield
+
+    def make_peft_loader(*, adapter_device="cuda:0"):
+        def _load(base_model, path, **kw):
+            wrapped = SimpleNamespace(
+                base_model=SimpleNamespace(model=base_model),
+                config=base_model.config,
+                generation_config=base_model.generation_config,
+                training=False,
+                eval=lambda: None,
+                parameters=lambda: [],
+                disable_adapter=_disable,
+                generate=base_model.generate,
+                named_parameters=lambda: [
+                    *base_model.named_parameters(),
+                    ("base_model.model.model.layers.0.self_attn.q_proj.lora_A.verified.weight",
+                     SimpleNamespace(device=_fake_device(adapter_device))),
+                ],
+                named_buffers=base_model.named_buffers,
+                named_modules=base_model.named_modules,
+            )
+            return wrapped
+        return _load
+
+    def _run(adapter_enabled, adapter_device="cuda:0"):
+        _patch_bnb_hf(
+            monkeypatch, device_map="absent", commit_hash=None,
+            peft_loader=make_peft_loader(adapter_device=adapter_device),
+        )
+        orig_import = llm.importlib.import_module
+        monkeypatch.setattr(
+            llm.importlib, "import_module",
+            lambda name, *a, **kw: (
+                SimpleNamespace(cached_file=lambda *ca, **ck: str(fake_tok_dir / ca[1]))
+                if name == "transformers.utils.hub"
+                else orig_import(name, *a, **kw)
+            ),
+        )
+        for name in lock["files"]:
+            local_tok = Path("data/raw/tokenizers/llama31-8b-0e9e39f") / name
+            if local_tok.is_file():
+                (fake_tok_dir / name).write_bytes(local_tok.read_bytes())
+        monkeypatch.setattr(llm.importlib.metadata, "version", lambda n: "0.21.3" if n == "peft" else "0.50.2")
+        backend = llm.HFBackend(cfg, adapter_spec=adapter["path"], adapter_enabled=adapter_enabled)
+        backend.generate(prompt)
+        return backend.provenance()
+
+    if not (Path("data/raw/tokenizers/llama31-8b-0e9e39f/tokenizer.json")).is_file():
+        pytest.skip("local pinned tokenizer directory absent")
+    prov_disabled = _run(False)
+    prov_enabled = _run(True)
+    assert prov_disabled["adapter"]["condition"] == "adapter_disabled"
+    assert prov_enabled["adapter"]["condition"] == "adapter_enabled"
+    assert prov_disabled["effective_quantization"] == prov_enabled["effective_quantization"] == {
+        "load_in_4bit": True, "quant_type": "nf4", "use_double_quant": True, "compute_dtype": "bfloat16",
+    }
+    assert prov_enabled["device_placement"]["validated"] is True
+    assert prov_enabled["device_placement"]["parameter_devices"] == {"cuda:0": 2}
+
+    with pytest.raises(ValueError, match="BnB NF4 adapter inference requires every model parameter"):
+        _run(True, adapter_device="cpu")
 
 
 def test_nf4_adapter_spec_and_linear4bit_shape_validation(adapter, monkeypatch):
@@ -339,11 +483,13 @@ def test_qlora_training_requires_qualification_and_emits_verified_adapter_spec(t
                 out = self.base(input_ids=input_ids, **kw)
                 out.logits = out.logits + (self.lora_q.float().sum() * 1e-4)
                 return out
-            def save_pretrained(self, dest, safe_serialization=True):
+            def save_pretrained(self, dest, safe_serialization=True, save_embedding_layers=False):
+                assert save_embedding_layers is False
                 d = Path(dest); d.mkdir(parents=True, exist_ok=True)
                 (d / "adapter_config.json").write_text(json.dumps({
                     "peft_type": "LORA", "task_type": "CAUSAL_LM",
-                    "base_model_name_or_path": training.MODEL_ID, "revision": training.MODEL_REVISION,
+                    "base_model_name_or_path": training.MODEL_ID,
+                    "revision": getattr(lora, "revision", None),
                     "inference_mode": True, "bias": "none", "r": 2, "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"],
                 }))
                 header = {
@@ -420,6 +566,16 @@ def test_qlora_training_requires_qualification_and_emits_verified_adapter_spec(t
     assert spec_path.is_file()
     verified_spec = adapters.verify_adapter(spec_path, expected=report["adapter_compatibility"])
     assert verified_spec.spec.quantization == "bnb_nf4_bf16_v1" and verified_spec.spec.bitsandbytes_version == "0.50.2"
+
+    # Regression: if verify_adapter fails after writing adapter_spec.json, the
+    # failure handler must remove the stale adapter_spec.json and mark failed.
+    monkeypatch.setattr(adapters, "verify_adapter", lambda *a, **kw: (_ for _ in ()).throw(ValueError("forced post-write validation error")))
+    fail_dir = tmp_path / "trained_fail"
+    with pytest.raises(ValueError, match="forced post-write validation error"):
+        training.run_training(Path(data_dir), cfg_path, "main", fail_dir, qualification_path=qual_receipt)
+    assert not (fail_dir / "adapter_spec.json").exists()
+    failed_receipt = json.loads((fail_dir / "training_run_manifest.json").read_text())
+    assert failed_receipt["status"] == "failed" and failed_receipt["optimizer_acceptance"] == "not_accepted"
 
 
 # --------------------------------------------------------------------------- #

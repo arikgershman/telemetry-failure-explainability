@@ -41,6 +41,21 @@ def verify_return(results: Path, shape_plan: Path, source_root: Path | None = No
             or report.get('shape_plan_sha256') != fingerprint(shape_plan)['sha256']
             or report.get('shape_plan') != plan or report.get('probe_lengths') != expected_lengths):
         raise ValueError('returned receipt does not bind the declared synthetic shape plan')
+    if 'allocator_policy' in plan:
+        policy = plan['allocator_policy']
+        allocator = report.get('runtime', {}).get('allocator', {})
+        before = report.get('allocator_before_runtime', {})
+        launcher = json.loads((results / 'allocator-environment.json').read_bytes())
+        if (not isinstance(policy, dict) or policy.get('schema_version') != 1 or policy.get('backend') != 'native'
+                or policy.get('environment') != {'PYTORCH_ALLOC_CONF': 'expandable_segments:True',
+                    'PYTORCH_CUDA_ALLOC_CONF': None, 'PYTORCH_NO_CUDA_MEMORY_CACHING': None}
+                or before.get('environment') != policy['environment']
+                or launcher.get('effective') != policy['environment']):
+            raise ValueError('capacity launcher/pre-import allocator policy differs')
+        # A failed runtime preflight may have no live allocator measurement.
+        if allocator or report.get('probes') or report.get('status') == 'completed':
+            if allocator != {'environment': policy['environment'], 'backend': policy['backend']}:
+                raise ValueError('capacity measured allocator differs from retry policy')
     implementation = report.get('implementation_sha256', {})
     normalized = {}
     if not isinstance(implementation, dict):
@@ -70,6 +85,9 @@ def verify_return(results: Path, shape_plan: Path, source_root: Path | None = No
             raise ValueError(f'capacity artifact missing or changed: {name}')
         checked += 1
     probes = report.get('probes', [])
+    if report.get('status') not in ('running', 'failed', 'completed') or any(
+            row.get('status') not in ('running', 'failed', 'passed') for row in probes):
+        raise ValueError('unsupported capacity receipt or probe status')
     actual_lengths = [row['total_tokens'] for row in probes]
     if actual_lengths != expected_lengths[:len(actual_lengths)]:
         raise ValueError('capacity shapes skipped, repeated, or reordered')
@@ -142,6 +160,23 @@ def verify_return(results: Path, shape_plan: Path, source_root: Path | None = No
                    receipt=fingerprint(receipt), artifacts_checked=checked,
                    measurements=probes, runtime=report.get('runtime', {}),
                    interpretation='Synthetic shapes only; qualify exact reviewed sequences before project training.')
+    if 'allocator_policy' in plan:
+        for event in report.get('events', []):
+            if event.get('status') != 'failed':
+                continue
+            diagnostic = event.get('failure_diagnostics')
+            if not isinstance(diagnostic, dict) or not isinstance(diagnostic.get('files'), list) or not isinstance(diagnostic.get('errors'), dict):
+                raise ValueError('failed retry stage lacks allocator diagnostics or explicit diagnostic errors')
+            allowed = {'failure-memory-stats.json', 'failure-memory-summary.txt', 'failure-memory-snapshot.json'}
+            if set(diagnostic['files']) - allowed:
+                raise ValueError('unexpected failure diagnostic filename')
+            if 'cuda' not in diagnostic['errors'] and allowed - (set(diagnostic['files']) | set(diagnostic['errors'])):
+                raise ValueError('missing failure diagnostic without an explicit collection error')
+            prefix = f"shape-{event['total_tokens']}/" if 'total_tokens' in event else ''
+            if any(prefix + name not in inventory for name in diagnostic['files']):
+                raise ValueError('failure diagnostic lacks a hashed artifact')
+        summary['allocator_environment_verified'] = True
+        summary['allocator_policy_verified'] = bool(allocator)
     return summary
 
 

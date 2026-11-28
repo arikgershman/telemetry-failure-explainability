@@ -36,6 +36,25 @@ PINS = {'torch': '2.14.1+cu130', 'transformers': '5.23.0', 'trl': '1.18.1',
         'pyarrow': '24.0.0', 'huggingface-hub': '2.4.0', 'tokenizers': '0.23.3',
         'safetensors': '0.8.0'}
 PROFILES = {PROFILE: PINS, QLORA_PROFILE: QLORA_PINS}
+ALLOCATOR_ENVIRONMENT_KEYS = ('PYTORCH_ALLOC_CONF', 'PYTORCH_CUDA_ALLOC_CONF',
+                              'PYTORCH_NO_CUDA_MEMORY_CACHING')
+
+
+def _allocator_snapshot(torch=None):
+    result = {'environment': {name: os.environ.get(name) for name in ALLOCATOR_ENVIRONMENT_KEYS}}
+    if torch is not None:
+        result['backend'] = torch.cuda.memory.get_allocator_backend()
+    return result
+
+
+def _validate_allocator_policy(policy, actual):
+    if (not isinstance(policy, dict) or policy.get('schema_version') != 1
+            or policy.get('environment') != {'PYTORCH_ALLOC_CONF': 'expandable_segments:True',
+                'PYTORCH_CUDA_ALLOC_CONF': None, 'PYTORCH_NO_CUDA_MEMORY_CACHING': None}
+            or policy.get('backend') != 'native'):
+        raise ValueError('unsupported capacity allocator policy')
+    if actual.get('environment') != policy['environment'] or actual.get('backend') != policy['backend']:
+        raise ValueError('capacity allocator environment/backend differs from the declared retry policy')
 
 
 def _digest(value):
@@ -161,6 +180,7 @@ def _runtime(*, profile=PROFILE, tiny=False):
         runtime.update(cuda_device=device, cuda_name=torch.cuda.get_device_name(device),
                        cuda_capability=list(torch.cuda.get_device_capability(device)),
                        cuda_total_bytes=total, cuda_free_bytes_before=free)
+        runtime['allocator'] = _allocator_snapshot(torch)
     return torch, runtime
 
 
@@ -219,7 +239,8 @@ def _run_operations(model_factory, tokenizer, sequences, rows, config, output, t
         model = model_factory()
         model.config.use_cache = False
         lora = LoraConfig(r=config.lora_rank, lora_alpha=config.lora_alpha, lora_dropout=0.,
-                         target_modules=list(config.target_modules), bias='none', task_type='CAUSAL_LM')
+                         target_modules=list(config.target_modules), bias='none', task_type='CAUSAL_LM',
+                         revision=config.revision)
         arguments = DPOConfig(output_dir=str(output / 'trainer'), beta=config.beta, loss_type=['sigmoid'],
                               max_length=None, per_device_train_batch_size=1, per_device_eval_batch_size=1,
                               gradient_accumulation_steps=config.gradient_accumulation_steps,
@@ -312,9 +333,16 @@ def _run_operations(model_factory, tokenizer, sequences, rows, config, output, t
     with torch.no_grad(), measured('adapter_inference_before_save'):
         expected_logits = model(input_ids=prompt, use_cache=False, logits_to_keep=1).logits.detach().float().cpu()
     with measured('save'):
-        model.save_pretrained(output / 'adapter', safe_serialization=True)
+        model.save_pretrained(output / 'adapter', safe_serialization=True, save_embedding_layers=False)
         tokenizer.save_pretrained(output / 'tokenizer')
         torch.save(optimizer.state_dict(), output / 'optimizer.pt')
+    saved_adapter_cfg = json.loads((output / 'adapter/adapter_config.json').read_text(encoding='utf-8'))
+    if (saved_adapter_cfg.get('peft_type') != 'LORA'
+            or saved_adapter_cfg.get('task_type') != 'CAUSAL_LM'
+            or saved_adapter_cfg.get('revision') != config.revision
+            or saved_adapter_cfg.get('inference_mode') is not True
+            or (device == 'cuda' and saved_adapter_cfg.get('base_model_name_or_path') != config.model_id)):
+        raise ValueError('qualification saved adapter_config.json does not bind the exact pinned base revision')
     optimizer_state = torch.load(output / 'optimizer.pt', map_location='cpu', weights_only=True)
     if not optimizer_state.get('state') or len(optimizer_state['state']) != len(optimizer.state):
         raise ValueError('saved optimizer state did not reload')
@@ -411,7 +439,8 @@ def _run_qlora_operations(model_factory, tokenizer, sequences, rows, config, out
             validate_single_cuda_placement(base_model, runtime['cuda_device'], context='QLoRA qualification')
         base_model.config.use_cache = False
         lora = LoraConfig(r=config.lora_rank, lora_alpha=config.lora_alpha, lora_dropout=0.,
-                          target_modules=list(config.target_modules), bias='none', task_type='CAUSAL_LM')
+                          target_modules=list(config.target_modules), bias='none', task_type='CAUSAL_LM',
+                          revision=config.revision)
         model = get_peft_model(base_model, lora)
         model.enable_input_require_grads()
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant': False})
@@ -429,16 +458,26 @@ def _run_qlora_operations(model_factory, tokenizer, sequences, rows, config, out
     parameter_counts = {'trainable': sum(p.numel() for p in parameters),
                         'frozen': sum(p.numel() for p in model.parameters() if not p.requires_grad)}
     optimizer = torch.optim.AdamW(parameters, **optimizer_settings)
+    logp_kwargs = {
+        'length_normalize': config.length_normalize_dpo,
+        'prefix_tokens': config.prefix_tokens,
+        'prefix_weight_multiplier': config.prefix_weight_multiplier,
+    }
     shapes = _probe_shapes(sequences)
     with measured('reference_forward'):
         ref_train = precompute_reference_logps(model, [sequences['train'][i] for i in shapes],
-                                               device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)
+                                               device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
+                                               **logp_kwargs)
         ref_dev = precompute_reference_logps(model, sequences['dev'],
-                                             device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)
+                                             device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
+                                             **logp_kwargs)
     _write(output / 'ref_log_probs.json', {
         'schema_version': 1, 'reference_policy': 'frozen_base_with_adapter_disabled',
         'model_id': config.model_id, 'base_revision': config.revision,
         'dtype': runtime['dtype'], 'quantization': runtime['quantization'],
+        'length_normalize_dpo': config.length_normalize_dpo,
+        'prefix_tokens': config.prefix_tokens,
+        'prefix_weight_multiplier': config.prefix_weight_multiplier,
         'tokenization_sha256': _digest(sequences),
         'chat_template_sha256': _hash(tokenizer.chat_template.encode()),
         'train_row_indices': shapes, 'train': ref_train, 'dev': ref_dev,
@@ -457,6 +496,7 @@ def _run_qlora_operations(model_factory, tokenizer, sequences, rows, config, out
                 model, seq, ref_chosen_logp=ref_c, ref_rejected_logp=ref_r,
                 beta=config.beta, accum_divisor=config.gradient_accumulation_steps,
                 device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
+                sft_loss_weight=config.sft_loss_weight, **logp_kwargs,
             )
         losses.append(step_stats['loss'])
         grads = [p.grad for p in parameters if p.grad is not None]
@@ -481,7 +521,8 @@ def _run_qlora_operations(model_factory, tokenizer, sequences, rows, config, out
             })
         with measured('reference_recheck'):
             after_c, after_r = precompute_reference_logps(
-                model, [seq], device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)[0]
+                model, [seq], device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
+                **logp_kwargs)[0]
         tolerance = 1e-5 if device == 'cpu' else .02
         if abs(after_c - ref_c) > tolerance or abs(after_r - ref_r) > tolerance:
             raise ValueError('frozen reference changed after optimizer step')
@@ -496,7 +537,8 @@ def _run_qlora_operations(model_factory, tokenizer, sequences, rows, config, out
         raise ValueError('nonfinite optimizer state')
     with measured('dev_evaluation'):
         metrics = evaluate_dpo_split(model, sequences['dev'], ref_dev, beta=config.beta,
-                                     device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)
+                                     device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
+                                     sft_loss_weight=config.sft_loss_weight, **logp_kwargs)
     if 'eval_loss' not in metrics or not math.isfinite(metrics['eval_loss']):
         raise ValueError('missing/nonfinite dev loss')
     prompt = torch.tensor([sequences['dev'][0]['prompt_ids']], device=device)
@@ -505,9 +547,16 @@ def _run_qlora_operations(model_factory, tokenizer, sequences, rows, config, out
         with autocast_ctx():
             expected_logits = model(input_ids=prompt, use_cache=False, logits_to_keep=1).logits.detach().float().cpu()
     with measured('save'):
-        model.save_pretrained(output / 'adapter', safe_serialization=True)
+        model.save_pretrained(output / 'adapter', safe_serialization=True, save_embedding_layers=False)
         tokenizer.save_pretrained(output / 'tokenizer')
         torch.save(optimizer.state_dict(), output / 'optimizer.pt')
+    saved_adapter_cfg = json.loads((output / 'adapter/adapter_config.json').read_text(encoding='utf-8'))
+    if (saved_adapter_cfg.get('peft_type') != 'LORA'
+            or saved_adapter_cfg.get('task_type') != 'CAUSAL_LM'
+            or saved_adapter_cfg.get('revision') != config.revision
+            or saved_adapter_cfg.get('inference_mode') is not True
+            or (device == 'cuda' and saved_adapter_cfg.get('base_model_name_or_path') != config.model_id)):
+        raise ValueError('qualification saved adapter_config.json does not bind the exact pinned base revision')
     optimizer_state = torch.load(output / 'optimizer.pt', map_location='cpu', weights_only=True)
     if not optimizer_state.get('state') or len(optimizer_state['state']) != len(optimizer.state):
         raise ValueError('saved optimizer state did not reload')
@@ -539,7 +588,13 @@ def _run_qlora_operations(model_factory, tokenizer, sequences, rows, config, out
               'effective_trainer_arguments': {'engine': 'completion_only_decoupled_qlora_dpo_v1',
                                               'completion_only_lm_head': True, 'ref_logps_precomputed': True,
                                               'quantization': config.quantization, 'beta': config.beta,
-                                              'gradient_accumulation_steps': config.gradient_accumulation_steps},
+                                              'gradient_accumulation_steps': config.gradient_accumulation_steps,
+                                              'sft_loss_weight': config.sft_loss_weight,
+                                              'length_normalize_dpo': config.length_normalize_dpo,
+                                              'prefix_tokens': config.prefix_tokens,
+                                              'prefix_weight_multiplier': config.prefix_weight_multiplier,
+                                              'lr_schedule': config.lr_schedule,
+                                              'warmup_steps': config.warmup_steps},
               'activation_checkpointing_enabled_for_backward': True,
               'all_train_dev_rows_token_and_mask_audited': len(collated), 'collator_audit': collated,
               'losses': losses, 'gradient_norms': gradients, 'changed_trainable_parameters': changed,
@@ -574,11 +629,43 @@ def _capacity_cuda_snapshot(torch):
         ('cuda_free_bytes', lambda: torch.cuda.mem_get_info()[0]),
         ('cuda_allocator_retries', lambda: torch.cuda.memory_stats().get('num_alloc_retries')),
         ('cuda_ooms', lambda: torch.cuda.memory_stats().get('num_ooms')),
+        ('cuda_allocated_bytes', lambda: torch.cuda.memory_stats().get('allocated_bytes.all.current')),
+        ('cuda_reserved_bytes', lambda: torch.cuda.memory_stats().get('reserved_bytes.all.current')),
+        ('cuda_inactive_split_bytes', lambda: torch.cuda.memory_stats().get('inactive_split_bytes.all.current')),
     ):
         try:
             result[name] = getter()
         except Exception as exc:
             result.setdefault('diagnostic_errors', {})[name] = type(exc).__name__
+    return result
+
+
+def _capacity_failure_diagnostics(torch, directory):
+    """Capture the allocator while the failing operation's traceback is alive.
+
+    These public APIs need no GPU tensor allocation. Each diagnostic is best
+    effort: an unsupported API or damaged CUDA context must not mask the OOM.
+    No allocation history recorder is enabled and no retry is performed.
+    """
+    result = {'files': [], 'errors': {}}
+    if torch is None:
+        result['errors']['cuda'] = 'runtime_not_available'
+        return result
+    for name, collect, as_json in (
+        ('failure-memory-stats.json', lambda: torch.cuda.memory_stats(), True),
+        ('failure-memory-summary.txt', lambda: torch.cuda.memory_summary(), False),
+        ('failure-memory-snapshot.json', lambda: torch.cuda.memory_snapshot(), True),
+    ):
+        try:
+            value = collect()
+            path = directory / name
+            if as_json:
+                _write(path, value)
+            else:
+                path.write_text(value, encoding='utf-8')
+            result['files'].append(name)
+        except Exception as exc:
+            result['errors'][name] = {'type': type(exc).__name__, 'message': str(exc)[:1000]}
     return result
 
 
@@ -632,6 +719,7 @@ def _run_capacity_shape(factory, seq, config, output, torch, runtime, stage):
         model = get_peft_model(base, LoraConfig(
             r=config.lora_rank, lora_alpha=config.lora_alpha, lora_dropout=0.,
             target_modules=list(config.target_modules), bias='none', task_type='CAUSAL_LM',
+            revision=config.revision,
         ))
         del base
         model.enable_input_require_grads()
@@ -647,9 +735,15 @@ def _run_capacity_shape(factory, seq, config, output, torch, runtime, stage):
         adapters_before = _parameter_hashes(model, torch, trainable=True)
         if not frozen_before or not adapters_before or any('lora_' not in name for name in adapters_before):
             raise ValueError('capacity pilot requires a frozen base and trainable LoRA parameters only')
+    logp_kwargs = {
+        'length_normalize': config.length_normalize_dpo,
+        'prefix_tokens': config.prefix_tokens,
+        'prefix_weight_multiplier': config.prefix_weight_multiplier,
+    }
     with stage('reference_forward'):
         ref_c, ref_r = precompute_reference_logps(
-            model, [seq], device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)[0]
+            model, [seq], device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
+            **logp_kwargs)[0]
         _write(output / 'ref_log_probs.json', {'reference_policy': 'frozen_base_with_adapter_disabled',
                                               'sequence_sha256': _digest(seq), 'chosen': ref_c, 'rejected': ref_r})
     with stage('policy_forward_backward'):
@@ -659,6 +753,7 @@ def _run_capacity_shape(factory, seq, config, output, torch, runtime, stage):
             model, seq, ref_chosen_logp=ref_c, ref_rejected_logp=ref_r,
             beta=config.beta, accum_divisor=config.gradient_accumulation_steps,
             device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
+            sft_loss_weight=config.sft_loss_weight, **logp_kwargs,
         )
         grads = [p.grad for p in parameters if p.grad is not None]
         if not grads or any(not torch.isfinite(g).all() for g in grads):
@@ -678,7 +773,8 @@ def _run_capacity_shape(factory, seq, config, output, torch, runtime, stage):
             raise ValueError('capacity pilot optimizer state is nonfinite')
     with stage('frozen_reference_recheck'):
         after_c, after_r = precompute_reference_logps(
-            model, [seq], device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)[0]
+            model, [seq], device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
+            **logp_kwargs)[0]
         tolerance = .02
         if abs(after_c - ref_c) > tolerance or abs(after_r - ref_r) > tolerance:
             raise ValueError('capacity pilot frozen reference changed after update')
@@ -694,7 +790,7 @@ def _run_capacity_shape(factory, seq, config, output, torch, runtime, stage):
         if not torch.isfinite(expected).all():
             raise ValueError('capacity pilot produced nonfinite inference logits')
     with stage('save_and_optimizer_reload'):
-        model.save_pretrained(output / 'adapter', safe_serialization=True)
+        model.save_pretrained(output / 'adapter', safe_serialization=True, save_embedding_layers=False)
         torch.save(optimizer.state_dict(), output / 'optimizer.pt')
         optimizer_hash = _capacity_state_hash(optimizer.state_dict(), torch)
         loaded_state = torch.load(output / 'optimizer.pt', map_location='cpu', weights_only=True)
@@ -907,6 +1003,8 @@ def verify_qualification(path, *, config_path, data_dir, variant, runtime=None):
     if report_profile == QLORA_PROFILE and (runtime.get('attention_policy') != 'sdpa_fused_only_no_math_fallback_v1'
             or report['runtime'].get('attention_policy') != runtime['attention_policy']):
         raise ValueError('qualification fused attention policy differs')
+    if ('allocator' in runtime or 'allocator' in report['runtime']) and runtime.get('allocator') != report['runtime'].get('allocator'):
+        raise ValueError('qualification device/runtime drift: allocator')
     expected_pins = PROFILES[report_profile]
     if report['runtime']['package_versions'] != expected_pins:
         raise ValueError('qualification runtime does not match the pinned profile')
@@ -1011,6 +1109,7 @@ def probe_memory_ceilings(output, config_path, lengths, *, shape_plan=None, max_
         'shape_semantics': 'arbitrary_repeated_synthetic_token_ids_no_preferences_or_diagnostic_quality',
         'failure_policy': 'stop_on_first_failed_stage_no_retry_no_shrinking',
         'invocation': [sys.executable, *sys.argv], 'probes': [], 'events': [],
+        'allocator_before_runtime': _allocator_snapshot(),
         'started_at': datetime.now(timezone.utc).isoformat(),
     }
     if plan is not None:
@@ -1046,6 +1145,8 @@ def probe_memory_ceilings(output, config_path, lengths, *, shape_plan=None, max_
             event['status'] = 'passed'
         except BaseException as exc:
             event.update(status='failed', error_type=type(exc).__name__, error_message=str(exc)[:8000])
+            directory = output if active_probe is None else output / f"shape-{active_probe['total_tokens']}"
+            event['failure_diagnostics'] = _capacity_failure_diagnostics(torch, directory)
             raise
         finally:
             event.update(elapsed_s=time.monotonic() - tick, **_capacity_cuda_snapshot(torch))
@@ -1060,6 +1161,8 @@ def probe_memory_ceilings(output, config_path, lengths, *, shape_plan=None, max_
         with stage('runtime_validation'):
             torch, runtime = _runtime(profile=config.profile)
             report['runtime'] = runtime
+            if plan is not None and 'allocator_policy' in plan:
+                _validate_allocator_policy(plan['allocator_policy'], runtime.get('allocator', {}))
         with stage('runtime_imports'):
             from transformers import AutoModelForCausalLM, BitsAndBytesConfig, set_seed
             set_seed(config.seed)

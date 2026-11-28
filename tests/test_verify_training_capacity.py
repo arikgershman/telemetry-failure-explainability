@@ -65,6 +65,41 @@ def write_receipt(results, receipt):
     (results / 'capacity/memory_ceiling_probe.json').write_text(json.dumps(receipt))
 
 
+@pytest.mark.parametrize('problem', ['', 'launcher', 'before_import', 'backend', 'missing_diagnostic_hash'])
+def test_retry_binds_launcher_live_allocator_and_failure_artifacts(returned, problem):
+    results, plan, receipt, source = returned
+    environment = {'PYTORCH_ALLOC_CONF': 'expandable_segments:True',
+                   'PYTORCH_CUDA_ALLOC_CONF': None, 'PYTORCH_NO_CUDA_MEMORY_CACHING': None}
+    data = json.loads(plan.read_text())
+    data['allocator_policy'] = {'schema_version': 1, 'backend': 'native', 'environment': environment}
+    plan.write_text(json.dumps(data))
+    receipt.update(shape_plan=data, shape_plan_sha256=MODULE.fingerprint(plan)['sha256'],
+                   allocator_before_runtime={'environment': environment}, status='failed')
+    receipt['runtime']['allocator'] = {'environment': environment, 'backend': 'native'}
+    receipt['probes'] = receipt['probes'][:1]
+    receipt['probes'][0].update(status='failed', operations={})
+    receipt['events'] = [{'stage': 'policy_forward_backward', 'status': 'failed', 'total_tokens': 24576,
+        'failure_diagnostics': {'files': ['failure-memory-stats.json'], 'errors': {
+            'failure-memory-summary.txt': {'type': 'RuntimeError'}, 'failure-memory-snapshot.json': {'type': 'RuntimeError'}}}}]
+    artifact = results / 'capacity/shape-24576/failure-memory-stats.json'
+    artifact.write_text('{}')
+    receipt['artifacts']['shape-24576/failure-memory-stats.json'] = MODULE.fingerprint(artifact)
+    launcher = {'effective': dict(environment)}
+    if problem == 'launcher': launcher['effective']['PYTORCH_ALLOC_CONF'] = None
+    if problem == 'before_import': receipt['allocator_before_runtime'] = {}
+    if problem == 'backend': receipt['runtime']['allocator']['backend'] = 'cudaMallocAsync'
+    if problem == 'missing_diagnostic_hash': receipt['artifacts'].pop('shape-24576/failure-memory-stats.json')
+    (results / 'allocator-environment.json').write_text(json.dumps(launcher))
+    (results / 'runner_exit.json').write_text(json.dumps({'script_exit_code': 2, 'input_hash_recheck_exit_code': 0}))
+    write_receipt(results, receipt)
+    if problem:
+        with pytest.raises(ValueError): MODULE.verify_return(results, plan, source)
+    else:
+        report = MODULE.verify_return(results, plan, source)
+        assert report['allocator_policy_verified'] is True and report['pilot_status'] == 'failed'
+        assert not report['qualified_for_project_training']
+
+
 def test_completed_shapes_never_qualify_training(returned):
     results, plan, receipt, source = returned
     write_receipt(results, receipt)

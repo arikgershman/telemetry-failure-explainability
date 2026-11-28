@@ -22,16 +22,24 @@ from telemetry_reasoning.eval.review import (
     require_review_time, require_text, verify_packet,
 )
 from telemetry_reasoning.models.llm import parse_response
+from telemetry_reasoning.models.constrained_bytes import validate_completion_text
 from telemetry_reasoning.models.prompts import DEFAULT_TEMPLATE_DIR, TEMPLATE_FILENAMES, ModelVariant, build_prompt
 from telemetry_reasoning.models.training_data import _bt_path, _split_index, PreferenceRecord
 from telemetry_reasoning.schemas import PairedBehaviorTree
 
 
-def _response(raw: str, prompt: Any, pair_id: str) -> str:
+def _response(raw: str, prompt: Any, pair_id: str, *, observed_protocol: bool = False) -> str:
     parsed = parse_response(raw, prompt, pair_id, "stub")
     if parsed["status"] == "error":
         raise ValueError("preference candidates must be usable ok/abstain responses")
-    return canonical({k: v for k, v in parsed.items() if k not in {"pair_id", "model_variant", "backend"}})
+    controlled = {k: v for k, v in parsed.items() if k not in {"pair_id", "model_variant", "backend"}}
+    if observed_protocol:
+        wire = json.dumps({name: controlled[name] for name in (
+            "predicted_failure_mode", "predicted_subtask", "explanation", "evidence", "status")},
+            ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        if validate_completion_text(prompt, wire, max_new_tokens=65536).get("complete") is not True:
+            raise ValueError("corrected/candidate response cannot be emitted by observed_json_v2")
+    return canonical(controlled)
 
 
 def _source_candidate(candidate: dict[str, Any], response: str, key: tuple[str, str, str],
@@ -75,6 +83,7 @@ def export_preference_packet(
     prompt_serialization: str = "legacy_json_v1", min_raters: int = 1,
     cohort: str | Path | None = None,
     include_reference_labels: bool = False,
+    review_mode: str = "comparison",
 ) -> dict[str, Any]:
     """Export an explicit bounded cohort; selected condition groups stay complete.
 
@@ -83,6 +92,10 @@ def export_preference_packet(
     and require the exact audited main prompt. No pair may change split.
     """
     require_text(scope, "experiment scope")
+    if review_mode not in {"comparison", "correction"}:
+        raise ValueError("review_mode must be comparison or correction")
+    if review_mode == "correction" and prompt_serialization != "telemetry_columnar_v1":
+        raise ValueError("correction packets require the columnar observed_json_v2 workflow")
     if type(seed) is not int or seed < 0 or type(min_raters) is not int or min_raters < 1:
         raise ValueError("invalid seed/min_raters")
     root, candidates_path, manifest_path = map(Path, (bt_dir, candidates_path, manifest_path))
@@ -196,19 +209,22 @@ def export_preference_packet(
         if cohort_rows is not None and cohort_rows[task, pair_id].get("prompt_sha256") != prompt.prompt_sha256:
             raise ValueError("fitting cohort audited prompt hash differs from the exact review prompt")
         candidates = spec["candidates"]
-        if not isinstance(candidates, list) or len(candidates) < 2:
-            raise ValueError("at least two structured candidates are required")
+        if not isinstance(candidates, list) or (len(candidates) != 1 if review_mode == "correction" else len(candidates) < 2):
+            raise ValueError("correction requires one actual candidate; comparison requires at least two structured candidates")
         proposals = []
         for candidate in candidates:
             if not isinstance(candidate, dict) or set(candidate) != {"response", "source"}:
                 raise ValueError("candidate requires response and source")
-            response = _response(candidate["response"], prompt, pair_id)
+            if review_mode == "correction" and candidate.get("source", {}).get("kind") != "model_output":
+                raise ValueError("correction packets require a genuine model_output source")
+            response = _response(candidate["response"], prompt, pair_id, observed_protocol=review_mode == "correction")
             provenance = _source_candidate(candidate, response, (task, pair_id, variant), prompt.prompt_sha256, sources)
             proposals.append((response, provenance))
         if len({response for response, _ in proposals}) != len(proposals):
             raise ValueError("candidates must differ semantically")
         rng.shuffle(proposals)
         item = {"item_id": f"P{number:04d}", "task": task, "messages": prompt.messages,
+                "review_mode": review_mode,
                 "prompt_sha256": prompt.prompt_sha256, "bt_sha256": bt["sha256"],
                 "candidates": [{"candidate_id": f"C{i + 1}", "response": loads(value)}
                                for i, (value, _) in enumerate(proposals)]}
@@ -230,6 +246,7 @@ def export_preference_packet(
                  "chosen_candidate_id": None, "rejected_candidate_id": None,
                  "chosen_response": None, "rejected_response": None, "rationale": ""} for item in blinded]
     manifest = {"schema_version": 1, "kind": "preference_review", "packet_id": packet_id,
+                "review_mode": review_mode,
                 "sources": sources, "bt_dir": str(root.resolve()), "manifest_path": str(manifest_path.resolve()),
                 "manifest_sha256": fingerprint(manifest_path)["sha256"], "bt_subdir": bt_subdir,
                 "template_dir": str(directory.resolve()), "prompt_serialization": prompt_serialization,
@@ -334,7 +351,8 @@ def import_preference_decisions(packet_dir: str | Path, decisions_paths: list[st
                     value = matching[0]
                 else:
                     value = getattr(decision, label + "_response")
-                choices.append(_response(canonical(value), prompt, key["pair_id"]))
+                choices.append(_response(canonical(value), prompt, key["pair_id"],
+                                         observed_protocol=manifest.get("review_mode") == "correction"))
             if decision.decision == "prefer" and choices[0] == choices[1]:
                 raise ValueError("chosen/rejected must differ semantically")
             grouped[decision.item_id].append((decision, *choices))
@@ -398,6 +416,8 @@ def main(argv: list[str] | None = None) -> int:
     export.add_argument("--scope", required=True)
     export.add_argument("--seed", type=int, default=723)
     export.add_argument("--min-raters", type=int, default=1)
+    export.add_argument("--review-mode", choices=("comparison", "correction"), default="comparison",
+                        help="correction starts with one actual model response and no proposed preference")
     export.add_argument("--include-reference-labels", action="store_true",
                         help="show dataset mode/subtask labels to reviewers only; inference messages stay unchanged")
     export.add_argument("--bt-subdir", default="enriched-bt")
@@ -415,7 +435,7 @@ def main(argv: list[str] | None = None) -> int:
             result = export_preference_packet(args.bt_dir, args.candidates, args.manifest, args.output_dir,
                 scope=args.scope, seed=args.seed, min_raters=args.min_raters, bt_subdir=args.bt_subdir,
                 template_dir=args.template_dir, prompt_serialization=args.prompt_serialization, cohort=args.cohort,
-                include_reference_labels=args.include_reference_labels)
+                include_reference_labels=args.include_reference_labels, review_mode=args.review_mode)
         else:
             result = import_preference_decisions(args.packet, args.decisions, args.output_dir)
     except (OSError, ValueError, TypeError, KeyError) as exc:

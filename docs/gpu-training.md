@@ -1,5 +1,9 @@
 # Reviewed-data GPU adapter training
 
+November 23: the verified R08 return adds successful synthetic optimizer/save/reload at 49,152 tokens, then fails at 57,344. The [current findings and released correction pilot](r08-findings-and-dpo-readiness-20261123.md) use a 49,152 ceiling. Completed diagnostic ratings contain no DPO orderings and all eight cases are dev. The older 57,344 draft is superseded. Genuine reviewed-data CUDA qualification remains required; qualification/launch also bind allocator settings and the measured backend.
+
+The [R09 reviewed DPO runbook](ALIENWARE_RUNBOOK_07_REVIEWED_DPO_PILOT.md) prepares the next real experiment while correction reviews are pending. It uses a separate three-epoch/accumulation-two config, literal pretrained NF4 dev generation, exact reviewed-data qualification, fresh-base training, and matched disabled/enabled adapter evaluation. The one-epoch 49k smoke config remains separate. No preference or GPU result is supplied by staging.
+
 The optional `scripts/train_adapter.py` entrypoint prepares one **LoRA/DPO
 adapter for one explicit model variant**. Its default mode only checks CPU
 inputs. Optimization, trained-adapter inference, and quality acceptance have not

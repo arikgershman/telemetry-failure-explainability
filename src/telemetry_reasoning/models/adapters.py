@@ -368,7 +368,12 @@ def verify_adapter(spec_path: str | Path, *, expected: AdapterCompatibility | Ma
     return VerifiedAdapter(spec, root.resolve(), path.resolve(), _fingerprint(path)["sha256"], receipt)
 
 
-def load_verified_adapter(base_model: Any, verified: VerifiedAdapter) -> Any:
+def load_verified_adapter(
+    base_model: Any,
+    verified: VerifiedAdapter,
+    *,
+    loaded_revision: str | None = None,
+) -> Any:
     """Load only a verified local adapter; every error propagates to the caller.
 
     PEFT may modify the supplied model in place. Callers must discard their model
@@ -390,7 +395,13 @@ def load_verified_adapter(base_model: Any, verified: VerifiedAdapter) -> Any:
     config = getattr(base_model, "config", None)
     model_name = getattr(config, "_name_or_path", None)
     model_revision = getattr(config, "_commit_hash", None)
-    if model_name != verified.spec.base_model_id or model_revision != verified.spec.base_revision:
+    # Transformers 5.23 drops config._commit_hash on local loads; callers that
+    # loaded the pinned revision cache-only pass loaded_revision explicitly.
+    # Direct callers with neither metadata nor loaded_revision still fail closed.
+    if (model_name != verified.spec.base_model_id
+            or (model_revision is not None and model_revision != verified.spec.base_revision)
+            or (loaded_revision is not None and loaded_revision != verified.spec.base_revision)
+            or (model_revision is None and loaded_revision is None)):
         raise ValueError("loaded base model does not match adapter's pinned identity")
     if str(getattr(base_model, "dtype", None)).removeprefix("torch.") != verified.spec.dtype:
         raise ValueError("loaded base model precision differs from adapter comparison requirements")

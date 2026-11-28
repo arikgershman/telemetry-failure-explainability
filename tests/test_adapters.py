@@ -278,6 +278,30 @@ def test_wrong_loaded_base_refused_before_peft(adapter, monkeypatch, base, match
         load_verified_adapter(base, verified(adapter))
 
 
+def test_load_verified_adapter_handles_transformers_523_missing_commit_hash(adapter, monkeypatch):
+    import telemetry_reasoning.models.adapters as module
+    result = verified(adapter)
+    monkeypatch.setattr(module.importlib.metadata, "version", lambda name: "0.21.3")
+    loaded = SimpleNamespace(eval=lambda: None, parameters=lambda: [])
+    monkeypatch.setattr(
+        module.importlib, "import_module",
+        lambda name: SimpleNamespace(PeftModel=SimpleNamespace(from_pretrained=lambda *a, **kw: loaded)),
+    )
+    # Transformers 5.23 drops config._commit_hash on local loads.
+    base_no_commit = fake_base(revision=None)
+    # Direct caller with neither _commit_hash nor loaded_revision still fails closed.
+    with pytest.raises(ValueError, match="pinned identity"):
+        load_verified_adapter(base_no_commit, result)
+    # Wrong explicit loaded_revision fails closed.
+    with pytest.raises(ValueError, match="pinned identity"):
+        load_verified_adapter(base_no_commit, result, loaded_revision="b" * 40)
+    # Exact cache-only loaded_revision succeeds when _commit_hash is absent.
+    assert load_verified_adapter(base_no_commit, result, loaded_revision=REV) is loaded
+    # Mismatched _commit_hash still fails closed even if loaded_revision matches.
+    with pytest.raises(ValueError, match="pinned identity"):
+        load_verified_adapter(fake_base(revision="b" * 40), result, loaded_revision=REV)
+
+
 def test_matched_disable_context_restores_on_exception():
     state = []
     @contextmanager

@@ -54,7 +54,7 @@ class TrainingConfig(BaseModel):
     local_files_only: Literal[True] = True
     max_length: Annotated[int, Field(strict=True, ge=1024, le=65536)] = 8192
     learning_rate: Annotated[float, Field(gt=0, le=1e-3)] = 5e-6
-    beta: Annotated[float, Field(gt=0, le=1)] = 0.1
+    beta: Annotated[float, Field(gt=0, le=20.0)] = 0.1
     epochs: Annotated[float, Field(gt=0, le=20)] = 1.0
     gradient_accumulation_steps: PositiveInt = 8
     seed: Annotated[int, Field(strict=True, ge=0, lt=2**32)] = 723
@@ -63,18 +63,41 @@ class TrainingConfig(BaseModel):
     lora_dropout: Annotated[float, Field(ge=0, lt=1)] = 0.0
     target_modules: tuple[Literal["q_proj", "k_proj", "v_proj", "o_proj"], ...] = (
         "q_proj", "k_proj", "v_proj", "o_proj")
+    sft_loss_weight: Annotated[float, Field(ge=0.0, le=10.0)] = 0.0
+    length_normalize_dpo: bool = False
+    prefix_tokens: Annotated[int, Field(strict=True, ge=0, le=256)] = 0
+    prefix_weight_multiplier: Annotated[float, Field(ge=1.0, le=32.0)] = 1.0
+    lr_schedule: Literal["constant", "cosine"] = "constant"
+    warmup_steps: Annotated[int, Field(strict=True, ge=0, le=1000)] = 0
 
     @model_validator(mode="after")
     def targets_are_unique(self):
         if not self.target_modules or len(set(self.target_modules)) != len(self.target_modules):
             raise ValueError("LoRA target_modules must be nonempty and unique")
+        has_rpo_options = (
+            self.sft_loss_weight > 0.0
+            or self.length_normalize_dpo
+            or self.prefix_tokens > 0
+            or self.prefix_weight_multiplier != 1.0
+            or self.lr_schedule != "constant"
+            or self.warmup_steps > 0
+        )
         if self.profile == "cuda_bnb_nf4_dpo_20261120":
             if self.quantization != "bnb_nf4_bf16_v1":
                 raise ValueError("cuda_bnb_nf4_dpo_20261120 requires quantization=bnb_nf4_bf16_v1")
             if self.lora_dropout != 0.0:
                 raise ValueError("cuda_bnb_nf4_dpo_20261120 requires lora_dropout=0")
-        elif self.quantization != "none":
-            raise ValueError(f"{self.profile} requires quantization=none")
+        else:
+            if self.quantization != "none":
+                raise ValueError(f"{self.profile} requires quantization=none")
+            if has_rpo_options:
+                raise ValueError(f"{self.profile} does not support QLoRA RPO/prefix/schedule extensions")
+        if (self.prefix_tokens == 0) != (self.prefix_weight_multiplier == 1.0):
+            raise ValueError("prefix_tokens > 0 and prefix_weight_multiplier > 1.0 must be enabled together")
+        if self.beta > 1.0 and not self.length_normalize_dpo:
+            raise ValueError("beta > 1.0 requires length_normalize_dpo=true")
+        if self.warmup_steps > 0 and self.lr_schedule == "constant":
+            raise ValueError("warmup_steps > 0 requires lr_schedule='cosine'")
         return self
 
 
@@ -537,6 +560,7 @@ def _run_qlora_training(
         lora = peft.LoraConfig(
             r=config.lora_rank, lora_alpha=config.lora_alpha, lora_dropout=0.0,
             target_modules=list(config.target_modules), bias="none", task_type="CAUSAL_LM",
+            revision=config.revision,
         )
         model = peft.get_peft_model(base_model, lora)
         model.enable_input_require_grads()
@@ -548,14 +572,24 @@ def _run_qlora_training(
         parameters = [p for p in model.parameters() if p.requires_grad]
         optimizer = torch.optim.AdamW(parameters, lr=config.learning_rate, betas=(0.9, 0.999), eps=1e-8, weight_decay=0.0)
 
+        logp_kwargs = {
+            "length_normalize": config.length_normalize_dpo,
+            "prefix_tokens": config.prefix_tokens,
+            "prefix_weight_multiplier": config.prefix_weight_multiplier,
+        }
         ref_train = qlora_dpo.precompute_reference_logps(
-            model, sequences["train"], device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)
+            model, sequences["train"], device=device, torch_mod=torch,
+            autocast_ctx_factory=autocast_ctx, **logp_kwargs)
         ref_dev = qlora_dpo.precompute_reference_logps(
-            model, sequences["dev"], device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx)
+            model, sequences["dev"], device=device, torch_mod=torch,
+            autocast_ctx_factory=autocast_ctx, **logp_kwargs)
         _write_report(output_dir / "ref_log_probs.json", {
             "schema_version": 1, "reference_policy": "frozen_base_with_adapter_disabled",
             "model_id": config.model_id, "base_revision": config.revision,
             "dtype": runtime["dtype"], "quantization": runtime["quantization"],
+            "length_normalize_dpo": config.length_normalize_dpo,
+            "prefix_tokens": config.prefix_tokens,
+            "prefix_weight_multiplier": config.prefix_weight_multiplier,
             "tokenization_sha256": qual._digest(sequences), "tokenizer_lock": tok_info["lock"],
             "chat_template_sha256": tok_info["chat_template_sha256"],
             "input_sha256": report["input_sha256"], "train": ref_train, "dev": ref_dev,
@@ -572,13 +606,32 @@ def _run_qlora_training(
 
         optimizer_steps = 0
         train_losses: list[float] = []
+        train_dpo_losses: list[float] = []
+        train_nll_losses: list[float] = []
         grad_norms: list[float] = []
+        step_history: list[dict[str, Any]] = []
         accum = config.gradient_accumulation_steps
+        total_optimizer_steps = math.ceil(len(schedule) / accum)
+        final_lr = config.learning_rate
         torch.cuda.reset_peak_memory_stats()
         for start in range(0, len(schedule), accum):
             window = schedule[start:start + accum]
+            step_lr = qlora_dpo.scheduled_learning_rate(
+                config.learning_rate,
+                optimizer_steps,
+                total_optimizer_steps,
+                schedule=config.lr_schedule,
+                warmup_steps=config.warmup_steps,
+            )
+            for group in optimizer.param_groups:
+                group["lr"] = step_lr
+            final_lr = step_lr
             optimizer.zero_grad(set_to_none=True)
             model.train()
+            win_losses: list[float] = []
+            win_dpo: list[float] = []
+            win_nll: list[float] = []
+            win_margins: list[float] = []
             for idx in window:
                 ref_c, ref_r = ref_train[idx]
                 step_stats = qlora_dpo.decoupled_dpo_backward_step(
@@ -586,8 +639,18 @@ def _run_qlora_training(
                     ref_chosen_logp=ref_c, ref_rejected_logp=ref_r,
                     beta=config.beta, accum_divisor=len(window),
                     device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
+                    sft_loss_weight=config.sft_loss_weight,
+                    **logp_kwargs,
                 )
                 train_losses.append(step_stats["loss"])
+                win_losses.append(step_stats["loss"])
+                dpo_l = step_stats.get("dpo_loss", step_stats["loss"])
+                nll_l = step_stats.get("nll_loss", 0.0)
+                train_dpo_losses.append(dpo_l)
+                train_nll_losses.append(nll_l)
+                win_dpo.append(dpo_l)
+                win_nll.append(nll_l)
+                win_margins.append(step_stats["margin"])
             grads = [p.grad for p in parameters if p.grad is not None]
             if not grads or any(not torch.isfinite(g).all() for g in grads):
                 raise ValueError("missing/nonfinite gradients during QLoRA training")
@@ -598,6 +661,15 @@ def _run_qlora_training(
             torch.nn.utils.clip_grad_norm_(parameters, 1.0, error_if_nonfinite=True)
             optimizer.step()
             optimizer_steps += 1
+            step_history.append({
+                "step": optimizer_steps,
+                "lr": step_lr,
+                "loss": sum(win_losses) / len(win_losses),
+                "dpo_loss": sum(win_dpo) / len(win_dpo),
+                "nll_loss": sum(win_nll) / len(win_nll),
+                "margin": sum(win_margins) / len(win_margins),
+                "grad_norm": norm,
+            })
 
         if optimizer_steps < 1:
             raise ValueError("QLoRA training performed zero optimizer steps")
@@ -614,7 +686,7 @@ def _run_qlora_training(
         for index in qual._probe_shapes(sequences):
             actual = qlora_dpo.precompute_reference_logps(
                 model, [sequences["train"][index]], device=device, torch_mod=torch,
-                autocast_ctx_factory=autocast_ctx)[0]
+                autocast_ctx_factory=autocast_ctx, **logp_kwargs)[0]
             if any(abs(a - b) > .02 for a, b in zip(actual, ref_train[index], strict=True)):
                 raise ValueError("frozen reference changed during training")
             reference_checks.append({"row": index, "before": ref_train[index], "after": actual, "atol": .02})
@@ -622,12 +694,16 @@ def _run_qlora_training(
         dev_metrics = qlora_dpo.evaluate_dpo_split(
             model, sequences["dev"], ref_dev, beta=config.beta,
             device=device, torch_mod=torch, autocast_ctx_factory=autocast_ctx,
+            sft_loss_weight=config.sft_loss_weight, **logp_kwargs,
         )
         metrics = {
             "train_loss": sum(train_losses) / len(train_losses),
+            "train_dpo_loss": sum(train_dpo_losses) / len(train_dpo_losses),
+            "train_nll_loss": sum(train_nll_losses) / len(train_nll_losses),
             "optimizer_steps": optimizer_steps,
             "train_pairs_seen": len(schedule),
             "mean_grad_norm": sum(grad_norms) / len(grad_norms),
+            "final_lr": final_lr,
             "cuda_peak_allocated_bytes": torch.cuda.max_memory_allocated(),
             "cuda_peak_reserved_bytes": torch.cuda.max_memory_reserved(),
             **dev_metrics,
@@ -641,7 +717,7 @@ def _run_qlora_training(
             expected_logits = model(input_ids=prompt_tensor, use_cache=False, logits_to_keep=1).logits.detach().float().cpu()
 
         adapter_dir = output_dir / "adapter"
-        model.save_pretrained(str(adapter_dir), safe_serialization=True)
+        model.save_pretrained(str(adapter_dir), safe_serialization=True, save_embedding_layers=False)
         tokenizer.save_pretrained(str(output_dir / "tokenizer"))
 
         del model, base_model, optimizer, parameters, grads, prompt_tensor
@@ -677,6 +753,14 @@ def _run_qlora_training(
         weight_files = sorted(adapter_dir.glob("adapter_model*.safetensors"))
         if not (adapter_dir / "adapter_config.json").is_file() or not weight_files:
             raise ValueError("training runtime did not save a PEFT safetensors adapter")
+        saved_adapter_cfg = json.loads((adapter_dir / "adapter_config.json").read_text(encoding="utf-8"))
+        if (not isinstance(saved_adapter_cfg, dict)
+                or saved_adapter_cfg.get("peft_type") != "LORA"
+                or saved_adapter_cfg.get("task_type") != "CAUSAL_LM"
+                or saved_adapter_cfg.get("base_model_name_or_path") != config.model_id
+                or saved_adapter_cfg.get("revision") != config.revision
+                or saved_adapter_cfg.get("inference_mode") is not True):
+            raise ValueError("adapter config must be a plain inference LoRA for the exact pinned base")
 
         artifacts = {
             path.relative_to(output_dir).as_posix(): {"sha256": _hash(path.read_bytes()), "size_bytes": path.stat().st_size}
@@ -697,6 +781,7 @@ def _run_qlora_training(
             frozen_reference_checks=reference_checks,
             training_data_manifest_sha256=artifacts["training_data_manifest.json"]["sha256"],
             metrics=metrics,
+            step_history=step_history,
             inputs_unchanged=True,
             artifacts=artifacts,
             completed_at=datetime.now(timezone.utc).isoformat(),
@@ -726,6 +811,9 @@ def _run_qlora_training(
         adapter_mod.verify_adapter(spec_path, expected=compat)
         return report
     except Exception as exc:
+        spec_path = output_dir / "adapter_spec.json"
+        if spec_path.is_file():
+            spec_path.unlink()
         report.update(
             status="failed",
             optimizer_acceptance="not_accepted",
@@ -786,7 +874,7 @@ def run_training(data_dir: Path, config_path: Path, variant: str, output_dir: Pa
         model.config.use_cache = False
         lora = peft.LoraConfig(r=config.lora_rank, lora_alpha=config.lora_alpha,
                                lora_dropout=config.lora_dropout, target_modules=list(config.target_modules),
-                               bias="none", task_type="CAUSAL_LM")
+                               bias="none", task_type="CAUSAL_LM", revision=config.revision)
         arguments = trl.DPOConfig(
             output_dir=str(output_dir / "checkpoints"), beta=config.beta, loss_type="sigmoid",
             max_length=config.max_length, max_prompt_length=None, max_completion_length=None,
