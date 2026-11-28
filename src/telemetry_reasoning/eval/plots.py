@@ -27,6 +27,7 @@ import numpy as np
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 from telemetry_reasoning.eval.contracts import FEATURE_SHAPES
 
@@ -160,12 +161,13 @@ def _divergence_nodes(bt: Optional[Mapping[str, Any]]) -> list[dict[str, Any]]:
             for n in subtasks]
     for i, node in enumerate(subtasks):
         observed = starts[i] is not None
-        end = (starts[i + 1] if observed and i + 1 < len(subtasks) and starts[i + 1] is not None
-               else ends[i])
+        later = [starts[j] for j in range(i + 1, len(subtasks)) if starts[j] is not None]
+        end = (later[0] if later else ends[i]) if observed else None
         divergence = node.get("deterministic_divergence") if observed else None
         nodes.append(
             {
                 "subtask": str(getattr(node["subtask"], "value", node["subtask"])),
+                "observed": observed,
                 "start": starts[i],
                 "end": end,
                 "divergence": divergence,
@@ -223,12 +225,18 @@ def plot_pair_telemetry(
     different = [b for b in s_bounds if all(abs(b - f) > 1e-9 for f in f_bounds)]
     first_div = [n["divergence"]["first_divergence_timestamp"] for n in nodes
                  if n["divergence"] and n["divergence"].get("first_divergence_timestamp") is not None]
+    unobserved = [n["subtask"] for n in nodes if not n["observed"]]
+    trace_end = float(failure.t[-1])
+    band_end = max(float(success.t[-1]), trace_end)
+    band = (trace_end, band_end) if unobserved and band_end - trace_end > 1e-9 else None
 
     def decorate(ax: Any, first: bool) -> None:
         """Bands, boundaries, and event markers shared by every panel."""
         for i, (_, a, b) in enumerate(f_spans):
             if i % 2 == 0:
                 ax.axvspan(a, b, color="0.5", alpha=0.07, lw=0)
+        if band is not None:
+            ax.axvspan(band[0], band[1], fill=False, hatch="///", edgecolor="0.55", lw=0, alpha=0.8)
         for k, b in enumerate(f_bounds):
             ax.axvline(b, color="0.35", ls="--", lw=0.8, label="subtask boundary (failure run)" if first and k == 0 else "_nolegend_")
         for k, b in enumerate(different):
@@ -266,6 +274,10 @@ def plot_pair_telemetry(
     # subtask names above the top panel
     for name, a, b in f_spans:
         top.text((a + b) / 2, 1.10, name, transform=top.get_xaxis_transform(), ha="center", va="bottom", fontsize=8)
+    if unobserved:
+        centre = (trace_end + band_end) / 2 if band is not None else trace_end
+        top.text(centre, 1.10, f"{', '.join(unobserved)}\n(not observed)", transform=top.get_xaxis_transform(),
+                 ha="center", va="bottom", fontsize=8, color="0.4", style="italic")
 
     div_ax = axes[-1]
     decorate(div_ax, first=False)
@@ -318,6 +330,8 @@ def plot_pair_telemetry(
     if failure_ret is not None:
         extras.append(("failure retained samples",
                        Line2D([], [], ls="none", marker="o", mfc=C_FAILURE, mec=C_FAILURE, color=C_FAILURE)))
+    if band is not None:
+        extras.append(("failure trace ended (not observed)", Patch(fill=False, hatch="///", edgecolor="0.55")))
     shared = ("subtask boundary", "first divergence", "injection", "predicted onset")
     listed: set[str] = set()
     for line in top.lines:

@@ -44,6 +44,13 @@ TASK_SUBTASKS: Mapping[str, tuple[str, ...]] = {
 }
 SUBTASKS: tuple[str, ...] = tuple(subtask.value for subtask in Subtask)
 FAILURE_MODES: tuple[str, ...] = tuple(mode.value for mode in FailureMode)
+# ``excessive_speed`` is a valid canonical FailureMode with no accepted dataset
+# examples (insufficient failure reliability in calibration): the evaluator
+# reports it as an unsupported class and excludes it from dataset macro averages.
+UNSUPPORTED_FAILURE_MODES: tuple[str, ...] = ("excessive_speed",)
+DATASET_FAILURE_MODES: tuple[str, ...] = tuple(
+    mode for mode in FAILURE_MODES if mode not in UNSUPPORTED_FAILURE_MODES
+)
 MODEL_VARIANTS: tuple[str, ...] = ("baseline_1", "baseline_2", "baseline_3", "main")
 STATUSES: tuple[str, ...] = ("ok", "abstain", "error")
 BACKENDS: tuple[str, ...] = ("rules", "hf", "stub")
