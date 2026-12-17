@@ -36,20 +36,4 @@ python -m telemetry_reasoning.sim.freeze_robot_dataset \
 
 ## Reproduce the R14 summary on a CPU
 
-Download `r14-cpu-rescore.tar.gz` and `SHA256SUMS` from the same release. The archive contains the two test metadata tables, saved predictions, request manifests with token counts, and evaluator metrics used by the summary script. Verify and extract it in the download directory:
-
-```bash
-shasum -a 256 --ignore-missing -c SHA256SUMS
-tar -xzf r14-cpu-rescore.tar.gz
-```
-
-Run from the repository root after installing the package:
-
-```bash
-rescore=/absolute/path/to/r14-cpu-rescore
-python scripts/summarize_final_study.py --results "$rescore/results"
-diff -u results/r14-held-out/summary.csv "$rescore/results/summary.csv"
-diff -u results/r14-held-out/summary.md "$rescore/results/summary.md"
-```
-
-Both diffs should be empty. This recomputes the published summary from saved evaluation artifacts without loading a model. Running fresh inference requires the pinned Llama base model and the frozen R09 adapter identified by hash in the [study specification](r14-held-out/study_spec.json).
+Follow the [CPU reproduction commands](../README.md#reproduce-the-held-out-summary) to verify the archive, regenerate the CSV and Markdown summaries, and compare both with the published files. The rescore bundle includes the two test metadata tables, saved LLM predictions, request manifests with token counts, and evaluator metrics.

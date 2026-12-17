@@ -46,6 +46,7 @@ def rate(numerator, denominator):
 
 
 def fitting_metrics(run: Path, variant: str, truth) -> dict:
+    """Score every input that fit this variant's budget, including abstentions."""
     manifest = read_json(run / "run_manifest.json")
     cfg = manifest["config"]
     limit = cfg["context_window_tokens"] - cfg["max_new_tokens"]
@@ -107,6 +108,7 @@ def main(argv=None) -> int:
         for key in RATES:
             pooled[key] = rate(sum((row[key] or 0) * row["n"] for row in per_task), total)
         if condition in LLM_RUNS:
+            # Tasks can have different fit rates. Weight each by its fitting pair count.
             n_fit = sum(row["n_fitting"] for row in per_task)
             pooled.update(n_fitting=n_fit, input_fit_rate=rate(n_fit, total))
             for key in FITTING_ACCURACIES:

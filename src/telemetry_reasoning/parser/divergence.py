@@ -199,6 +199,7 @@ def align_subtask_samples(node: SubtaskBT) -> AlignedSubtask:
     failure_duration = node.failure_samples[-1].timestamp - node.failure_samples[0].timestamp
     terminal = node.failure_segment_end == "trace_end"
     if terminal:
+        # A trace can stop mid-stage. Stretching it to 100% progress would misalign the endpoints.
         success_coordinates = _elapsed(node.success_samples)
         failure_coordinates = _elapsed(node.failure_samples)
         common_end = min(success_duration, failure_duration)

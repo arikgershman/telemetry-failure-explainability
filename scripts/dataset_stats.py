@@ -51,7 +51,7 @@ def run_stats(tree: PairedBehaviorTree) -> dict:
     succ = [s for node in tree.subtasks for s in node.success_samples]
     fail = [s for node in tree.subtasks for s in node.failure_samples]
     observed = [n.subtask.value for n in tree.subtasks if n.failure_observation_status == "observed"]
-    first = None  # stage where success and failure first diverge (earliest crossing)
+    first = None
     for node in tree.subtasks:
         div = node.deterministic_divergence
         if node.divergence_status == "computed" and div and div.first_divergence_timestamp is not None:
@@ -86,6 +86,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    # Pickup and transport reuse pair IDs, so the task is part of the join key.
     split_of = {(r["task"], r["pair_id"]): (s, str(r["initial_condition_id"]))
                 for s, rows in manifest["splits"]["splits"].items() for r in rows}
 
@@ -156,7 +157,6 @@ def main(argv=None) -> int:
     if example:
         (out / "example_pair.json").write_text(json.dumps(example, indent=1) + "\n")
 
-    # ---- LaTeX tables -------------------------------------------------------
     nice = {"position_error": "Position error", "orientation_error": "Orientation error",
             "inadequate_grip_strength": "Inadequate grip", "early_gripper_release": "Early release"}
     lines = [r"% Table: pairs per failure mode and split",

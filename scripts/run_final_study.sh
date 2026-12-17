@@ -1,14 +1,6 @@
 #!/usr/bin/env bash
 # One-time held-out test study on the lab GPU (RTX 5090 Alienware).
 #
-# Runs, in priority order, on the 200 test pairs (100 per task):
-#   rules-<task>        Baseline 1 (CPU rules, failure-only view)
-#   kernel              49,152-token fused-SDPA sanity probe (~3 s)
-#   adapter-<task>      main prompt + frozen R09 adapter      <- the final model
-#   base-main-<task>    main prompt, base model
-#   base-b2b3-<task>    Baselines 2 and 3, base model
-#   eval-*/summary      CPU scoring + results table (non-fatal if it fails here)
-#
 # Restart skips completed stages and retries interrupted stages. Use tmux so the
 # job survives disconnects:
 #   tmux new -s final 'bash run_final_study.sh'
@@ -98,7 +90,7 @@ run_stage() {
     tail -n 25 "$RESULTS/$name.log" | tee -a "$RESULTS/progress.log"
     return 1
   fi
-  # The LLM CLI publishes its manifest and outputs together in an atomic rename.
+  # An LLM stage uses its atomically published manifest as its restart marker.
   if [[ "$marker" == *.done ]]; then touch "$marker" || return 1; fi
   log "DONE  $name (exit $code, $((SECONDS - started)) s)"
 }
