@@ -1,5 +1,7 @@
 # R06 findings and review approach — November 22, 2026
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 The R06 return independently verifies: archive SHA-256 `84907f156b210d2c975fe6d05f884fa90ff4acdb41b31a5d34d0fc156ef90f42`, 231,897 bytes, all 21 extracted files matching exactly, runner exit 2 and passing input/source/artifact checks. **No length completed.** It stopped in the first shape's model setup, before reference, policy forward/backward or optimizer work. Peak allocated memory was about 5.41 GiB, with about 24.72 GiB driver-free after the failure and zero allocator OOMs. These measurements concern loading, not training capacity.
 
 The guard has a compatibility bug: it treats absent `hf_device_map` as proof of offload. A tiny real load under Transformers 5.23.0 reproduces the absent metadata on the single-device path. [The pinned loader source](https://raw.githubusercontent.com/huggingface/transformers/v5.23.0/src/transformers/modeling_utils.py) skips Accelerate dispatch when only one device is used. R06 did not save actual tensor devices, so its error message alone cannot prove offload. R07 records placements before checking and validates every actual parameter/buffer, the selected GPU, optional map consistency and offload hooks. CPU, disk, meta tensors and the wrong GPU remain refused. The guard is shared with genuine qualification and training to prevent the same failure later.

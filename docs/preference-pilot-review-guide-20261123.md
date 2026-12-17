@@ -1,5 +1,7 @@
 # Small DPO pilot: correction review
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 This is the next annotation task, after the completed R07 diagnostic ratings.
 Those ratings found weak evidence and causal support, plus substantial rubric
 disagreement. They did not collect preferred/less-preferred response pairs.

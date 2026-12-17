@@ -1,5 +1,7 @@
 # R06 genuine preference-review preparation
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 **November 22: hold bulk preference annotation.** No reviews have been completed. The [current approach](r06-findings-and-review-approach-20261122.md) starts with a small diagnostic pass over actual outputs, then improves candidate contrasts before committing the full review budget. Reviews are required before genuine reviewed-data optimization; the synthetic capacity retry can proceed independently. The packet and instructions below remain historical preparation evidence.
 
 The declared cohort contains **99 items: 80 train and 19 dev**. It preserves the original task/initial-condition grouping. Nine selected groups are complete; transport dev condition 0 contains 9/10 pairs, excluding `000310` under the approved fitting-pair policy. No test item is included.

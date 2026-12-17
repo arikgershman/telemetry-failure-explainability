@@ -24,7 +24,7 @@ tar -xzf dataset-v2-enriched-bt.tar.gz -C dataset-v2-restored
 tar -xzf dataset-v2-certification.tar.gz -C dataset-v2-restored
 ```
 
-From the cloned repository, install the package with `python -m pip install -e .`. Set `restored` to the absolute path of the extraction directory:
+From the cloned repository, use the environment in the [README setup](../README.md#reproduce-the-held-out-summary). Set `restored` to the absolute path of the extraction directory:
 
 ```bash
 restored=/absolute/path/to/dataset-v2-restored

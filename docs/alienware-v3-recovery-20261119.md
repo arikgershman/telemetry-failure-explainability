@@ -1,5 +1,7 @@
 # Alienware v3 recovery — Nov. 19, 2026
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 Use this procedure instead of the earlier v2 retry. Keep the failed outputs.
 The RTX 5090 has already passed all four fused-attention kernel cases with the
 math backend disabled; the reported prefix cases peaked at about 1.51–1.63 GB.

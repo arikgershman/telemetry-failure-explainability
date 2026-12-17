@@ -233,7 +233,7 @@ the checked-in files byte for byte.
 The Nov. 18 CPU foundation verification passed the full suite with **826 passed
 and 21 skipped** (15 archived-release checks and six opt-in real-physics checks).
 The persisted CPU integration run passed seven public CLI stages with four
-validated predictions and 10 PNG plots. See [the current acceptance receipt](../../../TODO.md#nov-18-cpu-foundation-acceptance-receipt)
+validated predictions and 10 PNG plots. See [the Nov. 18 acceptance receipt](../../../docs/archive/project-todo.md#earlier-nov-18-cpu-foundation-acceptance-receipt)
 for commands, artifact location, and scope. These checks do not complete
 real-producer, real-model, or release certification gates.
 

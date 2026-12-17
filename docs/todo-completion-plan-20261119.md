@@ -1,6 +1,8 @@
 # Execution plan: complete TODO.md
 
-Date: November 19, 2026. This is an implementation handoff, not a claim that the remaining work has run.
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
+Date: November 19, 2026. The [original workstream TODO](archive/project-todo.md) records the checklist referenced by this plan.
 
 ## 1. Objective and completion rules
 

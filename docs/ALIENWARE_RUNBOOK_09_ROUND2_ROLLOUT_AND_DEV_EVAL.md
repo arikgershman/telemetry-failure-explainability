@@ -1,5 +1,7 @@
 # R11: Round-2 On-Policy Train Rollouts (24 New) + 24-Case Dev Evaluation
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 R11 prepares the **on-policy R09 NF4 rollouts** needed for the Round-2 human
 correction review workbook (**24 brand-new unique train pairs + 4 brand-new
 unique dev pairs = 28 review items**), while simultaneously evaluating

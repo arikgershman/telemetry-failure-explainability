@@ -1,5 +1,7 @@
 # Alienware Ubuntu 24.04: inference only, evaluation on the Mac
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 **Nov. 19 update:** after applying the original full source archive, apply the
 [resident CUDA cache fix and updated bundles](alienware-inference-fix-20261119.md)
 before real generation. The `*-20261118` bundles below are the original

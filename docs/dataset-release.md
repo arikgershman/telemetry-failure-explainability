@@ -1,5 +1,7 @@
 # Dataset release restoration and certification
 
+> **Dataset v1 archive.** These instructions restore the October dataset. The final study used the later [certified dataset v2](../results/README.md#restore-and-verify-dataset-v2).
+
 The [dataset-v1 release](https://github.com/arikgershman/telemetry-failure-explainability/releases/tag/dataset-v1)
 contains the original `dataset_v1.zip` and two subsequently published clock
 sidecars. [The release lock](../configs/dataset-v1.json) pins asset IDs, HTTPS

@@ -1,5 +1,7 @@
 # Alienware R08: controlled allocator capacity retry
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 R07 verified actual optimizer/save/reload operations at 24,576 and 32,768 tokens, then failed during the 49,152-token policy forward/backward stage. The 57,344-token shape was not attempted. R08 preserves that model, runtime pins, NF4/BF16 settings, exact synthetic token shapes, 512-token completion, optimizer configuration, placement checks, stop-on-first-failure rule, and 45/60-minute cooperative/external compute bounds. No review annotations are needed for this synthetic pilot. It cannot qualify project training.
 
 The runner configures `PYTORCH_ALLOC_CONF=expandable_segments:True` before any model imports, removes the legacy alias and no-caching override, and records their inherited and effective values. The live allocator backend and pre-import environment are bound to the shape plan and return verifier. This tests fragmentation as a hypothesis; it does not assume the longer lengths will fit. PyTorch 2.14 documents the canonical variable, backward-compatible alias and expandable segments in its [allocator documentation](https://docs.pytorch.org/docs/2.14/notes/cuda.html#optimizing-memory-usage-with-pytorch-alloc-conf).

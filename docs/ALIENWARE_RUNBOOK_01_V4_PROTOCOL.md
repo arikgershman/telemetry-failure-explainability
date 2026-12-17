@@ -1,5 +1,7 @@
 # Alienware milestone 1: bounded v4 protocol comparison
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 R03 returned a verified memory-admission failure before generation. Preserve its directory and return archive. Use [the separately frozen R04 retry](ALIENWARE_RUNBOOK_02_R04_RETRY.md) for the next attempt.
 
 This milestone executes **75 HF requests**: three identical eight-pair / three-view cohorts, plus one longest fitting qualification request per arm. It uses the existing BF16 inference environment and cached weights. No training, test inputs, human annotations, package upgrades, or direct agent SSH execution are involved.

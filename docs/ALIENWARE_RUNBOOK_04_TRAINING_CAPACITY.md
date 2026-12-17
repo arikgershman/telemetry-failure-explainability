@@ -1,5 +1,7 @@
 # Alienware R06: bounded NF4 training-capacity pilot
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 **Historical run completed with a verified setup failure.** No length or optimizer operation completed. Use [the R07 retry](ALIENWARE_RUNBOOK_05_CAPACITY_RETRY.md) and [the November 22 findings](r06-findings-and-review-approach-20261122.md); preserve these executed R06 commands and artifacts.
 
 This is a **synthetic capacity experiment**, run while people review the R05 candidates. It performs at most four optimizer updates on arbitrary repeated token IDs. It produces no reviewed-data adapter or project-training qualification. Keep R05 and the inference environment intact. No test examples or model predictions enter this pilot.

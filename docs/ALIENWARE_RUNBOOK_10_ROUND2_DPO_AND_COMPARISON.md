@@ -1,5 +1,7 @@
 # R12: Round-2 QLoRA DPO Training (32 Train + 8 Dev) and 3-Way Dev Comparison
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 R12 trains a **fresh-from-base QLoRA DPO adapter** on the combined **Round-1 + Round-2 human-reviewed preferences** (**32 unique train pairs + 8 unique dev pairs = 40 unique prompts**, zero overlap, zero test data), then evaluates both **Pre-DPO Base (`dev-control`, adapter disabled)** and **Round-2 DPO (`dev-after`, adapter enabled)** across **all 24 unique fitting dev prompts** (covering 100% of the 48 fitting dev pairs from the certified 100-pair `dev` split).
 
 After returning the archive to your Mac, `verify_round2_train.py` independently verifies every training, qualification, and inference receipt and generates the complete **3-way comparison**:

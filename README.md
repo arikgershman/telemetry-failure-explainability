@@ -1,14 +1,20 @@
 # Telemetry-Driven Abductive Reasoning for Natural Language Explanations of Robotics Failures
 
-Given telemetry from a failed robot episode, can a model identify what went wrong and at which subtask? This project simulates pickup and transport with a MuJoCo Panda arm, compresses paired success and failure traces into behavior trees, and compares diagnoses from rules and language models.
+This project tests whether telemetry can identify what went wrong during a robot episode and at which subtask. The pipeline simulates pickup and transport with a MuJoCo Panda arm, compresses paired success and failure traces into behavior trees, and compares diagnoses from rules and language models.
 
-**Held-out result.** Of 200 pairs, the failure-only LLM and the divergence-aware LLM with the R09 adapter each diagnosed both the failure mode and subtask correctly on 33 (16.5%). The same divergence-aware prompt with the base model scored 31/200. The denominator includes abstentions and inputs that exceeded the context budget. [Final report](results/r14-held-out/REPORT.md) · [Results table](results/r14-held-out/summary.md) · [Per-pair outcomes](results/r14-held-out/pairs.csv)
+**Held-out result.** The failure-only LLM and the divergence-aware LLM with the R09 adapter each identified both the failure mode and subtask correctly on 33 of 200 pairs (16.5%). The divergence-aware base model scored 31/200. All 200 pairs are in each denominator, including abstentions and context-budget rejections. The study checked cited telemetry automatically. Human explanation ratings are unavailable for this held-out set.
+
+- **Results.** [Held-out study report](results/r14-held-out/REPORT.md) · [Five-condition results table](results/r14-held-out/summary.md) · [Predictions and per-pair outcomes](results/r14-held-out/README.md) · [Development results](results/README.md)
+- **Dataset.** [Certified dataset v2 and CPU archive](https://github.com/arikgershman/telemetry-failure-explainability/releases/tag/dataset-v2) · [Restore and verify the dataset](results/README.md#restore-and-verify-dataset-v2)
+- **Code and methods.** [Documentation index](docs/README.md) · [Pipeline walkthrough](docs/telemetry-pipeline.md)
 
 ## Reproduce the held-out summary
 
-From the repository root, install the CPU dependencies with Python 3.10 or newer on macOS or Linux.
+These commands use Python 3.10 or newer on macOS or Linux. The CPU check uses the saved study artifacts and runs without model weights or MuJoCo assets. If you already have a checkout, start in its root and skip the first two lines.
 
 ```bash
+git clone https://github.com/arikgershman/telemetry-failure-explainability.git
+cd telemetry-failure-explainability
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
@@ -33,7 +39,7 @@ Run the following in the same terminal. It downloads the 453 KiB R14 archive, ch
 )
 ```
 
-This check runs on a CPU. Generating new model predictions requires the pinned Llama base model, the frozen R09 adapter, and the GPU setup recorded in the [study specification](results/r14-held-out/study_spec.json) and [study runner](scripts/run_final_study.sh).
+Fresh GPU inference requires separate access to the pinned Llama base model and the frozen R09 adapter weights. The public release provides saved outputs and scoring inputs. The exact model revision and adapter hash are in the [study specification](results/r14-held-out/study_spec.json).
 
 ## Verify the pipeline and dataset
 
@@ -50,6 +56,4 @@ python -m pip install torch transformers accelerate
 python -m pytest -q
 ```
 
-- **Full dataset.** Dataset v2 contains 1,000 pairs grouped by initial condition into 700 train, 100 development, and 200 test pairs. The release includes the raw telemetry, enriched behavior trees, splits, and certification evidence. [Release downloads](https://github.com/arikgershman/telemetry-failure-explainability/releases/tag/dataset-v2) · [Restore and verify](results/README.md#restore-and-verify-dataset-v2)
-- **Development results.** Inspect the dataset statistics, adapter comparisons, and per-case development scores alongside the final evaluation. [Results index](results/README.md)
-- **Implementation.** Follow a sample from CSV through compression, divergence, prediction, and scoring. [Pipeline walkthrough](docs/telemetry-pipeline.md) · [Parser](src/telemetry_reasoning/parser/README.md) · [Models and prompts](src/telemetry_reasoning/models/README.md)
+Dataset v2 contains 1,000 pairs grouped by initial condition into 700 training, 100 development, and 200 test pairs. Use the manifests bundled with the release for the final study. [Dataset v2 restore instructions](results/README.md#restore-and-verify-dataset-v2)

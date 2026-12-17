@@ -1,5 +1,7 @@
 # R10: R09 Adapter Recovery and Matched Before/After Dev Inference
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 Run R09 (`runs/dpo-pilot-20261123-r09/`) completed all 12 QLoRA DPO updates
 (8 reviewed train pairs × 3 passes = 24 pair exposures; 256 updated BF16 LoRA
 tensors; frozen-reference checks and save/reload logit & tensor byte checks

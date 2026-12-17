@@ -1,5 +1,7 @@
 # Nov. 19 Alienware inference fix
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 > Historical v2 procedure. The later retry exposed genuine CUDA OOMs, truncated responses and invalid citations. Use the [v3 recovery and measured qualification workflow](alienware-v3-recovery-20261119.md) for the next run. The earlier observations below describe the first smoke only.
 
 The first fresh real-model smoke loaded weights and generated responses. Its

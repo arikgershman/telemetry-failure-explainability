@@ -1,5 +1,7 @@
 # Track 5 LLM harness, prompt baselines, and inference verification
 
+> **Track 5 development record.** The milestones and laptop constraints below describe the November runs. The later [held-out study](../../../results/r14-held-out/REPORT.md) evaluated the frozen base and R09 adapter. See the [submission README](../../../README.md#reproduce-the-held-out-summary) for CPU verification.
+
 Track 5 provides one model adapter, an offline stub, and controlled prompt
 views. The Nov. 6 extension supports batched HF inference, records raw model
 completions, validates structured predictions against observed telemetry, and

@@ -1,5 +1,7 @@
 # R09: reviewed DPO and matched before/after dev evaluation
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 This is a real preference-training experiment, following R08's successful
 49,152-token synthetic workload. It is staged while the new correction reviews
 are pending. The stage contains no training preferences and cannot launch.

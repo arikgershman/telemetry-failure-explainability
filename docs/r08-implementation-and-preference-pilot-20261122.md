@@ -1,5 +1,7 @@
 # R08 implementation and first correction pilot — November 22, 2026
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 Historical preparation record. The November 23 [R08 findings and DPO readiness](r08-findings-and-dpo-readiness-20261123.md) supersede the pending-return status and the unreviewed 57,344-budget draft below.
 
 The implementation supports two parallel activities: a user-executed synthetic allocator retry and a draft eight-train/four-dev correction packet. Neither creates human preferences, admits project training, changes original grouped splits, or opens held-out model results. Existing R06/R07 packets, user diagnostic annotations and returned evidence remain untouched.

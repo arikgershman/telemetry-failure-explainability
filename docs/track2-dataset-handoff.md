@@ -1,5 +1,7 @@
 # Track 2 dataset handoff
 
+> **Dataset v1 handoff.** The open certification gates on this page refer to the October archive. The final held-out study used [certified dataset v2](../results/README.md#restore-and-verify-dataset-v2).
+
 November 20 integration: upstream `3cb4e04` contributes an independent sampled
 object-goal audit and recovered-clock arithmetic checks. They remain available
 as diagnostics. Sampled endpoints are not exact terminal states, and origins

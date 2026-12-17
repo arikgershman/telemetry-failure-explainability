@@ -1,5 +1,7 @@
 # Production parser v1
 
+> **Dataset v1 parser record.** For the enriched behavior trees used in the final study, see the [dataset v2 certification record](dataset-v2-certification-20261120.md) and [release downloads](../results/README.md#restore-and-verify-dataset-v2).
+
 The Nov. 18 CPU production gate applies a versioned compression configuration
 to every stored v1 pair and enriches all observed stages with deterministic
 divergence. It preserves unavailable failure suffixes and the archive's

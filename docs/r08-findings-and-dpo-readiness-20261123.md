@@ -1,5 +1,7 @@
 # R08 return, diagnostic feedback and the first reviewed-data pilot
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 We can prepare a small DPO experiment now, but the completed diagnostic files
 contain **zero DPO preference pairs**. The earlier diagnostic packets asked for
 absolute rubric scores, not a preferred correction versus a rejected response.

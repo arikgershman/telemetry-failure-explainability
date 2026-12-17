@@ -1,5 +1,7 @@
 # R04 real GPU protocol results — November 20, 2026
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 The constrained byte protocol completed real HF inference on both input representations. All **75 actual GPU requests** were returned: 72 cohort requests plus three longest-request qualifications. Every completion, prediction, failure and abstention remains in the evidence. These are eight context-selected physical pairs with three correlated prompt variants per arm, not 24 independent study cases.
 
 ## Integrity and execution

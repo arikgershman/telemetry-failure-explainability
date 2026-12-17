@@ -1,5 +1,7 @@
 # Alienware milestone R05: certified v2 development and train candidates
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 R05 has completed and its return independently verifies. All 349 planned generations are accounted for, and all 33 context refusals remain in scoring. See [the results and next requirements](progress-and-r05-results-20261121.md). The commands below preserve the executed runbook; do not rerun this milestone.
 
 R04 passed constrained execution on the bounded smoke; see [the measured results](gpu-r04-results-20261120.md). This stage uses the same BF16 columnar v4 settings on certified dataset-v2. It is development and prospective candidate collection, with no test inference, training, NF4 package installation, or annotation claims.

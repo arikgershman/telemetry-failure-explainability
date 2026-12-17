@@ -1,5 +1,7 @@
 # R13: Step-A Diagnostic — Length-Normalized RPO + Structured-Header Weighting (32 Train + 8 Dev)
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 R13 is a **controlled objective ablation** on the **exact byte-identical R12 reviewed dataset** (**32 unique train pairs + 8 unique dev pairs**, zero data drift, zero new annotations, zero test data), evaluated across **all 24 unique fitting dev prompts** (covering 100% of the 48 fitting dev pairs from the certified 100-pair `dev` split).
 
 ## What Changed vs R12 (and Why)

@@ -1,5 +1,7 @@
 # Original dataset-v1 evidence request (unsent)
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 The [GitHub release](https://github.com/arikgershman/telemetry-failure-explainability/releases/tag/dataset-v1)
 was checked on November 19. Its three asset SHA-256 digests match the local archive
 and the two published clock sidecars. The archive contains 2,000 traces, two

@@ -1,5 +1,7 @@
 # Integration readiness after cross-agent reconciliation — November 20, 2026
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 Updated November 21: R05 independently verifies **349 real HF generations** (267 dev, 80 train candidates, two qualifications), with every one of 33 expected context refusals retained. Dev generation acceptance passes; full-cohort model acceptance remains false because eleven pairs per LLM variant cannot fit. There are no response-validation errors, unexplained generation failures or missing predictions. See [the current R05 results and three-day progress report](progress-and-r05-results-20261121.md).
 
 Main answers 60/100 dev pairs and gets the joint mode/subtask label correct on 15/100. Its +4-point lead over failure-only Baseline 2 has a grouped paired 95% interval of −3 to +10 points; a reliable advantage is not established. Genuine review, target-GPU training qualification, reviewed optimization, matched adapter evaluation, the sealed held-out study and final peer review remain open.

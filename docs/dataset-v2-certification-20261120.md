@@ -1,6 +1,6 @@
 # Dataset v2 Certification, Enriched BTs (`production-v2-20261120`), and Token-Budget Audit (2026-11-20)
 
-This note records the completed simulation certification of `dataset-v2`, grouped dev compression selection, enriched behavior tree publication, and lossless prompt token-budget measurements. Mechanical replay certification and lossless BT production cover all splits. Held-out `test` model predictions and human decisions remain unopened, and test data were not used for method selection.
+This November 20 record covers simulation certification, grouped development-set compression selection, enriched behavior tree production, and lossless prompt token-budget measurements. Mechanical replay certification and lossless BT production covered all splits. The test split was reserved for the later held-out evaluation. [Download and verify dataset v2](../results/README.md#restore-and-verify-dataset-v2) · [December 16 held-out results](../results/r14-held-out/REPORT.md)
 
 ## 1. Raw Dataset & Certification (`dataset-v2`)
 

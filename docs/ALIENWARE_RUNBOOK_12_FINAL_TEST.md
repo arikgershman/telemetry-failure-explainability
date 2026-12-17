@@ -1,5 +1,7 @@
 # R14: Final Held-Out Test Study (frozen R09 model)
 
+> **R14 lab execution record.** The frozen study ran on December 16, 2026. The commands below record the lab setup. For the published outcomes and a CPU check using public artifacts, see the [held-out study report](../results/r14-held-out/REPORT.md) and [verification instructions](../README.md#reproduce-the-held-out-summary).
+
 One-time evaluation of the frozen model on the **200 held-out test pairs**
 (100 `pick_up_object`, 100 `transport_object`). Nothing from the test split has
 been used for annotation, training, tuning or checkpoint selection. **Run it

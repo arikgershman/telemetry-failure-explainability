@@ -1,5 +1,7 @@
 # Round-2 DPO expansion: on-policy correction review (24 new train + 4 new dev)
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 This is the second correction-review round, following the verified R09/R10 pilot
 (`runs/dpo-eval-20261125-r10/`). Your 8 Round-1 reviewed train pairs and 4 Round-1
 reviewed dev pairs remain valid and will be combined with these new decisions

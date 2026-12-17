@@ -1,5 +1,7 @@
 # Track 5 Nov. 6 acceptance receipt
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 Completed and verified on November 16, 2026. This receipt covers Baseline 2 and
 Baseline 3 inference/output acceptance. Main-model inference, DPO formatting,
 training, and the full comparative study remain later work.

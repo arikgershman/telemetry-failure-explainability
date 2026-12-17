@@ -1,5 +1,7 @@
 # Completion implementation status
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 Updated November 21, 2026. Execution follows the original
 [plan](todo-completion-plan-20261119.md) and its immutable checkbox map. This is
 an in-progress evidence ledger, not a declaration that the study is complete.

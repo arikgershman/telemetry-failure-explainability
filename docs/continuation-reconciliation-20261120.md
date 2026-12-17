@@ -1,5 +1,7 @@
 # Cross-agent implementation reconciliation — November 20, 2026
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 The original completion plan and JSON checkbox map remain the acceptance baseline. The additional Antigravity plan was read from the user's supplied local path. Its preferences are carried forward: lossless columnar inputs; a separately qualified NF4/BF16 QLoRA candidate; real human annotations; and user-executed, checksummed Alienware runbooks. No direct SSH execution is used for this continuation.
 
 The incoming checkout at `00fb97a` was preserved before edits in `runs/continuation-20261120-r02/incoming-source.tar.gz`, with a 247-file SHA-256 inventory. Prior implementation commits, original dataset-v1, historical GPU runs, model caches, and blank review packets were retained.

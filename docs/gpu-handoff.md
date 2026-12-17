@@ -1,5 +1,7 @@
 # CPU completion and GPU handoff
 
+> **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
+
 The CPU work selects compression using dev data, publishes all 1,000 enriched
 BTs, verifies fresh physical executions, validates the preference formatter,
 and freezes exact-tokenized inference inputs. Stub responses establish pipeline

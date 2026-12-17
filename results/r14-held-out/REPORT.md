@@ -2,7 +2,7 @@
 
 **The frozen R09 model identified both the failure mode and the failed subtask in 33 of 200 pairs (16.5%).** It gained two correct diagnoses over the same prompt without the adapter and tied the failure-only LLM. The strongest result was subtask identification on inputs that fit. Diagnosing the cause remained difficult even when the model located the failure correctly.
 
-The returned study is complete. All 200 pairs are present in all five conditions. A local CPU rescore reproduced both summary files exactly and all four metrics reports after normalizing only the absolute results-directory prefix. No additional GPU evaluation is needed.
+All 200 pairs are present in all five conditions. A local CPU rescore reproduced both summary files exactly and all four metrics reports after normalizing the absolute results-directory prefix. The public CPU bundle reproduces the summary using the saved metrics, predictions, and token counts. [Reproduce the published summary](../../README.md#reproduce-the-held-out-summary)
 
 ## Full test set
 
