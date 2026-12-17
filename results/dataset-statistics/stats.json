@@ -1,0 +1,358 @@
+{
+  "n_pairs": 1000,
+  "by_task": {
+    "pick_up_object": {
+      "split_pairs": {
+        "test": 100,
+        "train": 350,
+        "dev": 50
+      },
+      "split_groups": {
+        "train": 35,
+        "dev": 5,
+        "test": 10
+      },
+      "mode_by_split": {
+        "position_error": {
+          "train": 90,
+          "dev": 10,
+          "test": 25
+        },
+        "orientation_error": {
+          "train": 90,
+          "dev": 10,
+          "test": 25
+        },
+        "inadequate_grip_strength": {
+          "train": 85,
+          "dev": 15,
+          "test": 25
+        },
+        "early_gripper_release": {
+          "train": 85,
+          "dev": 15,
+          "test": 25
+        }
+      },
+      "failed_subtask_by_mode": {
+        "position_error": {
+          "approach": 60,
+          "align": 65
+        },
+        "orientation_error": {
+          "align": 66,
+          "approach": 59
+        },
+        "inadequate_grip_strength": {
+          "lift": 125
+        },
+        "early_gripper_release": {
+          "lift": 125
+        }
+      },
+      "perturbation_param_by_mode": {
+        "position_error": {
+          "position_offset_m": 125
+        },
+        "orientation_error": {
+          "orientation_offset_rad": 125
+        },
+        "inadequate_grip_strength": {
+          "gripper_ctrl_min": 125
+        },
+        "early_gripper_release": {
+          "release_command": 125
+        }
+      },
+      "success_duration_s": {
+        "n": 500,
+        "min": 5.36,
+        "median": 5.44,
+        "mean": 5.4356,
+        "p90": 5.48,
+        "max": 5.5
+      },
+      "failure_duration_s": {
+        "n": 500,
+        "min": 9.22,
+        "median": 9.58,
+        "mean": 12.45504,
+        "p90": 17.5,
+        "max": 17.5
+      },
+      "success_kept_samples": {
+        "n": 500,
+        "min": 59,
+        "median": 62.0,
+        "mean": 61.7,
+        "p90": 63,
+        "max": 66
+      },
+      "failure_kept_samples": {
+        "n": 500,
+        "min": 16,
+        "median": 66.0,
+        "mean": 95.274,
+        "p90": 344,
+        "max": 456
+      },
+      "success_raw_rows": {
+        "n": 500,
+        "min": 269,
+        "median": 273.0,
+        "mean": 272.78,
+        "p90": 275,
+        "max": 276
+      },
+      "failure_raw_rows": {
+        "n": 500,
+        "min": 462,
+        "median": 480.0,
+        "mean": 623.752,
+        "p90": 876,
+        "max": 876
+      },
+      "tokens_baseline_2": {
+        "n": 500,
+        "min": 7170,
+        "median": 26238.0,
+        "mean": 36541.774,
+        "p90": 126188,
+        "max": 166943
+      },
+      "tokens_baseline_3": {
+        "n": 500,
+        "min": 29686,
+        "median": 49547.0,
+        "mean": 60054.794,
+        "p90": 150132,
+        "max": 190144
+      },
+      "tokens_main": {
+        "n": 500,
+        "min": 29914,
+        "median": 50155.0,
+        "mean": 60484.538,
+        "p90": 150446,
+        "max": 190459
+      },
+      "failure_truncated_pairs": 185,
+      "first_divergence_in_failed_stage": {
+        "n_with_divergence": 500,
+        "n_no_divergence_reported": 0,
+        "matches_labelled_failed_subtask": 500,
+        "by_mode": {
+          "position_error": {
+            "n": 125,
+            "match": 125
+          },
+          "orientation_error": {
+            "n": 125,
+            "match": 125
+          },
+          "inadequate_grip_strength": {
+            "n": 125,
+            "match": 125
+          },
+          "early_gripper_release": {
+            "n": 125,
+            "match": 125
+          }
+        }
+      },
+      "fits_49k": {
+        "baseline_2": {
+          "train": "303/350",
+          "dev": "46/50",
+          "test": "85/100"
+        },
+        "baseline_3": {
+          "train": "86/350",
+          "dev": "12/50",
+          "test": "21/100"
+        },
+        "main": {
+          "train": "86/350",
+          "dev": "12/50",
+          "test": "21/100"
+        }
+      }
+    },
+    "transport_object": {
+      "split_pairs": {
+        "test": 100,
+        "train": 350,
+        "dev": 50
+      },
+      "split_groups": {
+        "train": 35,
+        "dev": 5,
+        "test": 10
+      },
+      "mode_by_split": {
+        "position_error": {
+          "train": 89,
+          "dev": 14,
+          "test": 22
+        },
+        "orientation_error": {
+          "train": 89,
+          "dev": 14,
+          "test": 22
+        },
+        "inadequate_grip_strength": {
+          "train": 86,
+          "dev": 11,
+          "test": 28
+        },
+        "early_gripper_release": {
+          "train": 86,
+          "dev": 11,
+          "test": 28
+        }
+      },
+      "failed_subtask_by_mode": {
+        "position_error": {
+          "reach_target": 125
+        },
+        "orientation_error": {
+          "move_along_path": 73,
+          "reach_target": 52
+        },
+        "inadequate_grip_strength": {
+          "maintain_grasp": 125
+        },
+        "early_gripper_release": {
+          "move_along_path": 125
+        }
+      },
+      "perturbation_param_by_mode": {
+        "position_error": {
+          "position_offset_m": 125
+        },
+        "orientation_error": {
+          "orientation_offset_rad": 125
+        },
+        "inadequate_grip_strength": {
+          "gripper_ctrl_min": 125
+        },
+        "early_gripper_release": {
+          "release_command": 125
+        }
+      },
+      "success_duration_s": {
+        "n": 500,
+        "min": 4.18,
+        "median": 4.18,
+        "mean": 4.1884,
+        "p90": 4.2,
+        "max": 4.2
+      },
+      "failure_duration_s": {
+        "n": 500,
+        "min": 0.22,
+        "median": 2.34,
+        "mean": 5.89412,
+        "p90": 21.38,
+        "max": 22.12
+      },
+      "success_kept_samples": {
+        "n": 500,
+        "min": 48,
+        "median": 50.0,
+        "mean": 50.02,
+        "p90": 51,
+        "max": 51
+      },
+      "failure_kept_samples": {
+        "n": 500,
+        "min": 11,
+        "median": 38.5,
+        "mean": 71.536,
+        "p90": 349,
+        "max": 403
+      },
+      "success_raw_rows": {
+        "n": 500,
+        "min": 210,
+        "median": 210.0,
+        "mean": 210.42,
+        "p90": 211,
+        "max": 211
+      },
+      "failure_raw_rows": {
+        "n": 500,
+        "min": 12,
+        "median": 118.0,
+        "mean": 295.706,
+        "p90": 1070,
+        "max": 1107
+      },
+      "tokens_baseline_2": {
+        "n": 500,
+        "min": 5041,
+        "median": 15502.5,
+        "mean": 26983.12,
+        "p90": 124571,
+        "max": 143715
+      },
+      "tokens_baseline_3": {
+        "n": 500,
+        "min": 23165,
+        "median": 34396.0,
+        "mean": 45907.48,
+        "p90": 143497,
+        "max": 162237
+      },
+      "tokens_main": {
+        "n": 500,
+        "min": 23372,
+        "median": 34743.0,
+        "mean": 46216.548,
+        "p90": 143886,
+        "max": 162627
+      },
+      "failure_truncated_pairs": 323,
+      "first_divergence_in_failed_stage": {
+        "n_with_divergence": 500,
+        "n_no_divergence_reported": 0,
+        "matches_labelled_failed_subtask": 500,
+        "by_mode": {
+          "position_error": {
+            "n": 125,
+            "match": 125
+          },
+          "orientation_error": {
+            "n": 125,
+            "match": 125
+          },
+          "inadequate_grip_strength": {
+            "n": 125,
+            "match": 125
+          },
+          "early_gripper_release": {
+            "n": 125,
+            "match": 125
+          }
+        }
+      },
+      "fits_49k": {
+        "baseline_2": {
+          "train": "314/350",
+          "dev": "43/50",
+          "test": "91/100"
+        },
+        "baseline_3": {
+          "train": "265/350",
+          "dev": "36/50",
+          "test": "80/100"
+        },
+        "main": {
+          "train": "263/350",
+          "dev": "36/50",
+          "test": "78/100"
+        }
+      }
+    }
+  }
+}

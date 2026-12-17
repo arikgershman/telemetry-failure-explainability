@@ -1,0 +1,32 @@
+% Table: pairs per failure mode and split
+\begin{table}[t]\centering\small
+\begin{tabular}{llrrrr}\hline
+Task & Failure mode & Train & Dev & Test & Failed stage(s) \\ \hline
+pick up & Position error & 90 & 10 & 25 & align (65), approach (60) \\
+ & Orientation error & 90 & 10 & 25 & align (66), approach (59) \\
+ & Inadequate grip & 85 & 15 & 25 & lift (125) \\
+ & Early release & 85 & 15 & 25 & lift (125) \\
+\hline
+transport & Position error & 89 & 14 & 22 & reach target (125) \\
+ & Orientation error & 89 & 14 & 22 & move along path (73), reach target (52) \\
+ & Inadequate grip & 86 & 11 & 28 & maintain grasp (125) \\
+ & Early release & 86 & 11 & 28 & move along path (125) \\
+\hline
+\end{tabular}
+\caption{Paired success/failure runs per failure mode and split, with the stage the fault was injected in.}
+\label{tab:data-modes}\end{table}
+
+% Table: trace length, compression and prompt size (medians)
+\begin{table}[t]\centering\small
+\begin{tabular}{lrr}\hline
+ & Pick up & Transport \\ \hline
+Success run length (s) & 5.4 & 4.2 \\
+Raw rows per success run & 273 & 210 \\
+Kept samples per success run & 62 & 50 \\
+Kept samples per failure run & 66 & 38 \\
+Prompt tokens, B2 (failure only) & 26,238 & 15,502 \\
+Prompt tokens, B3 (paired) & 49,547 & 34,396 \\
+Prompt tokens, main (paired + div.) & 50,155 & 34,743 \\
+\hline\end{tabular}
+\caption{Median trace length, compression and prompt size per task (Llama-3.1 tokenizer).}
+\label{tab:data-size}\end{table}

@@ -7,18 +7,14 @@ splits, a failure-only rule baseline, and a shared Hugging Face harness for thre
 prompt variants. A CPU integration smoke exercises these interfaces using fresh
 synthetic telemetry and explicitly labeled stub predictions.
 
-Production compression is selected and all 1,000 archived pairs have enriched
-BTs. CPU workflows cover real physics, the training formatter, and exact-tokenized
-GPU preparation. Real main-model smoke execution is independently verified:
-24 HF requests on eight real pairs completed, and all 28 Mac evaluation artifacts
-match their hashes. All 24 LLM outputs abstained and reached the explanation cap;
-this establishes execution, with zero diagnostic coverage. Explanation review,
-reviewed preferences, GPU optimization, the held-out study, and archived dataset
-certification remain open. See [implementation status](docs/completion-status-20261119.md),
-[TODO.md](TODO.md), and the [GPU handoff](docs/gpu-handoff.md).
+The project evaluated five conditions on 200 held-out pairs from the certified
+1,000-pair simulation dataset. The failure-only LLM and the paired model with the
+frozen R09 adapter each correctly identified both the failure mode and the
+failed subtask on 33 of 200 pairs.
 
-A separately recorded [dataset-v2 is now certified](docs/dataset-v2-certification-20261120.md),
-with 1,000 enriched BTs and unchanged grouped splits. The [cross-agent reconciliation](docs/continuation-reconciliation-20261120.md) records current corrections, lossless context limits and remaining GPU/human gates.
+- [Final held-out study](results/r14-held-out/REPORT.md) with [summary table](results/r14-held-out/summary.csv), predictions, per-pair outcomes, and evaluation metrics.
+- [Development results and dataset statistics](results/README.md) with instructions for reproducing the final summary on a CPU.
+- [Dataset v2 release](https://github.com/arikgershman/telemetry-failure-explainability/releases/tag/dataset-v2) with raw telemetry, enriched behavior trees, grouped splits, and certification evidence. See the [restore and verification instructions](results/README.md#restore-and-verify-dataset-v2).
 
 ## Quick start
 

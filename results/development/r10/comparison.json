@@ -1,0 +1,2532 @@
+{
+  "schema_version": 1,
+  "kind": "paired_small_dpo_pilot",
+  "split": "dev",
+  "test_data_used": false,
+  "status": "compared",
+  "comparison_valid": true,
+  "explanation_quality_improvement_established": false,
+  "statistical_improvement_established": false,
+  "n_pairs": 4,
+  "n_groups": 2,
+  "inputs": {
+    "dataset_manifest": {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/dataset_manifest.json",
+      "sha256": "fa133810dcd7d20aba65ef9a8fee03151ef0bae2c522451ff6455ca92414d528",
+      "size_bytes": 53903185
+    },
+    "cohort": {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/cohort.json",
+      "sha256": "0898c899cf29b7513477dd46d294b1551a4af5bfdbceea35703f671ef8ae51e9",
+      "size_bytes": 8238
+    },
+    "adapter_spec": {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter_spec.json",
+      "sha256": "6e238211fce0cfe69c36cf5b02e662b6b8f995ff9ee4f5a73a7002d7800393f2",
+      "size_bytes": 55039
+    }
+  },
+  "sources": [
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/dataset_manifest.json",
+      "sha256": "fa133810dcd7d20aba65ef9a8fee03151ef0bae2c522451ff6455ca92414d528",
+      "size_bytes": 53903185
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/cohort.json",
+      "sha256": "0898c899cf29b7513477dd46d294b1551a4af5bfdbceea35703f671ef8ae51e9",
+      "size_bytes": 8238
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter_spec.json",
+      "sha256": "6e238211fce0cfe69c36cf5b02e662b6b8f995ff9ee4f5a73a7002d7800393f2",
+      "size_bytes": 55039
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/training_config.yaml",
+      "sha256": "7e27b6509422ee16604b9b4b84741f0fd6d87d07c77e863852a8741c0c5435ce",
+      "size_bytes": 693
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/training_data_manifest.json",
+      "sha256": "20ceb8881eed818b89226b96a08f882ae8aec6970f746af7f9e2ee788737e753",
+      "size_bytes": 9922
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/training_qualification.json",
+      "sha256": "30027b176e6a6004f98391c378bb579b0fdb0772b248c2d3fe8f1f7c4ba5565f",
+      "size_bytes": 67017
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/ref_log_probs.json",
+      "sha256": "2bf18276f728ca0dc8faa5885e30eb72e0821357820238ce63d157db0ba36cf8",
+      "size_bytes": 2591
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/llm_config.yaml",
+      "sha256": "02024b32d077d8e3d7d22b87598ed4a5e25dddc25d1502bf2eae8f3edaa8b286",
+      "size_bytes": 591
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter/README.md",
+      "sha256": "35c3dbb862b1aacdb3f8f1f1d111189ec35ddaad1515f66a8a64262d90d33330",
+      "size_bytes": 5218
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter/adapter_config.json",
+      "sha256": "98acd69d0732ee2fb022da54e1b35438bcacebfdc88fd7971952a15cc675c49f",
+      "size_bytes": 1177
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter/adapter_model.safetensors",
+      "sha256": "0641229b9cc6c3d42c552c101452338f8229a77fa3e3a093904d47e71ab3b439",
+      "size_bytes": 27297544
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/tokenizer/chat_template.jinja",
+      "sha256": "e10ca381b1ccc5cf9db52e371f3b6651576caee0a630b452e2816b2d404d4b65",
+      "size_bytes": 4614
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/tokenizer/tokenizer.json",
+      "sha256": "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b",
+      "size_bytes": 17209920
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/tokenizer/tokenizer_config.json",
+      "sha256": "4df2081b177e94b341bee23537686b7271acd3ae7193c7671218bc5b203135ea",
+      "size_bytes": 353
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/training_run_manifest.json",
+      "sha256": "a416616a4200811766b8d92dcc5cc867874ee6cd86e22a87567fc992d5b0c507",
+      "size_bytes": 61917
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/pick_up_object/run_manifest.json",
+      "sha256": "e64165d9ae50f1b272012b7894528c97788555612351f5a1b06256a40eafce42",
+      "size_bytes": 21475
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/pick_up_object/main.jsonl",
+      "sha256": "75b6b95d6256fa6fde0a279742263eb5ef2248e9b5e249348e15a9098e69c96b",
+      "size_bytes": 910
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/pick_up_object/completions.jsonl",
+      "sha256": "08264435f1a60f466f308c1dbd3878e3f6103fc170aa2ce1fc1d8e19135dc13a",
+      "size_bytes": 154560
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/evaluation/pick_up_object/bt/pair_000005_bt.json",
+      "sha256": "6df2e3c0b563e6a127ff16a03f4181902f35e03b293d4038fe808339dd11a1fd",
+      "size_bytes": 154310
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/evaluation/pick_up_object/bt/pair_000010_bt.json",
+      "sha256": "acc1df6d3e51334714308b11099e979144c0a3adb3725e95c60ed83a54459f34",
+      "size_bytes": 148920
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/pick_up_object/run_manifest.json",
+      "sha256": "c6b083f2c8f1289a834b9ca9fb7ac854ed6227ce1cb66188bfe6ff519eb92dd4",
+      "size_bytes": 21447
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/pick_up_object/main.jsonl",
+      "sha256": "8e77dc79999428575bd7797e4aa5d6b4d16e836b5f882c52c09dd8354299a895",
+      "size_bytes": 1650
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/pick_up_object/completions.jsonl",
+      "sha256": "3c89796858cccf4566a4a25cb7b0600154be909c0790d9ed2145901bdcb4ad35",
+      "size_bytes": 155341
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/pick_up_object/run_manifest.json",
+      "sha256": "926da915e2968c81d1cb6fb2e3a49c6f2da4238f08f236dd55102f59cf6197da",
+      "size_bytes": 19759
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/pick_up_object/main.jsonl",
+      "sha256": "75b6b95d6256fa6fde0a279742263eb5ef2248e9b5e249348e15a9098e69c96b",
+      "size_bytes": 910
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/pick_up_object/completions.jsonl",
+      "sha256": "08264435f1a60f466f308c1dbd3878e3f6103fc170aa2ce1fc1d8e19135dc13a",
+      "size_bytes": 154560
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/transport_object/run_manifest.json",
+      "sha256": "8e16df9a08e77ade230f2328164bafd3b9aea54545d209f85c20b7d3bd513fe5",
+      "size_bytes": 21495
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/transport_object/main.jsonl",
+      "sha256": "bfe02b6a30e7056e99bdd7083bcb21e80d047be943b350d906f34c058d0b5262",
+      "size_bytes": 1458
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/transport_object/completions.jsonl",
+      "sha256": "625ca5abe02347fe4303daf43efc5ecc58603521fb30dd856e552b44d6144722",
+      "size_bytes": 124618
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/evaluation/transport_object/bt/pair_000096_bt.json",
+      "sha256": "19dc525476e3a405f02201f7a19080c5fef639c997717a3adc4adf34574ef692",
+      "size_bytes": 126853
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/evaluation/transport_object/bt/pair_000122_bt.json",
+      "sha256": "67af9d3edbe0a4bd0afe9571fac55e822525942c324a0bc0c3855a3616e8ef92",
+      "size_bytes": 112075
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/transport_object/run_manifest.json",
+      "sha256": "696defb6e672a079009f4f9dd41eda3cd52c912013d9010bbc0ed4cf07878f8b",
+      "size_bytes": 21490
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/transport_object/main.jsonl",
+      "sha256": "a92dd4c6c39badf3a1d4c245685209e98208da0936442ab7b098941efcdeee83",
+      "size_bytes": 1505
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/transport_object/completions.jsonl",
+      "sha256": "aefdb3fe24051583d11ea8df5712e2bd113e2e9bc4ccefa7a1941fb5341c84f6",
+      "size_bytes": 124665
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/transport_object/run_manifest.json",
+      "sha256": "6616b76c65bf6e37617ada95c84c0dcb920cbd3c496980252fac2dc3c04f7c3e",
+      "size_bytes": 19773
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/transport_object/main.jsonl",
+      "sha256": "bfe02b6a30e7056e99bdd7083bcb21e80d047be943b350d906f34c058d0b5262",
+      "size_bytes": 1458
+    },
+    {
+      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/transport_object/completions.jsonl",
+      "sha256": "625ca5abe02347fe4303daf43efc5ecc58603521fb30dd856e552b44d6144722",
+      "size_bytes": 124618
+    }
+  ],
+  "artifacts": {
+    "per_item.jsonl": {
+      "sha256": "c15814ba8bfca51052aa4b1573153125ff25713bcba064a60309fc44a1516646",
+      "size_bytes": 9609,
+      "n_records": 4
+    }
+  },
+  "matched_conditions": {
+    "control": "trained_adapter_loaded_but_disabled",
+    "treatment": "same_trained_adapter_enabled",
+    "config_equal": true,
+    "actual_runtime_equal": true,
+    "exact_prompts_and_dev_coverage": true,
+    "quantization": "bnb_nf4_bf16_v1",
+    "dtype": "bfloat16",
+    "adapter": {
+      "adapter_id": "main-dpo-pilot-20261123-r09-recovered",
+      "adapter_spec_sha256": "6e238211fce0cfe69c36cf5b02e662b6b8f995ff9ee4f5a73a7002d7800393f2",
+      "training_run_manifest_sha256": "a416616a4200811766b8d92dcc5cc867874ee6cd86e22a87567fc992d5b0c507",
+      "training_data_manifest_sha256": "20ceb8881eed818b89226b96a08f882ae8aec6970f746af7f9e2ee788737e753",
+      "compatibility": {
+        "base_model_id": "meta-llama/Llama-3.1-8B-Instruct",
+        "base_revision": "0e9e39f249a16976918f6564b8830bc894c89659",
+        "trained_variant": "main",
+        "prompt_serialization": "telemetry_columnar_v1",
+        "output_protocol": "observed_json_v2",
+        "response_policy": "strict_json_v1",
+        "tokenizer_id": "meta-llama/Llama-3.1-8B-Instruct",
+        "tokenizer_revision": "0e9e39f249a16976918f6564b8830bc894c89659",
+        "tokenizer_inventory_sha256": "abda9df8fef7746c8227e3e8d2e9b0f29cf20c7fb2c734f198db5835de3913b6",
+        "chat_template_sha256": "e10ca381b1ccc5cf9db52e371f3b6651576caee0a630b452e2816b2d404d4b65",
+        "prompt_template_sha256": "6bd9b0c17d3ffa7cc8c3b1cc427fde1b8a2aef3b86c920e462f8192eccbead48",
+        "dtype": "bfloat16",
+        "quantization": "bnb_nf4_bf16_v1"
+      },
+      "optimizer_acceptance": "executed_on_reviewed_data",
+      "adapter_quality": "not_established_by_loading"
+    }
+  },
+  "pretraining_baseline_check": {
+    "performed": true,
+    "identical_and_complete": true,
+    "items": [
+      {
+        "task": "pick_up_object",
+        "pair_id": "000005",
+        "prediction_identical": true,
+        "raw_completion_identical": true,
+        "both_generation_complete": true
+      },
+      {
+        "task": "pick_up_object",
+        "pair_id": "000010",
+        "prediction_identical": true,
+        "raw_completion_identical": true,
+        "both_generation_complete": true
+      },
+      {
+        "task": "transport_object",
+        "pair_id": "000096",
+        "prediction_identical": true,
+        "raw_completion_identical": true,
+        "both_generation_complete": true
+      },
+      {
+        "task": "transport_object",
+        "pair_id": "000122",
+        "prediction_identical": true,
+        "raw_completion_identical": true,
+        "both_generation_complete": true
+      }
+    ]
+  },
+  "summary": {
+    "before": {
+      "diagnosis": {
+        "n": 4,
+        "n_ok": 3,
+        "n_abstain": 1,
+        "n_error": 0,
+        "n_invalid": 0,
+        "n_missing": 0,
+        "failure_mode_accuracy": 0.25,
+        "failed_subtask_accuracy": 0.75,
+        "joint_accuracy": 0.25,
+        "coverage": 0.75,
+        "abstain_rate": 0.25,
+        "error_rate": 0.0
+      },
+      "evidence": {
+        "n_items": 6,
+        "n_supported": 6,
+        "n_unsupported": 0,
+        "n_unverifiable": 0,
+        "n_records_with_evidence": 3,
+        "n_records_with_unsupported": 0,
+        "n_ok_without_evidence": 0,
+        "support_rate": 1.0
+      },
+      "n_non_eos_or_generation_errors": 0
+    },
+    "after": {
+      "diagnosis": {
+        "n": 4,
+        "n_ok": 4,
+        "n_abstain": 0,
+        "n_error": 0,
+        "n_invalid": 0,
+        "n_missing": 0,
+        "failure_mode_accuracy": 0.5,
+        "failed_subtask_accuracy": 1.0,
+        "joint_accuracy": 0.5,
+        "coverage": 1.0,
+        "abstain_rate": 0.0,
+        "error_rate": 0.0
+      },
+      "evidence": {
+        "n_items": 8,
+        "n_supported": 8,
+        "n_unsupported": 0,
+        "n_unverifiable": 0,
+        "n_records_with_evidence": 4,
+        "n_records_with_unsupported": 0,
+        "n_ok_without_evidence": 0,
+        "support_rate": 1.0
+      },
+      "n_non_eos_or_generation_errors": 0
+    }
+  },
+  "after_minus_before": {
+    "failure_mode_accuracy": 0.25,
+    "failed_subtask_accuracy": 0.25,
+    "joint_accuracy": 0.25,
+    "coverage": 0.25,
+    "abstain_rate": -0.25,
+    "error_rate": 0.0
+  },
+  "paired_changes": {
+    "mode": {
+      "improved": 1,
+      "unchanged": 3
+    },
+    "subtask": {
+      "improved": 1,
+      "unchanged": 3
+    },
+    "joint": {
+      "improved": 1,
+      "unchanged": 3
+    }
+  },
+  "preference_loss": {
+    "computed": false,
+    "reason": "Generation artifacts do not contain chosen/rejected log probabilities; no loss is inferred from prose or train logs."
+  },
+  "tasks": {
+    "pick_up_object": {
+      "before": {
+        "manifest": {
+          "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/pick_up_object/run_manifest.json",
+          "sha256": "e64165d9ae50f1b272012b7894528c97788555612351f5a1b06256a40eafce42",
+          "size_bytes": 21475
+        },
+        "metrics": {
+          "backends": [
+            "hf"
+          ],
+          "synthetic": false,
+          "execution_acceptance": "not_assessed_by_metrics",
+          "request_coverage": 1.0,
+          "diagnostic_quality_evaluated": true,
+          "explanation_review_complete": false,
+          "explanation_completeness_evaluated": false,
+          "explanation_completeness": {
+            "evaluated": false
+          },
+          "uncertainty": {
+            "computed": false
+          },
+          "slices": {
+            "all": {
+              "n": 2,
+              "n_ok": 1,
+              "n_abstain": 1,
+              "n_error": 0,
+              "n_invalid": 0,
+              "n_missing": 0,
+              "coverage": 0.5,
+              "answer_coverage": 0.5,
+              "conditional_failure_mode_accuracy": 1.0,
+              "conditional_failed_subtask_accuracy": 1.0,
+              "conditional_joint_accuracy": 1.0,
+              "full_cohort_joint_accuracy": 0.5,
+              "abstain_rate": 0.5,
+              "error_rate": 0.0,
+              "invalid_rate": 0.0,
+              "missing_rate": 0.0,
+              "failure_mode_accuracy": 0.5,
+              "failed_subtask_accuracy": 0.5,
+              "joint_accuracy": 0.5,
+              "n_nonempty_explanations": 2,
+              "explanation_coverage": 1.0,
+              "macro_f1": 0.5,
+              "macro_f1_labels": [
+                "position_error",
+                "orientation_error"
+              ],
+              "macro_f1_fixed_labels": 0.2,
+              "labels_absent": [
+                "inadequate_grip_strength",
+                "early_gripper_release",
+                "excessive_speed"
+              ],
+              "per_class": {
+                "position_error": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 1,
+                  "tp": 1,
+                  "precision": 1.0,
+                  "recall": 1.0,
+                  "f1": 1.0
+                },
+                "orientation_error": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "inadequate_grip_strength": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "early_gripper_release": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "excessive_speed": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                }
+              },
+              "confusion": {
+                "labels": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed"
+                ],
+                "columns": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed",
+                  "abstain",
+                  "error",
+                  "invalid",
+                  "missing"
+                ],
+                "matrix": [
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                ]
+              }
+            },
+            "pick_up_object": {
+              "n": 2,
+              "n_ok": 1,
+              "n_abstain": 1,
+              "n_error": 0,
+              "n_invalid": 0,
+              "n_missing": 0,
+              "coverage": 0.5,
+              "answer_coverage": 0.5,
+              "conditional_failure_mode_accuracy": 1.0,
+              "conditional_failed_subtask_accuracy": 1.0,
+              "conditional_joint_accuracy": 1.0,
+              "full_cohort_joint_accuracy": 0.5,
+              "abstain_rate": 0.5,
+              "error_rate": 0.0,
+              "invalid_rate": 0.0,
+              "missing_rate": 0.0,
+              "failure_mode_accuracy": 0.5,
+              "failed_subtask_accuracy": 0.5,
+              "joint_accuracy": 0.5,
+              "n_nonempty_explanations": 2,
+              "explanation_coverage": 1.0,
+              "macro_f1": 0.5,
+              "macro_f1_labels": [
+                "position_error",
+                "orientation_error"
+              ],
+              "macro_f1_fixed_labels": 0.2,
+              "labels_absent": [
+                "inadequate_grip_strength",
+                "early_gripper_release",
+                "excessive_speed"
+              ],
+              "per_class": {
+                "position_error": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 1,
+                  "tp": 1,
+                  "precision": 1.0,
+                  "recall": 1.0,
+                  "f1": 1.0
+                },
+                "orientation_error": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "inadequate_grip_strength": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "early_gripper_release": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "excessive_speed": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                }
+              },
+              "confusion": {
+                "labels": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed"
+                ],
+                "columns": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed",
+                  "abstain",
+                  "error",
+                  "invalid",
+                  "missing"
+                ],
+                "matrix": [
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                ]
+              }
+            }
+          },
+          "evidence": {
+            "checked": true,
+            "n_records_with_evidence": 1,
+            "n_ok_without_evidence": 0,
+            "n_items": 2,
+            "n_supported": 2,
+            "n_unsupported": 0,
+            "n_unverifiable": 0,
+            "unsupported_by_reason": {},
+            "support_rate": 1.0,
+            "n_records_with_unsupported": 0,
+            "details": []
+          },
+          "onset": {
+            "computed": false
+          }
+        }
+      },
+      "after": {
+        "manifest": {
+          "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/pick_up_object/run_manifest.json",
+          "sha256": "c6b083f2c8f1289a834b9ca9fb7ac854ed6227ce1cb66188bfe6ff519eb92dd4",
+          "size_bytes": 21447
+        },
+        "metrics": {
+          "backends": [
+            "hf"
+          ],
+          "synthetic": false,
+          "execution_acceptance": "not_assessed_by_metrics",
+          "request_coverage": 1.0,
+          "diagnostic_quality_evaluated": true,
+          "explanation_review_complete": false,
+          "explanation_completeness_evaluated": false,
+          "explanation_completeness": {
+            "evaluated": false
+          },
+          "uncertainty": {
+            "computed": false
+          },
+          "slices": {
+            "all": {
+              "n": 2,
+              "n_ok": 2,
+              "n_abstain": 0,
+              "n_error": 0,
+              "n_invalid": 0,
+              "n_missing": 0,
+              "coverage": 1.0,
+              "answer_coverage": 1.0,
+              "conditional_failure_mode_accuracy": 1.0,
+              "conditional_failed_subtask_accuracy": 1.0,
+              "conditional_joint_accuracy": 1.0,
+              "full_cohort_joint_accuracy": 1.0,
+              "abstain_rate": 0.0,
+              "error_rate": 0.0,
+              "invalid_rate": 0.0,
+              "missing_rate": 0.0,
+              "failure_mode_accuracy": 1.0,
+              "failed_subtask_accuracy": 1.0,
+              "joint_accuracy": 1.0,
+              "n_nonempty_explanations": 2,
+              "explanation_coverage": 1.0,
+              "macro_f1": 1.0,
+              "macro_f1_labels": [
+                "position_error",
+                "orientation_error"
+              ],
+              "macro_f1_fixed_labels": 0.4,
+              "labels_absent": [
+                "inadequate_grip_strength",
+                "early_gripper_release",
+                "excessive_speed"
+              ],
+              "per_class": {
+                "position_error": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 1,
+                  "tp": 1,
+                  "precision": 1.0,
+                  "recall": 1.0,
+                  "f1": 1.0
+                },
+                "orientation_error": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 1,
+                  "tp": 1,
+                  "precision": 1.0,
+                  "recall": 1.0,
+                  "f1": 1.0
+                },
+                "inadequate_grip_strength": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "early_gripper_release": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "excessive_speed": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                }
+              },
+              "confusion": {
+                "labels": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed"
+                ],
+                "columns": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed",
+                  "abstain",
+                  "error",
+                  "invalid",
+                  "missing"
+                ],
+                "matrix": [
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                ]
+              }
+            },
+            "pick_up_object": {
+              "n": 2,
+              "n_ok": 2,
+              "n_abstain": 0,
+              "n_error": 0,
+              "n_invalid": 0,
+              "n_missing": 0,
+              "coverage": 1.0,
+              "answer_coverage": 1.0,
+              "conditional_failure_mode_accuracy": 1.0,
+              "conditional_failed_subtask_accuracy": 1.0,
+              "conditional_joint_accuracy": 1.0,
+              "full_cohort_joint_accuracy": 1.0,
+              "abstain_rate": 0.0,
+              "error_rate": 0.0,
+              "invalid_rate": 0.0,
+              "missing_rate": 0.0,
+              "failure_mode_accuracy": 1.0,
+              "failed_subtask_accuracy": 1.0,
+              "joint_accuracy": 1.0,
+              "n_nonempty_explanations": 2,
+              "explanation_coverage": 1.0,
+              "macro_f1": 1.0,
+              "macro_f1_labels": [
+                "position_error",
+                "orientation_error"
+              ],
+              "macro_f1_fixed_labels": 0.4,
+              "labels_absent": [
+                "inadequate_grip_strength",
+                "early_gripper_release",
+                "excessive_speed"
+              ],
+              "per_class": {
+                "position_error": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 1,
+                  "tp": 1,
+                  "precision": 1.0,
+                  "recall": 1.0,
+                  "f1": 1.0
+                },
+                "orientation_error": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 1,
+                  "tp": 1,
+                  "precision": 1.0,
+                  "recall": 1.0,
+                  "f1": 1.0
+                },
+                "inadequate_grip_strength": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "early_gripper_release": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "excessive_speed": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                }
+              },
+              "confusion": {
+                "labels": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed"
+                ],
+                "columns": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed",
+                  "abstain",
+                  "error",
+                  "invalid",
+                  "missing"
+                ],
+                "matrix": [
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                ]
+              }
+            }
+          },
+          "evidence": {
+            "checked": true,
+            "n_records_with_evidence": 2,
+            "n_ok_without_evidence": 0,
+            "n_items": 4,
+            "n_supported": 4,
+            "n_unsupported": 0,
+            "n_unverifiable": 0,
+            "unsupported_by_reason": {},
+            "support_rate": 1.0,
+            "n_records_with_unsupported": 0,
+            "details": []
+          },
+          "onset": {
+            "computed": false
+          }
+        }
+      },
+      "pretraining": {
+        "manifest": {
+          "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/pick_up_object/run_manifest.json",
+          "sha256": "926da915e2968c81d1cb6fb2e3a49c6f2da4238f08f236dd55102f59cf6197da",
+          "size_bytes": 19759
+        },
+        "metrics": {
+          "backends": [
+            "hf"
+          ],
+          "synthetic": false,
+          "execution_acceptance": "not_assessed_by_metrics",
+          "request_coverage": 1.0,
+          "diagnostic_quality_evaluated": true,
+          "explanation_review_complete": false,
+          "explanation_completeness_evaluated": false,
+          "explanation_completeness": {
+            "evaluated": false
+          },
+          "uncertainty": {
+            "computed": false
+          },
+          "slices": {
+            "all": {
+              "n": 2,
+              "n_ok": 1,
+              "n_abstain": 1,
+              "n_error": 0,
+              "n_invalid": 0,
+              "n_missing": 0,
+              "coverage": 0.5,
+              "answer_coverage": 0.5,
+              "conditional_failure_mode_accuracy": 1.0,
+              "conditional_failed_subtask_accuracy": 1.0,
+              "conditional_joint_accuracy": 1.0,
+              "full_cohort_joint_accuracy": 0.5,
+              "abstain_rate": 0.5,
+              "error_rate": 0.0,
+              "invalid_rate": 0.0,
+              "missing_rate": 0.0,
+              "failure_mode_accuracy": 0.5,
+              "failed_subtask_accuracy": 0.5,
+              "joint_accuracy": 0.5,
+              "n_nonempty_explanations": 2,
+              "explanation_coverage": 1.0,
+              "macro_f1": 0.5,
+              "macro_f1_labels": [
+                "position_error",
+                "orientation_error"
+              ],
+              "macro_f1_fixed_labels": 0.2,
+              "labels_absent": [
+                "inadequate_grip_strength",
+                "early_gripper_release",
+                "excessive_speed"
+              ],
+              "per_class": {
+                "position_error": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 1,
+                  "tp": 1,
+                  "precision": 1.0,
+                  "recall": 1.0,
+                  "f1": 1.0
+                },
+                "orientation_error": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "inadequate_grip_strength": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "early_gripper_release": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "excessive_speed": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                }
+              },
+              "confusion": {
+                "labels": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed"
+                ],
+                "columns": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed",
+                  "abstain",
+                  "error",
+                  "invalid",
+                  "missing"
+                ],
+                "matrix": [
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                ]
+              }
+            },
+            "pick_up_object": {
+              "n": 2,
+              "n_ok": 1,
+              "n_abstain": 1,
+              "n_error": 0,
+              "n_invalid": 0,
+              "n_missing": 0,
+              "coverage": 0.5,
+              "answer_coverage": 0.5,
+              "conditional_failure_mode_accuracy": 1.0,
+              "conditional_failed_subtask_accuracy": 1.0,
+              "conditional_joint_accuracy": 1.0,
+              "full_cohort_joint_accuracy": 0.5,
+              "abstain_rate": 0.5,
+              "error_rate": 0.0,
+              "invalid_rate": 0.0,
+              "missing_rate": 0.0,
+              "failure_mode_accuracy": 0.5,
+              "failed_subtask_accuracy": 0.5,
+              "joint_accuracy": 0.5,
+              "n_nonempty_explanations": 2,
+              "explanation_coverage": 1.0,
+              "macro_f1": 0.5,
+              "macro_f1_labels": [
+                "position_error",
+                "orientation_error"
+              ],
+              "macro_f1_fixed_labels": 0.2,
+              "labels_absent": [
+                "inadequate_grip_strength",
+                "early_gripper_release",
+                "excessive_speed"
+              ],
+              "per_class": {
+                "position_error": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 1,
+                  "tp": 1,
+                  "precision": 1.0,
+                  "recall": 1.0,
+                  "f1": 1.0
+                },
+                "orientation_error": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "inadequate_grip_strength": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "early_gripper_release": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "excessive_speed": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                }
+              },
+              "confusion": {
+                "labels": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed"
+                ],
+                "columns": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed",
+                  "abstain",
+                  "error",
+                  "invalid",
+                  "missing"
+                ],
+                "matrix": [
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                ]
+              }
+            }
+          },
+          "evidence": {
+            "checked": true,
+            "n_records_with_evidence": 1,
+            "n_ok_without_evidence": 0,
+            "n_items": 2,
+            "n_supported": 2,
+            "n_unsupported": 0,
+            "n_unverifiable": 0,
+            "unsupported_by_reason": {},
+            "support_rate": 1.0,
+            "n_records_with_unsupported": 0,
+            "details": []
+          },
+          "onset": {
+            "computed": false
+          }
+        }
+      }
+    },
+    "transport_object": {
+      "before": {
+        "manifest": {
+          "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/transport_object/run_manifest.json",
+          "sha256": "8e16df9a08e77ade230f2328164bafd3b9aea54545d209f85c20b7d3bd513fe5",
+          "size_bytes": 21495
+        },
+        "metrics": {
+          "backends": [
+            "hf"
+          ],
+          "synthetic": false,
+          "execution_acceptance": "not_assessed_by_metrics",
+          "request_coverage": 1.0,
+          "diagnostic_quality_evaluated": true,
+          "explanation_review_complete": false,
+          "explanation_completeness_evaluated": false,
+          "explanation_completeness": {
+            "evaluated": false
+          },
+          "uncertainty": {
+            "computed": false
+          },
+          "slices": {
+            "all": {
+              "n": 2,
+              "n_ok": 2,
+              "n_abstain": 0,
+              "n_error": 0,
+              "n_invalid": 0,
+              "n_missing": 0,
+              "coverage": 1.0,
+              "answer_coverage": 1.0,
+              "conditional_failure_mode_accuracy": 0.0,
+              "conditional_failed_subtask_accuracy": 1.0,
+              "conditional_joint_accuracy": 0.0,
+              "full_cohort_joint_accuracy": 0.0,
+              "abstain_rate": 0.0,
+              "error_rate": 0.0,
+              "invalid_rate": 0.0,
+              "missing_rate": 0.0,
+              "failure_mode_accuracy": 0.0,
+              "failed_subtask_accuracy": 1.0,
+              "joint_accuracy": 0.0,
+              "n_nonempty_explanations": 2,
+              "explanation_coverage": 1.0,
+              "macro_f1": 0.0,
+              "macro_f1_labels": [
+                "inadequate_grip_strength",
+                "early_gripper_release"
+              ],
+              "macro_f1_fixed_labels": 0.0,
+              "labels_absent": [
+                "position_error",
+                "orientation_error",
+                "excessive_speed"
+              ],
+              "per_class": {
+                "position_error": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 2,
+                  "tp": 0,
+                  "precision": 0.0,
+                  "recall": null,
+                  "f1": 0.0
+                },
+                "orientation_error": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "inadequate_grip_strength": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "early_gripper_release": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "excessive_speed": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                }
+              },
+              "confusion": {
+                "labels": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed"
+                ],
+                "columns": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed",
+                  "abstain",
+                  "error",
+                  "invalid",
+                  "missing"
+                ],
+                "matrix": [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                ]
+              }
+            },
+            "transport_object": {
+              "n": 2,
+              "n_ok": 2,
+              "n_abstain": 0,
+              "n_error": 0,
+              "n_invalid": 0,
+              "n_missing": 0,
+              "coverage": 1.0,
+              "answer_coverage": 1.0,
+              "conditional_failure_mode_accuracy": 0.0,
+              "conditional_failed_subtask_accuracy": 1.0,
+              "conditional_joint_accuracy": 0.0,
+              "full_cohort_joint_accuracy": 0.0,
+              "abstain_rate": 0.0,
+              "error_rate": 0.0,
+              "invalid_rate": 0.0,
+              "missing_rate": 0.0,
+              "failure_mode_accuracy": 0.0,
+              "failed_subtask_accuracy": 1.0,
+              "joint_accuracy": 0.0,
+              "n_nonempty_explanations": 2,
+              "explanation_coverage": 1.0,
+              "macro_f1": 0.0,
+              "macro_f1_labels": [
+                "inadequate_grip_strength",
+                "early_gripper_release"
+              ],
+              "macro_f1_fixed_labels": 0.0,
+              "labels_absent": [
+                "position_error",
+                "orientation_error",
+                "excessive_speed"
+              ],
+              "per_class": {
+                "position_error": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 2,
+                  "tp": 0,
+                  "precision": 0.0,
+                  "recall": null,
+                  "f1": 0.0
+                },
+                "orientation_error": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "inadequate_grip_strength": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "early_gripper_release": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "excessive_speed": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                }
+              },
+              "confusion": {
+                "labels": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed"
+                ],
+                "columns": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed",
+                  "abstain",
+                  "error",
+                  "invalid",
+                  "missing"
+                ],
+                "matrix": [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                ]
+              }
+            }
+          },
+          "evidence": {
+            "checked": true,
+            "n_records_with_evidence": 2,
+            "n_ok_without_evidence": 0,
+            "n_items": 4,
+            "n_supported": 4,
+            "n_unsupported": 0,
+            "n_unverifiable": 0,
+            "unsupported_by_reason": {},
+            "support_rate": 1.0,
+            "n_records_with_unsupported": 0,
+            "details": []
+          },
+          "onset": {
+            "computed": false
+          }
+        }
+      },
+      "after": {
+        "manifest": {
+          "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/transport_object/run_manifest.json",
+          "sha256": "696defb6e672a079009f4f9dd41eda3cd52c912013d9010bbc0ed4cf07878f8b",
+          "size_bytes": 21490
+        },
+        "metrics": {
+          "backends": [
+            "hf"
+          ],
+          "synthetic": false,
+          "execution_acceptance": "not_assessed_by_metrics",
+          "request_coverage": 1.0,
+          "diagnostic_quality_evaluated": true,
+          "explanation_review_complete": false,
+          "explanation_completeness_evaluated": false,
+          "explanation_completeness": {
+            "evaluated": false
+          },
+          "uncertainty": {
+            "computed": false
+          },
+          "slices": {
+            "all": {
+              "n": 2,
+              "n_ok": 2,
+              "n_abstain": 0,
+              "n_error": 0,
+              "n_invalid": 0,
+              "n_missing": 0,
+              "coverage": 1.0,
+              "answer_coverage": 1.0,
+              "conditional_failure_mode_accuracy": 0.0,
+              "conditional_failed_subtask_accuracy": 1.0,
+              "conditional_joint_accuracy": 0.0,
+              "full_cohort_joint_accuracy": 0.0,
+              "abstain_rate": 0.0,
+              "error_rate": 0.0,
+              "invalid_rate": 0.0,
+              "missing_rate": 0.0,
+              "failure_mode_accuracy": 0.0,
+              "failed_subtask_accuracy": 1.0,
+              "joint_accuracy": 0.0,
+              "n_nonempty_explanations": 2,
+              "explanation_coverage": 1.0,
+              "macro_f1": 0.0,
+              "macro_f1_labels": [
+                "inadequate_grip_strength",
+                "early_gripper_release"
+              ],
+              "macro_f1_fixed_labels": 0.0,
+              "labels_absent": [
+                "position_error",
+                "orientation_error",
+                "excessive_speed"
+              ],
+              "per_class": {
+                "position_error": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 2,
+                  "tp": 0,
+                  "precision": 0.0,
+                  "recall": null,
+                  "f1": 0.0
+                },
+                "orientation_error": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "inadequate_grip_strength": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "early_gripper_release": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "excessive_speed": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                }
+              },
+              "confusion": {
+                "labels": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed"
+                ],
+                "columns": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed",
+                  "abstain",
+                  "error",
+                  "invalid",
+                  "missing"
+                ],
+                "matrix": [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                ]
+              }
+            },
+            "transport_object": {
+              "n": 2,
+              "n_ok": 2,
+              "n_abstain": 0,
+              "n_error": 0,
+              "n_invalid": 0,
+              "n_missing": 0,
+              "coverage": 1.0,
+              "answer_coverage": 1.0,
+              "conditional_failure_mode_accuracy": 0.0,
+              "conditional_failed_subtask_accuracy": 1.0,
+              "conditional_joint_accuracy": 0.0,
+              "full_cohort_joint_accuracy": 0.0,
+              "abstain_rate": 0.0,
+              "error_rate": 0.0,
+              "invalid_rate": 0.0,
+              "missing_rate": 0.0,
+              "failure_mode_accuracy": 0.0,
+              "failed_subtask_accuracy": 1.0,
+              "joint_accuracy": 0.0,
+              "n_nonempty_explanations": 2,
+              "explanation_coverage": 1.0,
+              "macro_f1": 0.0,
+              "macro_f1_labels": [
+                "inadequate_grip_strength",
+                "early_gripper_release"
+              ],
+              "macro_f1_fixed_labels": 0.0,
+              "labels_absent": [
+                "position_error",
+                "orientation_error",
+                "excessive_speed"
+              ],
+              "per_class": {
+                "position_error": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 2,
+                  "tp": 0,
+                  "precision": 0.0,
+                  "recall": null,
+                  "f1": 0.0
+                },
+                "orientation_error": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "inadequate_grip_strength": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "early_gripper_release": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "excessive_speed": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                }
+              },
+              "confusion": {
+                "labels": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed"
+                ],
+                "columns": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed",
+                  "abstain",
+                  "error",
+                  "invalid",
+                  "missing"
+                ],
+                "matrix": [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                ]
+              }
+            }
+          },
+          "evidence": {
+            "checked": true,
+            "n_records_with_evidence": 2,
+            "n_ok_without_evidence": 0,
+            "n_items": 4,
+            "n_supported": 4,
+            "n_unsupported": 0,
+            "n_unverifiable": 0,
+            "unsupported_by_reason": {},
+            "support_rate": 1.0,
+            "n_records_with_unsupported": 0,
+            "details": []
+          },
+          "onset": {
+            "computed": false
+          }
+        }
+      },
+      "pretraining": {
+        "manifest": {
+          "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/transport_object/run_manifest.json",
+          "sha256": "6616b76c65bf6e37617ada95c84c0dcb920cbd3c496980252fac2dc3c04f7c3e",
+          "size_bytes": 19773
+        },
+        "metrics": {
+          "backends": [
+            "hf"
+          ],
+          "synthetic": false,
+          "execution_acceptance": "not_assessed_by_metrics",
+          "request_coverage": 1.0,
+          "diagnostic_quality_evaluated": true,
+          "explanation_review_complete": false,
+          "explanation_completeness_evaluated": false,
+          "explanation_completeness": {
+            "evaluated": false
+          },
+          "uncertainty": {
+            "computed": false
+          },
+          "slices": {
+            "all": {
+              "n": 2,
+              "n_ok": 2,
+              "n_abstain": 0,
+              "n_error": 0,
+              "n_invalid": 0,
+              "n_missing": 0,
+              "coverage": 1.0,
+              "answer_coverage": 1.0,
+              "conditional_failure_mode_accuracy": 0.0,
+              "conditional_failed_subtask_accuracy": 1.0,
+              "conditional_joint_accuracy": 0.0,
+              "full_cohort_joint_accuracy": 0.0,
+              "abstain_rate": 0.0,
+              "error_rate": 0.0,
+              "invalid_rate": 0.0,
+              "missing_rate": 0.0,
+              "failure_mode_accuracy": 0.0,
+              "failed_subtask_accuracy": 1.0,
+              "joint_accuracy": 0.0,
+              "n_nonempty_explanations": 2,
+              "explanation_coverage": 1.0,
+              "macro_f1": 0.0,
+              "macro_f1_labels": [
+                "inadequate_grip_strength",
+                "early_gripper_release"
+              ],
+              "macro_f1_fixed_labels": 0.0,
+              "labels_absent": [
+                "position_error",
+                "orientation_error",
+                "excessive_speed"
+              ],
+              "per_class": {
+                "position_error": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 2,
+                  "tp": 0,
+                  "precision": 0.0,
+                  "recall": null,
+                  "f1": 0.0
+                },
+                "orientation_error": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "inadequate_grip_strength": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "early_gripper_release": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "excessive_speed": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                }
+              },
+              "confusion": {
+                "labels": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed"
+                ],
+                "columns": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed",
+                  "abstain",
+                  "error",
+                  "invalid",
+                  "missing"
+                ],
+                "matrix": [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                ]
+              }
+            },
+            "transport_object": {
+              "n": 2,
+              "n_ok": 2,
+              "n_abstain": 0,
+              "n_error": 0,
+              "n_invalid": 0,
+              "n_missing": 0,
+              "coverage": 1.0,
+              "answer_coverage": 1.0,
+              "conditional_failure_mode_accuracy": 0.0,
+              "conditional_failed_subtask_accuracy": 1.0,
+              "conditional_joint_accuracy": 0.0,
+              "full_cohort_joint_accuracy": 0.0,
+              "abstain_rate": 0.0,
+              "error_rate": 0.0,
+              "invalid_rate": 0.0,
+              "missing_rate": 0.0,
+              "failure_mode_accuracy": 0.0,
+              "failed_subtask_accuracy": 1.0,
+              "joint_accuracy": 0.0,
+              "n_nonempty_explanations": 2,
+              "explanation_coverage": 1.0,
+              "macro_f1": 0.0,
+              "macro_f1_labels": [
+                "inadequate_grip_strength",
+                "early_gripper_release"
+              ],
+              "macro_f1_fixed_labels": 0.0,
+              "labels_absent": [
+                "position_error",
+                "orientation_error",
+                "excessive_speed"
+              ],
+              "per_class": {
+                "position_error": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 2,
+                  "tp": 0,
+                  "precision": 0.0,
+                  "recall": null,
+                  "f1": 0.0
+                },
+                "orientation_error": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                },
+                "inadequate_grip_strength": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "early_gripper_release": {
+                  "support": 1,
+                  "included_in_macro_f1": true,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "excessive_speed": {
+                  "support": 0,
+                  "included_in_macro_f1": false,
+                  "predicted": 0,
+                  "tp": 0,
+                  "precision": null,
+                  "recall": null,
+                  "f1": null
+                }
+              },
+              "confusion": {
+                "labels": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed"
+                ],
+                "columns": [
+                  "position_error",
+                  "orientation_error",
+                  "inadequate_grip_strength",
+                  "early_gripper_release",
+                  "excessive_speed",
+                  "abstain",
+                  "error",
+                  "invalid",
+                  "missing"
+                ],
+                "matrix": [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                ]
+              }
+            }
+          },
+          "evidence": {
+            "checked": true,
+            "n_records_with_evidence": 2,
+            "n_ok_without_evidence": 0,
+            "n_items": 4,
+            "n_supported": 4,
+            "n_unsupported": 0,
+            "n_unverifiable": 0,
+            "unsupported_by_reason": {},
+            "support_rate": 1.0,
+            "n_records_with_unsupported": 0,
+            "details": []
+          },
+          "onset": {
+            "computed": false
+          }
+        }
+      }
+    }
+  },
+  "limitations": [
+    "This deliberately selected small dev set is an exploratory pilot, not a population accuracy estimate or statistical proof of improvement.",
+    "Dev preference labels can be used for evaluation; only original train preferences may update the adapter.",
+    "Matching observed evidence values validates citations, not the causal correctness or completeness of an explanation.",
+    "Explanation quality and unsupported narrative claims still require blinded human review of both generated responses.",
+    "Artifact hashes and retained receipts establish internal consistency, not cryptographic proof of model execution."
+  ]
+}

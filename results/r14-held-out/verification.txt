@@ -1,0 +1,36 @@
+final-test-20261216-r14.tar.gz 8304e2131b2a0eaebe520903085c4a9d22fa759aa526f2a7699f9d28070565b2 405 files verified
+final-test-results-20261216-r14.tar.gz 3135d1479195a57aa4038fb03426c1f1733991fb26bfd9ff216096e05f1ecf16 103 files verified
+pick_up_object B1 {'abstain': 90, 'ok': 10} joint 0 evidence 276 / 276
+pick_up_object B2 {'error': 15, 'ok': 70, 'abstain': 15} joint 11 evidence 140 / 140
+pick_up_object B3 {'error': 79, 'abstain': 11, 'ok': 10} joint 1 evidence 20 / 20
+pick_up_object Main {'error': 79, 'ok': 12, 'abstain': 9} joint 9 evidence 24 / 24
+pick_up_object R09 {'error': 79, 'ok': 17, 'abstain': 4} joint 11 evidence 34 / 34
+transport_object B1 {'abstain': 100} joint 0 evidence 0 / 0
+transport_object B2 {'ok': 86, 'abstain': 5, 'error': 9} joint 22 evidence 169 / 169
+transport_object B3 {'ok': 77, 'abstain': 3, 'error': 20} joint 22 evidence 154 / 154
+transport_object Main {'ok': 78, 'error': 22} joint 22 evidence 156 / 156
+transport_object R09 {'ok': 78, 'error': 22} joint 22 evidence 153 / 153
+Request errors {'prompt plus reserved output exceeds context budget; no truncation performed': 325}
+Full B1 200 correct mode/subtask/joint, answered 0 10 0 10
+Full B2 200 correct mode/subtask/joint, answered 33 97 33 156
+Full B3 200 correct mode/subtask/joint, answered 23 85 23 87
+Full Main 200 correct mode/subtask/joint, answered 31 90 31 90
+   vs B3 gains 9 losses 1
+Full R09 200 correct mode/subtask/joint, answered 33 95 33 95
+   vs B2 gains 2 losses 2
+   vs B3 gains 11 losses 1
+   vs Main gains 2 losses 0
+Shared fit B1 99 correct mode/subtask/joint, answered 0 10 0 10
+Shared fit B2 99 correct mode/subtask/joint, answered 33 77 33 94
+Shared fit B3 99 correct mode/subtask/joint, answered 23 85 23 85
+Shared fit Main 99 correct mode/subtask/joint, answered 31 90 31 90
+   vs B3 gains 9 losses 1
+Shared fit R09 99 correct mode/subtask/joint, answered 33 95 33 95
+   vs B2 gains 2 losses 2
+   vs B3 gains 11 losses 1
+   vs Main gains 2 losses 0
+Full paired joint delta (pp) R09 Main 1.0 95% interval 0.0 2.5
+Full paired joint delta (pp) R09 B2 0.0 95% interval -1.5 1.5
+Full paired joint delta (pp) Main B3 4.0 95% interval 1.0 7.5
+R09 vs Main transitions Counter({('error', 'error'): 101, ('ok', 'ok'): 90, ('abstain', 'ok'): 5, ('abstain', 'abstain'): 4})
+Changed joint results [('pick_up_object', '000081', 'abstain', 1), ('pick_up_object', '000340', 'ok', 1)]

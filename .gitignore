@@ -39,5 +39,6 @@ env/
 *.gguf
 checkpoints/
 weights/
+# Publish selected reports and evidence under results/.
 runs/
 wandb/

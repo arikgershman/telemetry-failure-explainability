@@ -1,0 +1,43 @@
+{
+  "status": "verified_with_expected_context_refusals",
+  "date": "2026-11-21",
+  "source_commit": "6140d6c1b6d9aa9c8fa51f9525fc96f10f37776d",
+  "actual_hf_generations": 349,
+  "archive_files_verified": 63,
+  "expected_context_refusals": 33,
+  "response_validation_errors": 0,
+  "missing_predictions": 0,
+  "pooled_metrics_match_saved_task_metrics": true,
+  "original_plan_hash_and_88_checkbox_identities_preserved": true,
+  "current_checked": 80,
+  "current_unchecked": 8,
+  "summary_plot_visually_inspected": true,
+  "new_model_or_gpu_execution_during_audit": false,
+  "latest_native_tests": "1670 passed; 2 optional training skips (earlier frozen check, not rerun for documentation)",
+  "files": {
+    "runs/study-expansion-20261120-r05/postrun-analysis/r05-audit.json": {
+      "sha256": "dcee0eb34b76a0d36ea2edcbcf2da12fb24097831673b0fe6d59197f0570a1a6",
+      "size_bytes": 67555
+    },
+    "runs/study-expansion-20261120-r05/postrun-analysis/review-candidate-source-index.json": {
+      "sha256": "124c8281aabf7e8dad84993509466544014929ebfcae8e40ef5f465606c26048",
+      "size_bytes": 81242
+    },
+    "runs/study-expansion-20261120-r05/postrun-analysis/explanation-closure-summary.json": {
+      "sha256": "2768b0d577544b22b59bf715474759758d94dd6b8c9c91dbb95000276f9af96d",
+      "size_bytes": 767
+    },
+    "runs/study-expansion-20261120-r05/postrun-analysis/r05-dev-summary.png": {
+      "sha256": "ece222def0140ab250283a21276e8a29e3a519fec69d945e8fa341657258dacf",
+      "size_bytes": 85894
+    },
+    "runs/study-expansion-20261120-r05/postrun-analysis/r05-dev-summary.svg": {
+      "sha256": "c941ab07e42556aea9eccb9f7c7fbf26dc8e44953c02583134b9282f7c241bf8",
+      "size_bytes": 70229
+    },
+    "docs/progress-and-r05-results-20261121.md": {
+      "sha256": "0ba9ce85b686e41dfb1ab19197604df7fe7e8bd89062a99c9d75c28ed14fdd56",
+      "size_bytes": 11404
+    }
+  }
+}
