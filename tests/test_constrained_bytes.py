@@ -124,7 +124,10 @@ def test_adversarial_allowed_selection_always_completes_within_proved_byte_bound
 
 def test_real_pinned_tokenizer_natural_boundary_token_and_utf8_fragments():
     from telemetry_reasoning.experiments import load_cpu_tokenizer
-    tokenizer, _ = load_cpu_tokenizer(ROOT / "data/raw/tokenizers/llama31-8b-0e9e39f")
+    directory = ROOT / "data/raw/tokenizers/llama31-8b-0e9e39f"
+    if not directory.exists():
+        pytest.skip("local pinned Llama tokenizer unavailable")
+    tokenizer, _ = load_cpu_tokenizer(directory)
     for task in Task:
         prompt = make_prompt(task)
         c = ObservedResponseByteConstraint(prompt, tokenizer, tokenizer.eos_token_id, 4096)

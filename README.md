@@ -1,4 +1,4 @@
-# Telemetry-driven explanations of robotics failures
+# Telemetry-Driven Abductive Reasoning for Natural Language Explanations of Robotics Failures
 
 Given telemetry from a failed robot episode, can a model identify what went wrong and at which subtask? This project simulates pickup and transport with a MuJoCo Panda arm, compresses paired success and failure traces into behavior trees, and compares diagnoses from rules and language models.
 
@@ -15,7 +15,7 @@ python -m pip install -e .
 export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
 ```
 
-Run the following in the same terminal. It downloads the small R14 archive, checks its SHA-256 digest, and rebuilds the tables from saved predictions, token counts, task metrics, and test metadata. Both diffs should be empty.
+Run the following in the same terminal. It downloads the 453 KiB R14 archive, checks its SHA-256 digest, and rebuilds the tables from saved predictions, token counts, task metrics, and test metadata. Both diffs should be empty.
 
 ```bash
 (
@@ -37,10 +37,16 @@ This check runs on a CPU. Generating new model predictions requires the pinned L
 
 ## Verify the pipeline and dataset
 
-The smoke test generates synthetic telemetry and runs parsing, divergence analysis, stub inference, and scoring. It writes stage checks and artifact hashes to the manifest it reports. Run the test suite separately for unit and integration coverage.
+The smoke test generates synthetic telemetry and runs parsing, divergence analysis, stub inference, and scoring. It prints the path to a manifest with stage checks and artifact hashes.
 
 ```bash
 python scripts/integration_smoke.py --backend stub --output-dir "$(mktemp -d)/smoke"
+```
+
+The full test suite also exercises small neural models on the CPU. Install its model dependencies before collecting the tests. Some checks require optional assets or opt-in hardware runs and will report skips.
+
+```bash
+python -m pip install torch transformers accelerate
 python -m pytest -q
 ```
 

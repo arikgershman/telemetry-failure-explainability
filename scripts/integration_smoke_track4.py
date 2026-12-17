@@ -719,6 +719,7 @@ def preflight_mujoco() -> list[str]:
     """Reasons the real simulator cannot run here (empty = ready). Imports mujoco; nothing else heavy."""
     reasons: list[str] = []
     try:
+        import mujoco  # The runner defers loading MuJoCo until simulation starts.
         from telemetry_reasoning.sim.runner import MODEL_PATH
     except Exception as exc:  # ImportError, or a native-module block (OSError) as on locked-down Windows
         return [f"the MuJoCo runner cannot be imported ({type(exc).__name__}: {exc})"]
