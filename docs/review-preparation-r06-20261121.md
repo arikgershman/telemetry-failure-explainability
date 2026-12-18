@@ -40,7 +40,7 @@ The workbook supports preference, tie and skip. The importer also supports genui
 After actual decisions are returned, place their files under the run's `human-decisions/` directory. The following example imports four completed files; use their real filenames, and do not execute it with blank templates:
 
 ```bash
-ROOT=/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
+ROOT=$(git rev-parse --show-toplevel)
 RUN="$ROOT/runs/training-capacity-20261121-r06"
 export PYTHONPATH="$RUN/source/src"
 "$ROOT/.venv/bin/python" "$RUN/source/scripts/prepare_preference_review.py" import \

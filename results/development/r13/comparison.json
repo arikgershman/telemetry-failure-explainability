@@ -615,7 +615,7 @@
   },
   "artifacts": {
     "per_item.jsonl": {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-rpo-step-a-20261128-r13/.return-verification-sgq8nhas/comparison/per_item.jsonl",
+      "path": "runs/dpo-rpo-step-a-20261128-r13/.return-verification-sgq8nhas/comparison/per_item.jsonl",
       "sha256": "e2db18b19050765a7c970a26c84580ca96506c9b8cfc51ed060e66c428d85e86",
       "size_bytes": 117912
     }

@@ -2,6 +2,8 @@
 
 > **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
 
+In the local commands, replace `lab-gpu` with your SSH destination (an SSH config alias or `user@host`). Start in the local checkout.
+
 R04 has now returned and been independently verified. Both constrained arms pass; the raw control retains 22 response errors. See [the results and limitations](gpu-r04-results-20261120.md) and use [R05](ALIENWARE_RUNBOOK_03_V2_DEV.md) for the next execution. The commands below remain the historical R04 record.
 
 R03 passed all four fused-attention kernel cases, then refused its first longest request before generation. Its resident guard required 11.14 GiB free (7.14 GiB KV cache plus 4 GiB workspace), with only 9.17 GiB available. The 56,474-token input fits the declared context window; that alone does not establish physical memory capacity. R03 generated one error prediction, zero raw completions, and no cohort results. The returned archive SHA-256 is `90bf9162b70c8f9b6ce823d4e81fda116fc6bc858e668807ef38e6cf3d65eebb`; all 12 extracted files and qualification inventory hashes verified. Audit: `runs/gpu-recovery-20261120-r04/r03-return-audit.json`.
@@ -21,9 +23,9 @@ Frozen source: `6bae9edb7cb798fb5ae788c2190d4b612390901f`. Transfer SHA-256: `c7
 Run in Terminal; enter the SSH password there if requested.
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/gpu-recovery-20261120-r04/transfer
+cd "$(git rev-parse --show-toplevel)/runs/gpu-recovery-20261120-r04/transfer"
 shasum -a 256 -c milestone-v4-20261120-r04.tar.gz.sha256
-scp milestone-v4-20261120-r04.tar.gz milestone-v4-20261120-r04.tar.gz.sha256 a7l6@10.229.45.109:~/CMSC723/
+scp milestone-v4-20261120-r04.tar.gz milestone-v4-20261120-r04.tar.gz.sha256 lab-gpu:CMSC723/
 ```
 
 The archive's source revision, every file hash, bundle counts and common-cohort checks are recorded in its `transfer_manifest.json` and `SHA256SUMS`. Keep the adjacent checksum file and the Mac preparation receipts.
@@ -50,8 +52,8 @@ It creates `milestone-v4-results-20261120-r04.tar.gz` and its checksum in `$HOME
 ## 3. Mac: return and independently verify
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/gpu-recovery-20261120-r04/transfer
-scp a7l6@10.229.45.109:~/CMSC723/milestone-v4-results-20261120-r04.tar.gz a7l6@10.229.45.109:~/CMSC723/milestone-v4-results-20261120-r04.tar.gz.sha256 .
+cd "$(git rev-parse --show-toplevel)/runs/gpu-recovery-20261120-r04/transfer"
+scp lab-gpu:CMSC723/milestone-v4-results-20261120-r04.tar.gz lab-gpu:CMSC723/milestone-v4-results-20261120-r04.tar.gz.sha256 .
 shasum -a 256 -c milestone-v4-results-20261120-r04.tar.gz.sha256
 cd ..
 ../../.venv/bin/python - <<'PY'
@@ -68,7 +70,7 @@ PY
 From the repository root, verify and evaluate with the frozen source that produced these bundles:
 
 ```bash
-ROOT=/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
+ROOT=$(git rev-parse --show-toplevel)
 RUN="$ROOT/runs/gpu-recovery-20261120-r04"
 export PYTHONPATH="$RUN/source/src"
 export MPLCONFIGDIR="$RUN/runtime-matplotlib"

@@ -575,7 +575,7 @@ All commands are from repository root unless noted. These variables are a run le
 
 ~~~bash
 # Mac
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
+cd "$(git rev-parse --show-toplevel)"
 export PYTHONPATH="$PWD/src"
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 MPLBACKEND=Agg
 run_id=completion-20261119-r01

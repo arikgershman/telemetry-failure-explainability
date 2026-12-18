@@ -2,6 +2,8 @@
 
 > **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
 
+In the local commands, replace `lab-gpu` with your SSH destination (an SSH config alias or `user@host`). Start in the local checkout.
+
 R13 is a **controlled objective ablation** on the **exact byte-identical R12 reviewed dataset** (**32 unique train pairs + 8 unique dev pairs**, zero data drift, zero new annotations, zero test data), evaluated across **all 24 unique fitting dev prompts** (covering 100% of the 48 fitting dev pairs from the certified 100-pair `dev` split).
 
 ## What Changed vs R12 (and Why)
@@ -29,7 +31,8 @@ All base model/revision/quantization/LoRA/seed/context/allocator/inference setti
 ## Step 1 — Transfer R13 to the Alienware (from your Mac)
 
 ```bash
-scp /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-rpo-step-a-20261128-r13/dpo-rpo-step-a-20261128-r13.tar.gz /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-rpo-step-a-20261128-r13/dpo-rpo-step-a-20261128-r13.tar.gz.sha256 a7l6@10.229.45.109:/home/a7l6/CMSC723/
+cd "$(git rev-parse --show-toplevel)/runs/dpo-rpo-step-a-20261128-r13"
+scp dpo-rpo-step-a-20261128-r13.tar.gz dpo-rpo-step-a-20261128-r13.tar.gz.sha256 lab-gpu:CMSC723/
 ```
 
 ## Step 2 — Run R13 on the Alienware
@@ -44,7 +47,7 @@ cd "$HOME/CMSC723" && sha256sum -c dpo-rpo-step-a-20261128-r13.tar.gz.sha256 && 
 ## Step 3 — Copy the return archive back to your Mac
 
 ```bash
-scp 'a7l6@10.229.45.109:/home/a7l6/CMSC723/dpo-rpo-step-a-results-20261128-r13.tar.gz*' /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-rpo-step-a-20261128-r13/
+scp 'lab-gpu:CMSC723/dpo-rpo-step-a-results-20261128-r13.tar.gz*' "$(git rev-parse --show-toplevel)/runs/dpo-rpo-step-a-20261128-r13/"
 ```
 
 ## Step 4 — Verify the return and generate the 4-way comparison (on your Mac)
@@ -52,13 +55,13 @@ scp 'a7l6@10.229.45.109:/home/a7l6/CMSC723/dpo-rpo-step-a-results-20261128-r13.t
 First verify the returned archive checksum and extract it:
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-rpo-step-a-20261128-r13 && shasum -a 256 -c dpo-rpo-step-a-results-20261128-r13.tar.gz.sha256 && mkdir returned && tar -xzf dpo-rpo-step-a-results-20261128-r13.tar.gz -C returned
+cd "$(git rev-parse --show-toplevel)/runs/dpo-rpo-step-a-20261128-r13" && shasum -a 256 -c dpo-rpo-step-a-results-20261128-r13.tar.gz.sha256 && mkdir returned && tar -xzf dpo-rpo-step-a-results-20261128-r13.tar.gz -C returned
 ```
 
 Then run the local CPU verifier and 4-way comparison (`Pre-DPO Base` vs `Round-1 R09` vs `Round-2 Pure-DPO R12` vs `Step-A RPO R13`):
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runs/dpo-rpo-step-a-20261128-r13/dpo-rpo-step-a-20261128-r13/source/src .venv/bin/python runs/dpo-rpo-step-a-20261128-r13/dpo-rpo-step-a-20261128-r13/source/scripts/verify_rpo_step_a.py --job-root runs/dpo-rpo-step-a-20261128-r13/dpo-rpo-step-a-20261128-r13 --results runs/dpo-rpo-step-a-20261128-r13/returned/results --return-archive runs/dpo-rpo-step-a-20261128-r13/dpo-rpo-step-a-results-20261128-r13.tar.gz --r11-results runs/dpo-round2-rollout-20261125-r11/returned/results --r11-adapter-spec runs/r09-adapter-recovery-20261125/package/adapter_spec.json --r12-results runs/dpo-round2-train-20261128-r12/returned/results --r12-adapter-spec runs/dpo-round2-train-20261128-r12/returned/results/training/adapter_spec.json --output-dir runs/dpo-rpo-step-a-20261128-r13/return-verification
+cd "$(git rev-parse --show-toplevel)" && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runs/dpo-rpo-step-a-20261128-r13/dpo-rpo-step-a-20261128-r13/source/src .venv/bin/python runs/dpo-rpo-step-a-20261128-r13/dpo-rpo-step-a-20261128-r13/source/scripts/verify_rpo_step_a.py --job-root runs/dpo-rpo-step-a-20261128-r13/dpo-rpo-step-a-20261128-r13 --results runs/dpo-rpo-step-a-20261128-r13/returned/results --return-archive runs/dpo-rpo-step-a-20261128-r13/dpo-rpo-step-a-results-20261128-r13.tar.gz --r11-results runs/dpo-round2-rollout-20261125-r11/returned/results --r11-adapter-spec runs/r09-adapter-recovery-20261125/package/adapter_spec.json --r12-results runs/dpo-round2-train-20261128-r12/returned/results --r12-adapter-spec runs/dpo-round2-train-20261128-r12/returned/results/training/adapter_spec.json --output-dir runs/dpo-rpo-step-a-20261128-r13/return-verification
 ```
 
 This writes:

@@ -2,6 +2,8 @@
 
 > **R14 lab execution record.** The frozen study ran on December 16, 2026. The commands below record the lab setup. For the published outcomes and a CPU check using public artifacts, see the [held-out study report](../results/r14-held-out/REPORT.md) and [verification instructions](../README.md#reproduce-the-held-out-summary).
 
+In the local commands, replace `lab-gpu` with your SSH destination (an SSH config alias or `user@host`). Start in the local checkout.
+
 One-time evaluation of the frozen model on the **200 held-out test pairs**
 (100 `pick_up_object`, 100 `transport_object`). Nothing from the test split has
 been used for annotation, training, tuning or checkpoint selection. **Run it
@@ -25,7 +27,7 @@ RTX 5090 (longer if more test prompts fit than in dev).
 Commit the three new scripts first, so the packaged source is a clean commit:
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
+cd "$(git rev-parse --show-toplevel)"
 git add scripts/prepare_final_study.py scripts/run_final_study.sh scripts/summarize_final_study.py docs/ALIENWARE_RUNBOOK_12_FINAL_TEST.md
 git commit -m "Add one-time held-out test study runner (R14)"
 PYTHONPATH=src .venv/bin/python scripts/prepare_final_study.py \
@@ -44,13 +46,13 @@ prints the test-pair counts (expect 100 and 100).
 ```bash
 scp runs/final-test-20261211-r14/final-test-20261211-r14.tar.gz \
     runs/final-test-20261211-r14/final-test-20261211-r14.tar.gz.sha256 \
-    a7l6@10.229.45.109:/home/a7l6/CMSC723/
+    lab-gpu:CMSC723/
 ```
 
 ## Step 3 — Run on the lab PC (over SSH, inside tmux)
 
 ```bash
-ssh -t a7l6@10.229.45.109 tmux new -s final
+ssh -t lab-gpu tmux new -s final
 # Inside the Alienware tmux shell
 cd "$HOME/CMSC723" && sha256sum -c final-test-20261211-r14.tar.gz.sha256 \
   && tar -xzf final-test-20261211-r14.tar.gz && cd final-test-20261211-r14 \
@@ -71,8 +73,8 @@ After all inference stages finish, the runner attempts scoring and writes
 ## Step 4 — Bring results back
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/final-test-20261211-r14
-scp 'a7l6@10.229.45.109:/home/a7l6/CMSC723/final-test-results-20261211-r14.tar.gz*' .
+cd "$(git rev-parse --show-toplevel)/runs/final-test-20261211-r14"
+scp 'lab-gpu:CMSC723/final-test-results-20261211-r14.tar.gz*' .
 shasum -a 256 -c final-test-results-20261211-r14.tar.gz.sha256 && mkdir returned \
   && tar -xzf final-test-results-20261211-r14.tar.gz -C returned
 cat returned/results/runner_exit.json
@@ -84,7 +86,7 @@ Mac if the returned archive has no `results/summary.md`. Use the packaged
 scoring code and configuration.
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
+cd "$(git rev-parse --show-toplevel)"
 (
 set -e
 J=runs/final-test-20261211-r14/final-test-20261211-r14

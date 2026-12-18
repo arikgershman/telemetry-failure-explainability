@@ -2,6 +2,8 @@
 
 > **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
 
+In the local commands, replace `lab-gpu` with your SSH destination (an SSH config alias or `user@host`). Start in the local checkout.
+
 R05 has completed and its return independently verifies. All 349 planned generations are accounted for, and all 33 context refusals remain in scoring. See [the results and next requirements](progress-and-r05-results-20261121.md). The commands below preserve the executed runbook; do not rerun this milestone.
 
 R04 passed constrained execution on the bounded smoke; see [the measured results](gpu-r04-results-20261120.md). This stage uses the same BF16 columnar v4 settings on certified dataset-v2. It is development and prospective candidate collection, with no test inference, training, NF4 package installation, or annotation claims.
@@ -17,9 +19,9 @@ Frozen source: `6140d6c1b6d9aa9c8fa51f9525fc96f10f37776d`. Archive SHA-256: `12a
 ## 1. Mac: verify and upload
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/study-expansion-20261120-r05/transfer
+cd "$(git rev-parse --show-toplevel)/runs/study-expansion-20261120-r05/transfer"
 shasum -a 256 -c milestone-study-20261120-r05.tar.gz.sha256
-scp milestone-study-20261120-r05.tar.gz milestone-study-20261120-r05.tar.gz.sha256 a7l6@10.229.45.109:~/CMSC723/
+scp milestone-study-20261120-r05.tar.gz milestone-study-20261120-r05.tar.gz.sha256 lab-gpu:CMSC723/
 ```
 
 ## 2. Alienware: fresh extraction and execution
@@ -44,10 +46,10 @@ The return files are `$HOME/CMSC723/milestone-study-results-20261120-r05.tar.gz`
 ## 3. Mac: return and extract
 
 ```bash
-ROOT=/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
+ROOT=$(git rev-parse --show-toplevel)
 RUN="$ROOT/runs/study-expansion-20261120-r05"
 cd "$RUN/transfer"
-scp a7l6@10.229.45.109:~/CMSC723/milestone-study-results-20261120-r05.tar.gz a7l6@10.229.45.109:~/CMSC723/milestone-study-results-20261120-r05.tar.gz.sha256 .
+scp lab-gpu:CMSC723/milestone-study-results-20261120-r05.tar.gz lab-gpu:CMSC723/milestone-study-results-20261120-r05.tar.gz.sha256 .
 shasum -a 256 -c milestone-study-results-20261120-r05.tar.gz.sha256
 cd "$RUN"
 "$ROOT/.venv/bin/python" - <<'PY'

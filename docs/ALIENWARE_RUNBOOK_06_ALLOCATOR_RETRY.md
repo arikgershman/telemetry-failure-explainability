@@ -2,6 +2,8 @@
 
 > **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
 
+In the local commands, replace `lab-gpu` with your SSH destination (an SSH config alias or `user@host`). Start in the local checkout.
+
 R07 verified actual optimizer/save/reload operations at 24,576 and 32,768 tokens, then failed during the 49,152-token policy forward/backward stage. The 57,344-token shape was not attempted. R08 preserves that model, runtime pins, NF4/BF16 settings, exact synthetic token shapes, 512-token completion, optimizer configuration, placement checks, stop-on-first-failure rule, and 45/60-minute cooperative/external compute bounds. No review annotations are needed for this synthetic pilot. It cannot qualify project training.
 
 The runner configures `PYTORCH_ALLOC_CONF=expandable_segments:True` before any model imports, removes the legacy alias and no-caching override, and records their inherited and effective values. The live allocator backend and pre-import environment are bound to the shape plan and return verifier. This tests fragmentation as a hypothesis; it does not assume the longer lengths will fit. PyTorch 2.14 documents the canonical variable, backward-compatible alias and expandable segments in its [allocator documentation](https://docs.pytorch.org/docs/2.14/notes/cuda.html#optimizing-memory-usage-with-pytorch-alloc-conf).
@@ -15,11 +17,11 @@ The reusable isolated R06 environment remains at `~/CMSC723/training-capacity-20
 The archive SHA-256 and size are recorded in `runs/training-capacity-20261122-r08/transfer-verification.json`; the sidecar contains the executable checksum. `source.json` describes exact working-tree bytes, including new/modified implementation files. Its Git revision is ancestry, not a claim that those bytes are an unmodified Git archive. The packaging utility independently re-extracts and verifies the complete source/payload file sets.
 
 ```bash
-ROOT=/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
+ROOT=$(git rev-parse --show-toplevel)
 RUN="$ROOT/runs/training-capacity-20261122-r08"
 cd "$RUN/transfer"
 shasum -a 256 -c training-capacity-20261122-r08.tar.gz.sha256
-scp training-capacity-20261122-r08.tar.gz training-capacity-20261122-r08.tar.gz.sha256 a7l6@10.229.45.109:~/CMSC723/
+scp training-capacity-20261122-r08.tar.gz training-capacity-20261122-r08.tar.gz.sha256 lab-gpu:CMSC723/
 ```
 
 ## Alienware: fresh extraction and bounded execution
@@ -42,10 +44,10 @@ The exit trap packages success or failure as `~/CMSC723/training-capacity-result
 ## Mac: return and verify against frozen source
 
 ```bash
-ROOT=/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
+ROOT=$(git rev-parse --show-toplevel)
 RUN="$ROOT/runs/training-capacity-20261122-r08"
 cd "$RUN/transfer"
-scp a7l6@10.229.45.109:~/CMSC723/training-capacity-results-20261122-r08.tar.gz a7l6@10.229.45.109:~/CMSC723/training-capacity-results-20261122-r08.tar.gz.sha256 .
+scp lab-gpu:CMSC723/training-capacity-results-20261122-r08.tar.gz lab-gpu:CMSC723/training-capacity-results-20261122-r08.tar.gz.sha256 .
 shasum -a 256 -c training-capacity-results-20261122-r08.tar.gz.sha256
 cd "$RUN"
 "$ROOT/.venv/bin/python" - <<'PY'

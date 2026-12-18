@@ -40,15 +40,13 @@ The package contains source files that have not been pushed and generated
 inputs that Git ignores. **Cloning or pulling alone does not supply this
 implementation.** Use the archive overlay below as well.
 
-Replace only `ALIENWARE_IP` with the Alienware's reachable IP address or SSH
-hostname. `a7l6` is the username recorded by the previous Alienware run. If your
-SSH account differs, change it in this one assignment.
+Start in the local checkout. Set `alienware_host` to your SSH config alias or `user@host` in the transfer commands below.
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs
+cd "$(git rev-parse --show-toplevel)/runs"
 shasum -a 256 -c telemetry-alienware-20261118-v2.tar.gz.sha256
 
-alienware_host=a7l6@ALIENWARE_IP
+alienware_host=lab-gpu
 ssh "$alienware_host" 'mkdir -p "$HOME/Downloads"'
 scp telemetry-alienware-20261118-v2.tar.gz \
   telemetry-alienware-20261118-v2.tar.gz.sha256 \
@@ -334,8 +332,8 @@ sha256sum telemetry-alienware-results-20261118.tar.gz \
 In a Mac terminal, use the same SSH host value as step 1:
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
-alienware_host=a7l6@ALIENWARE_IP
+cd "$(git rev-parse --show-toplevel)"
+alienware_host=lab-gpu
 test ! -e runs/alienware-return-20261118
 mkdir -p runs/alienware-return-20261118/returned
 scp "$alienware_host:telemetry-alienware-results-20261118.tar.gz" \

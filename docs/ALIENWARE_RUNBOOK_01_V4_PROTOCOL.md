@@ -2,6 +2,8 @@
 
 > **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
 
+In the local commands, replace `lab-gpu` with your SSH destination (an SSH config alias or `user@host`). Start in the local checkout.
+
 R03 returned a verified memory-admission failure before generation. Preserve its directory and return archive. Use [the separately frozen R04 retry](ALIENWARE_RUNBOOK_02_R04_RETRY.md) for the next attempt.
 
 This milestone executes **75 HF requests**: three identical eight-pair / three-view cohorts, plus one longest fitting qualification request per arm. It uses the existing BF16 inference environment and cached weights. No training, test inputs, human annotations, package upgrades, or direct agent SSH execution are involved.
@@ -13,9 +15,9 @@ The three arms are `protocol-legacy-v4` (new grammar, legacy representation), `p
 Run in Terminal; enter the SSH password there if requested.
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/continuation-20261120-r02/transfer
+cd "$(git rev-parse --show-toplevel)/runs/continuation-20261120-r02/transfer"
 shasum -a 256 -c milestone-v4-20261120-r03.tar.gz.sha256
-scp milestone-v4-20261120-r03.tar.gz milestone-v4-20261120-r03.tar.gz.sha256 a7l6@10.229.45.109:~/CMSC723/
+scp milestone-v4-20261120-r03.tar.gz milestone-v4-20261120-r03.tar.gz.sha256 lab-gpu:CMSC723/
 ```
 
 The archive's source revision, every file hash, bundle counts and common-cohort checks are recorded in its `transfer_manifest.json` and `SHA256SUMS`. Keep the adjacent checksum file and the Mac preparation receipts.
@@ -42,8 +44,8 @@ It creates `milestone-v4-results-20261120-r03.tar.gz` and its checksum in `$HOME
 ## 3. Mac: return and independently verify
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/continuation-20261120-r02/transfer
-scp a7l6@10.229.45.109:~/CMSC723/milestone-v4-results-20261120-r03.tar.gz a7l6@10.229.45.109:~/CMSC723/milestone-v4-results-20261120-r03.tar.gz.sha256 .
+cd "$(git rev-parse --show-toplevel)/runs/continuation-20261120-r02/transfer"
+scp lab-gpu:CMSC723/milestone-v4-results-20261120-r03.tar.gz lab-gpu:CMSC723/milestone-v4-results-20261120-r03.tar.gz.sha256 .
 shasum -a 256 -c milestone-v4-results-20261120-r03.tar.gz.sha256
 cd ..
 ../../.venv/bin/python - <<'PY'
@@ -60,7 +62,7 @@ PY
 From the repository root, verify and evaluate with the frozen source that produced these bundles:
 
 ```bash
-ROOT=/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
+ROOT=$(git rev-parse --show-toplevel)
 RUN="$ROOT/runs/continuation-20261120-r02"
 export PYTHONPATH="$RUN/validated-source/src"
 export MPLCONFIGDIR="$RUN/runtime-matplotlib"

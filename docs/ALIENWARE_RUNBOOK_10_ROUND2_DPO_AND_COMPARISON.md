@@ -2,6 +2,8 @@
 
 > **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
 
+In the local commands, replace `lab-gpu` with your SSH destination (an SSH config alias or `user@host`). Start in the local checkout.
+
 R12 trains a **fresh-from-base QLoRA DPO adapter** on the combined **Round-1 + Round-2 human-reviewed preferences** (**32 unique train pairs + 8 unique dev pairs = 40 unique prompts**, zero overlap, zero test data), then evaluates both **Pre-DPO Base (`dev-control`, adapter disabled)** and **Round-2 DPO (`dev-after`, adapter enabled)** across **all 24 unique fitting dev prompts** (covering 100% of the 48 fitting dev pairs from the certified 100-pair `dev` split).
 
 After returning the archive to your Mac, `verify_round2_train.py` independently verifies every training, qualification, and inference receipt and generates the complete **3-way comparison**:
@@ -36,7 +38,8 @@ across all **24 unique fitting dev prompts**, **48 multiplicity-weighted fitting
 ## Step 1 — Transfer R12 to the Alienware (from your Mac)
 
 ```bash
-scp /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-round2-train-20261128-r12/dpo-round2-train-20261128-r12.tar.gz /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-round2-train-20261128-r12/dpo-round2-train-20261128-r12.tar.gz.sha256 a7l6@10.229.45.109:/home/a7l6/CMSC723/
+cd "$(git rev-parse --show-toplevel)/runs/dpo-round2-train-20261128-r12"
+scp dpo-round2-train-20261128-r12.tar.gz dpo-round2-train-20261128-r12.tar.gz.sha256 lab-gpu:CMSC723/
 ```
 
 ## Step 2 — Run R12 on the Alienware
@@ -51,7 +54,7 @@ cd "$HOME/CMSC723" && sha256sum -c dpo-round2-train-20261128-r12.tar.gz.sha256 &
 ## Step 3 — Copy the return archive back to your Mac
 
 ```bash
-scp 'a7l6@10.229.45.109:/home/a7l6/CMSC723/dpo-round2-train-results-20261128-r12.tar.gz*' /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-round2-train-20261128-r12/
+scp 'lab-gpu:CMSC723/dpo-round2-train-results-20261128-r12.tar.gz*' "$(git rev-parse --show-toplevel)/runs/dpo-round2-train-20261128-r12/"
 ```
 
 ## Step 4 — Verify the return and generate the 3-way comparison (on your Mac)
@@ -59,13 +62,13 @@ scp 'a7l6@10.229.45.109:/home/a7l6/CMSC723/dpo-round2-train-results-20261128-r12
 First verify the returned archive checksum and extract it:
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-round2-train-20261128-r12 && shasum -a 256 -c dpo-round2-train-results-20261128-r12.tar.gz.sha256 && mkdir returned && tar -xzf dpo-round2-train-results-20261128-r12.tar.gz -C returned
+cd "$(git rev-parse --show-toplevel)/runs/dpo-round2-train-20261128-r12" && shasum -a 256 -c dpo-round2-train-results-20261128-r12.tar.gz.sha256 && mkdir returned && tar -xzf dpo-round2-train-results-20261128-r12.tar.gz -C returned
 ```
 
 Then run the local CPU verifier and 3-way comparison (`Pre-DPO Base` vs `Round-1 R09` vs `Round-2 R12`):
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runs/dpo-round2-train-20261128-r12/dpo-round2-train-20261128-r12/source/src .venv/bin/python runs/dpo-round2-train-20261128-r12/dpo-round2-train-20261128-r12/source/scripts/verify_round2_train.py --job-root runs/dpo-round2-train-20261128-r12/dpo-round2-train-20261128-r12 --results runs/dpo-round2-train-20261128-r12/returned/results --return-archive runs/dpo-round2-train-20261128-r12/dpo-round2-train-results-20261128-r12.tar.gz --r11-results runs/dpo-round2-rollout-20261125-r11/returned/results --r11-adapter-spec runs/r09-adapter-recovery-20261125/package/adapter_spec.json --output-dir runs/dpo-round2-train-20261128-r12/return-verification
+cd "$(git rev-parse --show-toplevel)" && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runs/dpo-round2-train-20261128-r12/dpo-round2-train-20261128-r12/source/src .venv/bin/python runs/dpo-round2-train-20261128-r12/dpo-round2-train-20261128-r12/source/scripts/verify_round2_train.py --job-root runs/dpo-round2-train-20261128-r12/dpo-round2-train-20261128-r12 --results runs/dpo-round2-train-20261128-r12/returned/results --return-archive runs/dpo-round2-train-20261128-r12/dpo-round2-train-results-20261128-r12.tar.gz --r11-results runs/dpo-round2-rollout-20261125-r11/returned/results --r11-adapter-spec runs/r09-adapter-recovery-20261125/package/adapter_spec.json --output-dir runs/dpo-round2-train-20261128-r12/return-verification
 ```
 
 This writes:

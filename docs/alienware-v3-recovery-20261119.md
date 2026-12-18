@@ -35,11 +35,11 @@ GPU acceptance remains pending until the new qualification and smoke pass.
 
 ## 1. Mac: transfer the prepared implementation and frozen inputs
 
-Replace only the SSH address:
+From the local checkout, set `alienware_host` to your SSH config alias or `user@host`.
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs
-alienware_host=a7l6@ALIENWARE_IP
+cd "$(git rev-parse --show-toplevel)/runs"
+alienware_host=lab-gpu
 shasum -a 256 -c telemetry-alienware-v3-20261119.tar.gz.sha256
 ssh "$alienware_host" 'mkdir -p "$HOME/Downloads"'
 scp telemetry-alienware-v3-20261119.tar.gz \
@@ -151,8 +151,8 @@ sha256sum telemetry-alienware-v3-results-20261119.tar.gz \
 ## 5. Mac: retrieve, verify and evaluate without loading weights
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
-alienware_host=a7l6@ALIENWARE_IP
+cd "$(git rev-parse --show-toplevel)"
+alienware_host=lab-gpu
 test ! -e runs/alienware-v3-return-20261119
 mkdir -p runs/alienware-v3-return-20261119/returned
 scp "$alienware_host:telemetry-alienware-v3-results-20261119.tar.gz" \

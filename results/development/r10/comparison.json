@@ -11,204 +11,204 @@
   "n_groups": 2,
   "inputs": {
     "dataset_manifest": {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/dataset_manifest.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/dataset_manifest.json",
       "sha256": "fa133810dcd7d20aba65ef9a8fee03151ef0bae2c522451ff6455ca92414d528",
       "size_bytes": 53903185
     },
     "cohort": {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/cohort.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/cohort.json",
       "sha256": "0898c899cf29b7513477dd46d294b1551a4af5bfdbceea35703f671ef8ae51e9",
       "size_bytes": 8238
     },
     "adapter_spec": {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter_spec.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter_spec.json",
       "sha256": "6e238211fce0cfe69c36cf5b02e662b6b8f995ff9ee4f5a73a7002d7800393f2",
       "size_bytes": 55039
     }
   },
   "sources": [
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/dataset_manifest.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/dataset_manifest.json",
       "sha256": "fa133810dcd7d20aba65ef9a8fee03151ef0bae2c522451ff6455ca92414d528",
       "size_bytes": 53903185
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/cohort.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/cohort.json",
       "sha256": "0898c899cf29b7513477dd46d294b1551a4af5bfdbceea35703f671ef8ae51e9",
       "size_bytes": 8238
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter_spec.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter_spec.json",
       "sha256": "6e238211fce0cfe69c36cf5b02e662b6b8f995ff9ee4f5a73a7002d7800393f2",
       "size_bytes": 55039
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/training_config.yaml",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/training_config.yaml",
       "sha256": "7e27b6509422ee16604b9b4b84741f0fd6d87d07c77e863852a8741c0c5435ce",
       "size_bytes": 693
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/training_data_manifest.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/training_data_manifest.json",
       "sha256": "20ceb8881eed818b89226b96a08f882ae8aec6970f746af7f9e2ee788737e753",
       "size_bytes": 9922
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/training_qualification.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/training_qualification.json",
       "sha256": "30027b176e6a6004f98391c378bb579b0fdb0772b248c2d3fe8f1f7c4ba5565f",
       "size_bytes": 67017
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/ref_log_probs.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/ref_log_probs.json",
       "sha256": "2bf18276f728ca0dc8faa5885e30eb72e0821357820238ce63d157db0ba36cf8",
       "size_bytes": 2591
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/llm_config.yaml",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/llm_config.yaml",
       "sha256": "02024b32d077d8e3d7d22b87598ed4a5e25dddc25d1502bf2eae8f3edaa8b286",
       "size_bytes": 591
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter/README.md",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter/README.md",
       "sha256": "35c3dbb862b1aacdb3f8f1f1d111189ec35ddaad1515f66a8a64262d90d33330",
       "size_bytes": 5218
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter/adapter_config.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter/adapter_config.json",
       "sha256": "98acd69d0732ee2fb022da54e1b35438bcacebfdc88fd7971952a15cc675c49f",
       "size_bytes": 1177
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter/adapter_model.safetensors",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/adapter/adapter_model.safetensors",
       "sha256": "0641229b9cc6c3d42c552c101452338f8229a77fa3e3a093904d47e71ab3b439",
       "size_bytes": 27297544
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/tokenizer/chat_template.jinja",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/tokenizer/chat_template.jinja",
       "sha256": "e10ca381b1ccc5cf9db52e371f3b6651576caee0a630b452e2816b2d404d4b65",
       "size_bytes": 4614
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/tokenizer/tokenizer.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/tokenizer/tokenizer.json",
       "sha256": "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b",
       "size_bytes": 17209920
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/tokenizer/tokenizer_config.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/tokenizer/tokenizer_config.json",
       "sha256": "4df2081b177e94b341bee23537686b7271acd3ae7193c7671218bc5b203135ea",
       "size_bytes": 353
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/training_run_manifest.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/adapter/training_run_manifest.json",
       "sha256": "a416616a4200811766b8d92dcc5cc867874ee6cd86e22a87567fc992d5b0c507",
       "size_bytes": 61917
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/pick_up_object/run_manifest.json",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/control/pick_up_object/run_manifest.json",
       "sha256": "e64165d9ae50f1b272012b7894528c97788555612351f5a1b06256a40eafce42",
       "size_bytes": 21475
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/pick_up_object/main.jsonl",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/control/pick_up_object/main.jsonl",
       "sha256": "75b6b95d6256fa6fde0a279742263eb5ef2248e9b5e249348e15a9098e69c96b",
       "size_bytes": 910
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/pick_up_object/completions.jsonl",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/control/pick_up_object/completions.jsonl",
       "sha256": "08264435f1a60f466f308c1dbd3878e3f6103fc170aa2ce1fc1d8e19135dc13a",
       "size_bytes": 154560
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/evaluation/pick_up_object/bt/pair_000005_bt.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/evaluation/pick_up_object/bt/pair_000005_bt.json",
       "sha256": "6df2e3c0b563e6a127ff16a03f4181902f35e03b293d4038fe808339dd11a1fd",
       "size_bytes": 154310
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/evaluation/pick_up_object/bt/pair_000010_bt.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/evaluation/pick_up_object/bt/pair_000010_bt.json",
       "sha256": "acc1df6d3e51334714308b11099e979144c0a3adb3725e95c60ed83a54459f34",
       "size_bytes": 148920
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/pick_up_object/run_manifest.json",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/after/pick_up_object/run_manifest.json",
       "sha256": "c6b083f2c8f1289a834b9ca9fb7ac854ed6227ce1cb66188bfe6ff519eb92dd4",
       "size_bytes": 21447
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/pick_up_object/main.jsonl",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/after/pick_up_object/main.jsonl",
       "sha256": "8e77dc79999428575bd7797e4aa5d6b4d16e836b5f882c52c09dd8354299a895",
       "size_bytes": 1650
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/pick_up_object/completions.jsonl",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/after/pick_up_object/completions.jsonl",
       "sha256": "3c89796858cccf4566a4a25cb7b0600154be909c0790d9ed2145901bdcb4ad35",
       "size_bytes": 155341
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/pick_up_object/run_manifest.json",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/pretraining/pick_up_object/run_manifest.json",
       "sha256": "926da915e2968c81d1cb6fb2e3a49c6f2da4238f08f236dd55102f59cf6197da",
       "size_bytes": 19759
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/pick_up_object/main.jsonl",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/pretraining/pick_up_object/main.jsonl",
       "sha256": "75b6b95d6256fa6fde0a279742263eb5ef2248e9b5e249348e15a9098e69c96b",
       "size_bytes": 910
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/pick_up_object/completions.jsonl",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/pretraining/pick_up_object/completions.jsonl",
       "sha256": "08264435f1a60f466f308c1dbd3878e3f6103fc170aa2ce1fc1d8e19135dc13a",
       "size_bytes": 154560
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/transport_object/run_manifest.json",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/control/transport_object/run_manifest.json",
       "sha256": "8e16df9a08e77ade230f2328164bafd3b9aea54545d209f85c20b7d3bd513fe5",
       "size_bytes": 21495
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/transport_object/main.jsonl",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/control/transport_object/main.jsonl",
       "sha256": "bfe02b6a30e7056e99bdd7083bcb21e80d047be943b350d906f34c058d0b5262",
       "size_bytes": 1458
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/transport_object/completions.jsonl",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/control/transport_object/completions.jsonl",
       "sha256": "625ca5abe02347fe4303daf43efc5ecc58603521fb30dd856e552b44d6144722",
       "size_bytes": 124618
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/evaluation/transport_object/bt/pair_000096_bt.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/evaluation/transport_object/bt/pair_000096_bt.json",
       "sha256": "19dc525476e3a405f02201f7a19080c5fef639c997717a3adc4adf34574ef692",
       "size_bytes": 126853
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/evaluation/transport_object/bt/pair_000122_bt.json",
+      "path": "runs/dpo-eval-20261125-r10/dpo-eval-20261125-r10/inputs/evaluation/transport_object/bt/pair_000122_bt.json",
       "sha256": "67af9d3edbe0a4bd0afe9571fac55e822525942c324a0bc0c3855a3616e8ef92",
       "size_bytes": 112075
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/transport_object/run_manifest.json",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/after/transport_object/run_manifest.json",
       "sha256": "696defb6e672a079009f4f9dd41eda3cd52c912013d9010bbc0ed4cf07878f8b",
       "size_bytes": 21490
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/transport_object/main.jsonl",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/after/transport_object/main.jsonl",
       "sha256": "a92dd4c6c39badf3a1d4c245685209e98208da0936442ab7b098941efcdeee83",
       "size_bytes": 1505
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/transport_object/completions.jsonl",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/after/transport_object/completions.jsonl",
       "sha256": "aefdb3fe24051583d11ea8df5712e2bd113e2e9bc4ccefa7a1941fb5341c84f6",
       "size_bytes": 124665
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/transport_object/run_manifest.json",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/pretraining/transport_object/run_manifest.json",
       "sha256": "6616b76c65bf6e37617ada95c84c0dcb920cbd3c496980252fac2dc3c04f7c3e",
       "size_bytes": 19773
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/transport_object/main.jsonl",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/pretraining/transport_object/main.jsonl",
       "sha256": "bfe02b6a30e7056e99bdd7083bcb21e80d047be943b350d906f34c058d0b5262",
       "size_bytes": 1458
     },
     {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/transport_object/completions.jsonl",
+      "path": "runs/dpo-eval-20261125-r10/returned/results/pretraining/transport_object/completions.jsonl",
       "sha256": "625ca5abe02347fe4303daf43efc5ecc58603521fb30dd856e552b44d6144722",
       "size_bytes": 124618
     }
@@ -372,7 +372,7 @@
     "pick_up_object": {
       "before": {
         "manifest": {
-          "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/pick_up_object/run_manifest.json",
+          "path": "runs/dpo-eval-20261125-r10/returned/results/control/pick_up_object/run_manifest.json",
           "sha256": "e64165d9ae50f1b272012b7894528c97788555612351f5a1b06256a40eafce42",
           "size_bytes": 21475
         },
@@ -730,7 +730,7 @@
       },
       "after": {
         "manifest": {
-          "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/pick_up_object/run_manifest.json",
+          "path": "runs/dpo-eval-20261125-r10/returned/results/after/pick_up_object/run_manifest.json",
           "sha256": "c6b083f2c8f1289a834b9ca9fb7ac854ed6227ce1cb66188bfe6ff519eb92dd4",
           "size_bytes": 21447
         },
@@ -1088,7 +1088,7 @@
       },
       "pretraining": {
         "manifest": {
-          "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/pick_up_object/run_manifest.json",
+          "path": "runs/dpo-eval-20261125-r10/returned/results/pretraining/pick_up_object/run_manifest.json",
           "sha256": "926da915e2968c81d1cb6fb2e3a49c6f2da4238f08f236dd55102f59cf6197da",
           "size_bytes": 19759
         },
@@ -1448,7 +1448,7 @@
     "transport_object": {
       "before": {
         "manifest": {
-          "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/control/transport_object/run_manifest.json",
+          "path": "runs/dpo-eval-20261125-r10/returned/results/control/transport_object/run_manifest.json",
           "sha256": "8e16df9a08e77ade230f2328164bafd3b9aea54545d209f85c20b7d3bd513fe5",
           "size_bytes": 21495
         },
@@ -1806,7 +1806,7 @@
       },
       "after": {
         "manifest": {
-          "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/after/transport_object/run_manifest.json",
+          "path": "runs/dpo-eval-20261125-r10/returned/results/after/transport_object/run_manifest.json",
           "sha256": "696defb6e672a079009f4f9dd41eda3cd52c912013d9010bbc0ed4cf07878f8b",
           "size_bytes": 21490
         },
@@ -2164,7 +2164,7 @@
       },
       "pretraining": {
         "manifest": {
-          "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-eval-20261125-r10/returned/results/pretraining/transport_object/run_manifest.json",
+          "path": "runs/dpo-eval-20261125-r10/returned/results/pretraining/transport_object/run_manifest.json",
           "sha256": "6616b76c65bf6e37617ada95c84c0dcb920cbd3c496980252fac2dc3c04f7c3e",
           "size_bytes": 19773
         },

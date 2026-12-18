@@ -33,11 +33,11 @@ full `telemetry-alienware-20261118-v2.tar.gz` preserves the previous source.
 Source binding intentionally invalidates earlier bundles with patched source;
 use the new `*-v2-20261119` bundles. No dependency or model download is needed.
 
-On the Mac (replace the SSH address):
+From the local checkout on the Mac, set `alienware_host` to your SSH config alias or `user@host`.
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs
-alienware_host=a7l6@ALIENWARE_IP
+cd "$(git rev-parse --show-toplevel)/runs"
+alienware_host=lab-gpu
 shasum -a 256 -c telemetry-alienware-inference-fix-20261119.tar.gz.sha256
 scp telemetry-alienware-inference-fix-20261119.tar.gz \
   telemetry-alienware-inference-fix-20261119.tar.gz.sha256 "$alienware_host:Downloads/"
@@ -94,8 +94,8 @@ sha256sum telemetry-alienware-retry-20261119.tar.gz \
 On the Mac, retrieve and score, including verified response errors:
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
-alienware_host=a7l6@ALIENWARE_IP
+cd "$(git rev-parse --show-toplevel)"
+alienware_host=lab-gpu
 test ! -e runs/alienware-retry-return-20261119
 mkdir -p runs/alienware-retry-return-20261119/returned
 scp "$alienware_host:telemetry-alienware-retry-20261119.tar.gz" \

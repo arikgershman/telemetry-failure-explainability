@@ -2,6 +2,8 @@
 
 > **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
 
+In the local commands, replace `lab-gpu` with your SSH destination (an SSH config alias or `user@host`). Start in the local checkout.
+
 R11 prepares the **on-policy R09 NF4 rollouts** needed for the Round-2 human
 correction review workbook (**24 brand-new unique train pairs + 4 brand-new
 unique dev pairs = 28 review items**), while simultaneously evaluating
@@ -44,7 +46,8 @@ offline cache-only mode, `PYTORCH_ALLOC_CONF=expandable_segments:True`, and
 ## Step 1 — Transfer R11 to the Alienware (from your Mac)
 
 ```bash
-scp /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-round2-rollout-20261125-r11/dpo-round2-rollout-20261125-r11.tar.gz /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-round2-rollout-20261125-r11/dpo-round2-rollout-20261125-r11.tar.gz.sha256 a7l6@10.229.45.109:/home/a7l6/CMSC723/
+cd "$(git rev-parse --show-toplevel)/runs/dpo-round2-rollout-20261125-r11"
+scp dpo-round2-rollout-20261125-r11.tar.gz dpo-round2-rollout-20261125-r11.tar.gz.sha256 lab-gpu:CMSC723/
 ```
 
 ## Step 2 — Run R11 on the Alienware
@@ -56,19 +59,19 @@ cd "$HOME/CMSC723" && sha256sum -c dpo-round2-rollout-20261125-r11.tar.gz.sha256
 ## Step 3 — Copy return archive back to your Mac
 
 ```bash
-scp 'a7l6@10.229.45.109:/home/a7l6/CMSC723/dpo-round2-rollout-results-20261125-r11.tar.gz*' /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-round2-rollout-20261125-r11/
+scp 'lab-gpu:CMSC723/dpo-round2-rollout-results-20261125-r11.tar.gz*' "$(git rev-parse --show-toplevel)/runs/dpo-round2-rollout-20261125-r11/"
 ```
 
 ## Step 4 — Verify return, score 24-case dev comparison, and generate your Round-2 HTML review workbook (on your Mac)
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-round2-rollout-20261125-r11 && shasum -a 256 -c dpo-round2-rollout-results-20261125-r11.tar.gz.sha256 && mkdir returned && tar -xzf dpo-round2-rollout-results-20261125-r11.tar.gz -C returned
+cd "$(git rev-parse --show-toplevel)/runs/dpo-round2-rollout-20261125-r11" && shasum -a 256 -c dpo-round2-rollout-results-20261125-r11.tar.gz.sha256 && mkdir returned && tar -xzf dpo-round2-rollout-results-20261125-r11.tar.gz -C returned
 ```
 
 Then run the local CPU verifier + Round-2 review workbook builder:
 
 ```bash
-cd /Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runs/dpo-round2-rollout-20261125-r11/dpo-round2-rollout-20261125-r11/source/src .venv/bin/python runs/dpo-round2-rollout-20261125-r11/dpo-round2-rollout-20261125-r11/source/scripts/build_round2_review_packet.py --job-root runs/dpo-round2-rollout-20261125-r11/dpo-round2-rollout-20261125-r11 --results runs/dpo-round2-rollout-20261125-r11/returned/results --return-archive runs/dpo-round2-rollout-20261125-r11/dpo-round2-rollout-results-20261125-r11.tar.gz --r10-results runs/dpo-eval-20261125-r10/returned/results --bt-dir data/processed/production-v2-20261120 --manifest runs/dataset-v2-certification-20261120/handoff/dataset_manifest.json --tokenizer-dir data/raw/tokenizers/llama31-8b-0e9e39f --review-guidance docs/preference-round2-review-guide-20261125.md --output-dir runs/preference-round2-20261125
+cd "$(git rev-parse --show-toplevel)" && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runs/dpo-round2-rollout-20261125-r11/dpo-round2-rollout-20261125-r11/source/src .venv/bin/python runs/dpo-round2-rollout-20261125-r11/dpo-round2-rollout-20261125-r11/source/scripts/build_round2_review_packet.py --job-root runs/dpo-round2-rollout-20261125-r11/dpo-round2-rollout-20261125-r11 --results runs/dpo-round2-rollout-20261125-r11/returned/results --return-archive runs/dpo-round2-rollout-20261125-r11/dpo-round2-rollout-results-20261125-r11.tar.gz --r10-results runs/dpo-eval-20261125-r10/returned/results --bt-dir data/processed/production-v2-20261120 --manifest runs/dataset-v2-certification-20261120/handoff/dataset_manifest.json --tokenizer-dir data/raw/tokenizers/llama31-8b-0e9e39f --review-guidance docs/preference-round2-review-guide-20261125.md --output-dir runs/preference-round2-20261125
 ```
 
 This single command verifies R11 byte-for-byte, writes the full 24-case dev

@@ -457,7 +457,7 @@
   },
   "artifacts": {
     "per_item.jsonl": {
-      "path": "/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability/runs/dpo-round2-train-20261128-r12/.return-verification-ctkemuk9/comparison/per_item.jsonl",
+      "path": "runs/dpo-round2-train-20261128-r12/.return-verification-ctkemuk9/comparison/per_item.jsonl",
       "sha256": "0455c4ee329b7169f3e8efbcf3dca13a8a235bad1ccc7f5912e336796922bb00",
       "size_bytes": 87756
     }

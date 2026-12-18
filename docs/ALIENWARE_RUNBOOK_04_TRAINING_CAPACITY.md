@@ -2,6 +2,8 @@
 
 > **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
 
+In the local commands, replace `lab-gpu` with your SSH destination (an SSH config alias or `user@host`). Start in the local checkout.
+
 **Historical run completed with a verified setup failure.** No length or optimizer operation completed. Use [the R07 retry](ALIENWARE_RUNBOOK_05_CAPACITY_RETRY.md) and [the November 22 findings](r06-findings-and-review-approach-20261122.md); preserve these executed R06 commands and artifacts.
 
 This is a **synthetic capacity experiment**, run while people review the R05 candidates. It performs at most four optimizer updates on arbitrary repeated token IDs. It produces no reviewed-data adapter or project-training qualification. Keep R05 and the inference environment intact. No test examples or model predictions enter this pilot.
@@ -19,11 +21,11 @@ All **198 actual/proposed complete candidate sequences** pass prefix, EOS, mask 
 ## 1. Mac: verify and upload
 
 ```bash
-ROOT=/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
+ROOT=$(git rev-parse --show-toplevel)
 RUN="$ROOT/runs/training-capacity-20261121-r06"
 cd "$RUN/transfer"
 shasum -a 256 -c training-capacity-20261121-r06.tar.gz.sha256
-scp training-capacity-20261121-r06.tar.gz training-capacity-20261121-r06.tar.gz.sha256 a7l6@10.229.45.109:~/CMSC723/
+scp training-capacity-20261121-r06.tar.gz training-capacity-20261121-r06.tar.gz.sha256 lab-gpu:CMSC723/
 ```
 
 ## 2. Alienware: fresh extraction and execution
@@ -48,10 +50,10 @@ Return artifact: `~/CMSC723/training-capacity-results-20261121-r06.tar.gz` and i
 ## 3. Mac: return, extract and verify
 
 ```bash
-ROOT=/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
+ROOT=$(git rev-parse --show-toplevel)
 RUN="$ROOT/runs/training-capacity-20261121-r06"
 cd "$RUN/transfer"
-scp a7l6@10.229.45.109:~/CMSC723/training-capacity-results-20261121-r06.tar.gz a7l6@10.229.45.109:~/CMSC723/training-capacity-results-20261121-r06.tar.gz.sha256 .
+scp lab-gpu:CMSC723/training-capacity-results-20261121-r06.tar.gz lab-gpu:CMSC723/training-capacity-results-20261121-r06.tar.gz.sha256 .
 shasum -a 256 -c training-capacity-results-20261121-r06.tar.gz.sha256
 cd "$RUN"
 "$ROOT/.venv/bin/python" - <<'PY'

@@ -405,12 +405,12 @@ def _build_verified_r12_fixture(tmp_path: Path, adapter_fixture: dict, monkeypat
         "package_installation": "not_attempted",
         "allocator": {"effective": r12_verify.ALLOCATOR_ENV},
     })
-    plan = r12_exec.build_plan(job, "/home/a7l6/venv/bin/python")
+    plan = r12_exec.build_plan(job, "/home/unit/venv/bin/python")
     stages = []
     for st in plan:
         log = results / (st["name"] + ".log")
         log.write_text(f"fixture log for {st['name']}\n", encoding="utf-8")
-        argv_remote = [a.replace(str(job), "/home/a7l6/CMSC723/dpo-round2-train-20261128-r12") for a in st["argv"]]
+        argv_remote = [a.replace(str(job), "/home/unit/CMSC723/dpo-round2-train-20261128-r12") for a in st["argv"]]
         stages.append({
             "name": st["name"], "argv": argv_remote, "exit_code": 0,
             "elapsed_seconds": 1.0, "timeout_seconds": st["timeout_seconds"],

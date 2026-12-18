@@ -19,7 +19,7 @@
       "synthetic": false,
       "resources": {
         "reported": true,
-        "source_manifest": "/home/arikger/CMSC723/final-test-20261216-r14/results/rules/transport_object/baseline_1.manifest.json",
+        "source_manifest": "results/rules/transport_object/baseline_1.manifest.json",
         "backend": "rules",
         "synthetic": false,
         "scope": "whole_run",
@@ -435,7 +435,7 @@
       "synthetic": false,
       "resources": {
         "reported": true,
-        "source_manifest": "/home/arikger/CMSC723/final-test-20261216-r14/results/base-b2b3/transport_object/run_manifest.json",
+        "source_manifest": "results/base-b2b3/transport_object/run_manifest.json",
         "backend": "hf",
         "synthetic": false,
         "scope": "in_scope_requests",
@@ -875,7 +875,7 @@
       "synthetic": false,
       "resources": {
         "reported": true,
-        "source_manifest": "/home/arikger/CMSC723/final-test-20261216-r14/results/base-b2b3/transport_object/run_manifest.json",
+        "source_manifest": "results/base-b2b3/transport_object/run_manifest.json",
         "backend": "hf",
         "synthetic": false,
         "scope": "in_scope_requests",
@@ -1315,7 +1315,7 @@
       "synthetic": false,
       "resources": {
         "reported": true,
-        "source_manifest": "/home/arikger/CMSC723/final-test-20261216-r14/results/base-main/transport_object/run_manifest.json",
+        "source_manifest": "results/base-main/transport_object/run_manifest.json",
         "backend": "hf",
         "synthetic": false,
         "scope": "in_scope_requests",
@@ -1755,14 +1755,14 @@
     "baseline_1": {
       "model_variant": "baseline_1",
       "backend": "rules",
-      "predictions": "/home/arikger/CMSC723/final-test-20261216-r14/results/rules/transport_object/baseline_1.jsonl",
-      "bt_dir": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt",
+      "predictions": "results/rules/transport_object/baseline_1.jsonl",
+      "bt_dir": "inputs/test/transport_object/bt",
       "n_inputs": 100,
       "status_counts": {
         "abstain": 100
       },
       "runtime_s": 0.17320694400405046,
-      "config_path": "/home/arikger/CMSC723/final-test-20261216-r14/source/configs/rules.yaml",
+      "config_path": "source/configs/rules.yaml",
       "config_sha256": "7c4f2b803af1dd949d11162f2edafb86e429c46a7d77372ae578a97638cc23cf",
       "config": {
         "closed_state": 0.5,
@@ -1818,7 +1818,7 @@
       },
       "created_utc": "2026-12-16T19:38:00+00:00",
       "python": "3.12.3",
-      "source_manifest": "/home/arikger/CMSC723/final-test-20261216-r14/results/rules/transport_object/baseline_1.manifest.json"
+      "source_manifest": "results/rules/transport_object/baseline_1.manifest.json"
     },
     "baseline_2": {
       "schema_version": 2,
@@ -16369,511 +16369,511 @@
         "raw_text_preserved": true,
         "fenced_requests": 0
       },
-      "bt_dir": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt",
-      "output_dir": "/home/arikger/CMSC723/final-test-20261216-r14/results/base-b2b3/transport_object",
+      "bt_dir": "inputs/test/transport_object/bt",
+      "output_dir": "results/base-b2b3/transport_object",
       "input_files": [
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000000_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000000_bt.json",
           "pair_id": "000000",
           "sha256": "633d8e9588b4605e7fcb50f9c4c59f59acc32facc2c944d8d404904eb65ef18b"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000017_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000017_bt.json",
           "pair_id": "000017",
           "sha256": "bf880de8476c596ea2d7d6033164903c31d07a8bc6af10b14c37ab4312a86b67"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000034_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000034_bt.json",
           "pair_id": "000034",
           "sha256": "c8b4ac42448eacded47e5817bbce1a169d8ca8db2c350270acd6fc38848feeb1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000036_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000036_bt.json",
           "pair_id": "000036",
           "sha256": "fbf3c67934c13bc25119550057d4b31b746017adf41b3d5b023f3bda742d4041"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000042_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000042_bt.json",
           "pair_id": "000042",
           "sha256": "591048e7ef1b6e5022055d3fb273da70a2588340d2600f972ade63a2d9aa6e81"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000045_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000045_bt.json",
           "pair_id": "000045",
           "sha256": "fb73d94a3634298e9aa9db9c9d698e687c5d317c40c75181c59aa344f651f8ed"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000047_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000047_bt.json",
           "pair_id": "000047",
           "sha256": "14a344ac899496ea27ad9bf84bbcf20f9dc4a9dc5cc97ec8862fd54c213eed82"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000048_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000048_bt.json",
           "pair_id": "000048",
           "sha256": "80d6dd95a28ef65ed588b61f4d98fee7413b7a3ba1a01ccc0d7b86acca47bf4c"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000055_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000055_bt.json",
           "pair_id": "000055",
           "sha256": "6cb6df1c9df388e7caf565a5ae0a9e3ec557c5f4831d386902e5393725b25a55"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000063_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000063_bt.json",
           "pair_id": "000063",
           "sha256": "0059a4af4f296a2ad79a1ec716f9dae6ab28da03582bd9f1220c17ffe3e86f0d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000071_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000071_bt.json",
           "pair_id": "000071",
           "sha256": "bc783fef54bf8be278e8792497c748341fa2069cca32e21fc04dba51f8db7641"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000075_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000075_bt.json",
           "pair_id": "000075",
           "sha256": "f41663dad49a91a202903ad21e2331f049c53d8f98ed10d42500dfd183edbd41"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000076_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000076_bt.json",
           "pair_id": "000076",
           "sha256": "b061e6f55d93f2913bdecfd63634565e1f28c70d186610f866b3f290e4ffbaea"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000077_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000077_bt.json",
           "pair_id": "000077",
           "sha256": "51c9cf149cfa725cce7a2eb92e6dd3defdd1d96af2b43ca5c45448f760b6f4e1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000082_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000082_bt.json",
           "pair_id": "000082",
           "sha256": "ebd4a7bf6b39310f5cb77f5f7c8a68fae157e29c79bb5104faf3717e8489a894"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000085_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000085_bt.json",
           "pair_id": "000085",
           "sha256": "bfef6d97f08fc959805a1071838b7bda320d6414d49029dcd0829a273d8c7940"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000088_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000088_bt.json",
           "pair_id": "000088",
           "sha256": "4afa76ba3b7384749f2f9125255498f4b66b4225fee73a141e47cc346e5959c6"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000089_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000089_bt.json",
           "pair_id": "000089",
           "sha256": "9fcbea434c41b134d12194c1f79fbcdadc7b0dbc1ad15f396487ae66ae9962de"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000090_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000090_bt.json",
           "pair_id": "000090",
           "sha256": "6144e3554a37ccb407b507f4ec17b114ff73012fbc2b641736b04083c12e8cde"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000091_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000091_bt.json",
           "pair_id": "000091",
           "sha256": "c249d51a51851d60c2857bb10455381436d91ad7fd0938557929190a34cc4336"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000097_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000097_bt.json",
           "pair_id": "000097",
           "sha256": "d366d52fdac3176284ed533dc261ff362937e6a2c5fe4126457f80bc6253e867"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000101_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000101_bt.json",
           "pair_id": "000101",
           "sha256": "4923ea6bd02631f355922e73a813ab93d77944ec16ed116f5913f55c2dc09a25"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000110_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000110_bt.json",
           "pair_id": "000110",
           "sha256": "32f5eb79053ac369d144c901505bb83a16b139edc27ffff71c3eefe0d5f6d51b"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000111_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000111_bt.json",
           "pair_id": "000111",
           "sha256": "a852a6389dbe53704b9b4a9c633085382c57e5818ec71205a1e0418645260cee"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000114_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000114_bt.json",
           "pair_id": "000114",
           "sha256": "71fefdc15c07b7db092ca00f5cc7ce58e89785baac8d10879bd98638a44d05d0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000123_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000123_bt.json",
           "pair_id": "000123",
           "sha256": "de7c7a4409a06f7be038705b0bf2878479751a6f4295c6d98e9e8545c5d5ec47"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000127_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000127_bt.json",
           "pair_id": "000127",
           "sha256": "0c09a86cd0614ebea04719e9bc7470cf89ed41b0f08d492a4b6980e1d57092c8"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000130_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000130_bt.json",
           "pair_id": "000130",
           "sha256": "3b130fbf1616449ef2debafcc698a6e1192dc956df98435c2b3655646cfeabbf"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000135_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000135_bt.json",
           "pair_id": "000135",
           "sha256": "6bc19e4d6178880afd46dd0cbbdf4242fbb28c44940eb6b8bd404bab6cb861b1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000139_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000139_bt.json",
           "pair_id": "000139",
           "sha256": "a827a5d2265268c73024a97a58bdce74047a36a738308f6522e5f5cfeb3aaa8d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000140_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000140_bt.json",
           "pair_id": "000140",
           "sha256": "bf357c99a92297dce0c3ffc45a07b92d497ff8a5399d5d433f35c3d7ad996167"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000158_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000158_bt.json",
           "pair_id": "000158",
           "sha256": "7c1acf4dbdcd4bc159113b2d2ffbe19e70b688b2c3399052e71f5091370b79bc"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000165_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000165_bt.json",
           "pair_id": "000165",
           "sha256": "853cc4895512b989fd6bd0e98e917c8da63b6dd47985d1d442b8c30b34721bae"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000166_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000166_bt.json",
           "pair_id": "000166",
           "sha256": "328c786c9172c1362da71870ebff0dc86666261548db54af424723daf00f3edc"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000167_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000167_bt.json",
           "pair_id": "000167",
           "sha256": "ad82f0dd68ef32c49b65112eee8c51f19a382cd823cc1a20f042b8e45cd5c9f7"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000169_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000169_bt.json",
           "pair_id": "000169",
           "sha256": "f04b26da45cdc700a539bcb12e7b3b3aec5d6edc5c33c2b3cf730329c69fc550"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000175_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000175_bt.json",
           "pair_id": "000175",
           "sha256": "cd28eca16d109ceecacc83e54dabcd1703cb39cb465095701599939c87f589bc"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000176_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000176_bt.json",
           "pair_id": "000176",
           "sha256": "3bc35001bfb03227916ec334fa0a4840ee90a3f324cf59a4608a6bf75002b9d1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000177_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000177_bt.json",
           "pair_id": "000177",
           "sha256": "1c6fa961fd51266d49d22f37de94b93bf61151b81b7997fcefcdadfd22d8af60"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000178_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000178_bt.json",
           "pair_id": "000178",
           "sha256": "ca8c801f119ab38caef601bdd84a8870bc99ebb0eab2fd4f86c787baabb6cce1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000186_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000186_bt.json",
           "pair_id": "000186",
           "sha256": "7ae93712a9083a220f11835e1da591556ba5111943ba4f86d944a6a012259469"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000193_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000193_bt.json",
           "pair_id": "000193",
           "sha256": "7773ee08a62043b188cdfda325af8d14b77c8cc56ba6e302fef13b256504f59d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000213_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000213_bt.json",
           "pair_id": "000213",
           "sha256": "f9bc18c456970ff54773d3cde901cc897decb9ea58a0c0e9357c6939240349c5"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000218_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000218_bt.json",
           "pair_id": "000218",
           "sha256": "180033571b9adb36f08a0e0443c6f50729e665e7b6fc61b7b0050fdf99ab514e"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000222_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000222_bt.json",
           "pair_id": "000222",
           "sha256": "a1ceac1d10191cca90c48fcee999bd2b0b4a3b665863f7b520fb08c198a219c4"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000226_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000226_bt.json",
           "pair_id": "000226",
           "sha256": "e5522fa8eb834a1c76ec7f27a59a3272d6c88f08073472202db767085845fbd1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000228_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000228_bt.json",
           "pair_id": "000228",
           "sha256": "60f6a323f9eebe075018a281ad2c7c233c1bab94c7abaf622bb0e13b64dd5794"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000239_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000239_bt.json",
           "pair_id": "000239",
           "sha256": "3a33a25483eb7331fbd8461e028c3436a906d281646ac3dee59ff1d7ad99b475"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000242_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000242_bt.json",
           "pair_id": "000242",
           "sha256": "5136998e0496bff52e3b5c65dcff794cf6e23e569eb9a796288910176740fc3c"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000243_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000243_bt.json",
           "pair_id": "000243",
           "sha256": "300ddc5f2e9af4923e9f40edecc037d2982cb7a23de9d7c283ee27bccf728766"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000244_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000244_bt.json",
           "pair_id": "000244",
           "sha256": "def1653a815c3197d0697ba0174d1cceb8d2949f7972ee452726fbf4ece91a4d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000245_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000245_bt.json",
           "pair_id": "000245",
           "sha256": "47ddff7d7ebb7f8b097b607547a6ce28874a45ebb0aa99d06738b884ca03e3dd"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000248_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000248_bt.json",
           "pair_id": "000248",
           "sha256": "95839f8f266c72e46e06583df11bcd6e058e7b5c9eef76facfeca92f3c161f23"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000252_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000252_bt.json",
           "pair_id": "000252",
           "sha256": "d95aa1cbfc7c0e64cd49b87b4b63b472a1825f799829bbc9170c04c154a34c59"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000257_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000257_bt.json",
           "pair_id": "000257",
           "sha256": "110987bd84b6b8930fd5aafa48bbf5326a75bc3573b6278497e63bd15d8656c7"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000262_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000262_bt.json",
           "pair_id": "000262",
           "sha256": "4117e616ae2a19d981c8ed15a3bd3e00d381c19f8c532eef9aef2e3dd28ca116"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000263_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000263_bt.json",
           "pair_id": "000263",
           "sha256": "4a86bf728fe74759dd7ea701a42276a776f14842ed6abee31135be57a9d28092"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000264_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000264_bt.json",
           "pair_id": "000264",
           "sha256": "b044044a619e9bad6ab2f7946216c3daf41e72dafafbe1f3ce913dc1ab63c915"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000266_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000266_bt.json",
           "pair_id": "000266",
           "sha256": "68d3c025bb07860cda08e08a6e854a29a36b4ef0437c773d7d70c9bf4cb89fd4"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000267_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000267_bt.json",
           "pair_id": "000267",
           "sha256": "c7f323595c82d77d40a3a640106cd9ca08d6afb88313a98fbb291525b5d9b5c1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000274_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000274_bt.json",
           "pair_id": "000274",
           "sha256": "46ab9cb26fc035a45d90202e0036ebc65e80e958a77292cc6c01d1df309b949c"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000277_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000277_bt.json",
           "pair_id": "000277",
           "sha256": "ea4a3abc314c39ed4044961b1554bd2217fdc7765a794d681ec01d8e3bc96696"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000287_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000287_bt.json",
           "pair_id": "000287",
           "sha256": "3f112a11d7daf4c267bd52ded374465effcc14c04a935813fee65150b31cb0e9"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000298_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000298_bt.json",
           "pair_id": "000298",
           "sha256": "53ca8b01364819a6ee38069046e810978d524c45b090f6eb6d87237c40ca095b"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000305_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000305_bt.json",
           "pair_id": "000305",
           "sha256": "0b82d5278e0948daa9828d21459d356a2148acfb13d8b947eb91ee84ee8d93f5"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000312_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000312_bt.json",
           "pair_id": "000312",
           "sha256": "e673b75667d551bc5403a714d3ad82656695dfa76245c723e3fed6d1ba484ed7"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000322_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000322_bt.json",
           "pair_id": "000322",
           "sha256": "041ee64869004d32699eb34a576170ba6e8061e79c6db9596a6cbd66034e4a0c"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000331_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000331_bt.json",
           "pair_id": "000331",
           "sha256": "cece4ed0e7e1284c604dd072b243e578950b294b378a4a1dec8ed88d0d7173dc"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000344_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000344_bt.json",
           "pair_id": "000344",
           "sha256": "1724fb2998dec0d47b63dac860cfaa975149357102b69c0474f54ab4885825da"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000345_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000345_bt.json",
           "pair_id": "000345",
           "sha256": "61341eb02dc5bd3399e758868e18d7c47931cea77413d37b81a38a25f81fb6d6"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000348_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000348_bt.json",
           "pair_id": "000348",
           "sha256": "5ac48a5d0c6d1c877754c50c02f16ff5b2dd09b4f6ac76a594b77cdb92cba2e1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000349_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000349_bt.json",
           "pair_id": "000349",
           "sha256": "9bceaa527fee47aa974b3a953c3c2e0445a4a4c204a9a049382a3a54973993e0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000354_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000354_bt.json",
           "pair_id": "000354",
           "sha256": "a86eb742fa118f1f9b8d642e2321da9b0298f72ab72decf55f70fc93093d150d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000357_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000357_bt.json",
           "pair_id": "000357",
           "sha256": "49bfb9de96bfe3f9c4bbe9a007da3ddabf50e84b6b37e8b157994aa7cd5cfa24"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000360_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000360_bt.json",
           "pair_id": "000360",
           "sha256": "6dcca559ecb2767aca7623b352ef65dbe86a996e2aa843901e071bb1446a4cea"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000361_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000361_bt.json",
           "pair_id": "000361",
           "sha256": "ee27c6bf17243d3507e20e74b37b4ab341d658e078defdafed1ec6478798307d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000368_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000368_bt.json",
           "pair_id": "000368",
           "sha256": "4ed27b1dc05c935da08018c72f325fdb4ef151986f69f145adbc9b03bf3d4289"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000369_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000369_bt.json",
           "pair_id": "000369",
           "sha256": "ee9efe1cf6bbb8d0b4ea1ff60413f1c7dfbc7b63eb41cd685c3967e88da05ada"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000377_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000377_bt.json",
           "pair_id": "000377",
           "sha256": "47d893de737d6d7baa53e97dd5303603eca53fbbd5baa7665d9eb55af6c25f83"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000379_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000379_bt.json",
           "pair_id": "000379",
           "sha256": "d6f9cb3ec4b9f74b5c164926534f66f3659e8fdffa9cc552cbbcea1f70886047"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000380_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000380_bt.json",
           "pair_id": "000380",
           "sha256": "c267378a3c3a0ba7ccbe8f52d802a25189d1d3dfa18b9d2022b8557afb4aca8a"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000385_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000385_bt.json",
           "pair_id": "000385",
           "sha256": "c211abc7cda9a349cf19ef90b476e87a8516c8b26cc1a2d1e78c3cb042b4d2cd"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000386_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000386_bt.json",
           "pair_id": "000386",
           "sha256": "824ff18d14db91ee45cc3d226f061e5f542a78ab766bde15ed245e0b2ab5b7e5"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000394_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000394_bt.json",
           "pair_id": "000394",
           "sha256": "14c5d29bbc575678b1cdc0638031018c7f3ccea2f1f4e819099272fae4784474"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000397_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000397_bt.json",
           "pair_id": "000397",
           "sha256": "a2dd991f2a79c88956310da3e2d739f775ba2380841fae770b62eaacc02c2a99"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000399_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000399_bt.json",
           "pair_id": "000399",
           "sha256": "df5d83e110f2ee13f18e3b37672c613a02c04f904ff93f83772d6a26befc713b"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000405_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000405_bt.json",
           "pair_id": "000405",
           "sha256": "a53bdbe1141bc78399da122245afde3bda8cefc2e02ad445dcd6b8ad1160008d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000409_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000409_bt.json",
           "pair_id": "000409",
           "sha256": "e3b4b2b7a24fe24c594ad7fcfcaf71cbdbcfbaf027e9928134b97a780b57cf00"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000413_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000413_bt.json",
           "pair_id": "000413",
           "sha256": "e5cc251333d7295721fb91e4b2fe4237f91171465ef1964688a6219dd487dfbe"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000422_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000422_bt.json",
           "pair_id": "000422",
           "sha256": "0c5de235cb4316b41666cbe35113832dd66c992532465140c5d567b8afbd29cf"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000432_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000432_bt.json",
           "pair_id": "000432",
           "sha256": "eb0429e41402c73a47e1e95afe7f230c4e8951de8bc84b0830b92d5a2c934c98"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000436_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000436_bt.json",
           "pair_id": "000436",
           "sha256": "39351923b3facc7ff0ea4e3fd3fed8f7623682cdd9e1424a0701d62d147cc224"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000439_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000439_bt.json",
           "pair_id": "000439",
           "sha256": "ec7944c568c94f0e6295b163d45fd2aabc824236271ff13ba27181560388ce75"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000453_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000453_bt.json",
           "pair_id": "000453",
           "sha256": "786c433904eae44da917cbad26bb373aa6d0756e33babc3a1668c07b32be4ed0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000454_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000454_bt.json",
           "pair_id": "000454",
           "sha256": "b0a226edb1b31348d64ff45cea52c91d1482d069640d0d92789f1ffd9ce3b0f7"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000457_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000457_bt.json",
           "pair_id": "000457",
           "sha256": "c07c54478c9c00a115ae249afac2667a01ca1bcc9151ae61ab2d9ac62576ded8"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000464_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000464_bt.json",
           "pair_id": "000464",
           "sha256": "f762ec48810dfacbc9db9c4fa36f5ae87318e6b8805b62f635f1ec9bb82b7da0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000466_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000466_bt.json",
           "pair_id": "000466",
           "sha256": "5098098e9b52ebb26590ed08fd8fc43a4383b0952cedbfc1bf480d5c4371bde0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000488_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000488_bt.json",
           "pair_id": "000488",
           "sha256": "b98981e8f483709f28add87db1caecdbe9bb45de653e9f55e3a41f09b33a53dd"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000495_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000495_bt.json",
           "pair_id": "000495",
           "sha256": "a41c11f128475a321dfef10afe3a84323125d08a4bc5d65546ced291e261a0ba"
         }
       ],
-      "config_path": "/home/arikger/CMSC723/final-test-20261216-r14/source/configs/llm-dpo-pilot-49k-v1.yaml",
+      "config_path": "source/configs/llm-dpo-pilot-49k-v1.yaml",
       "config_file_sha256": "02024b32d077d8e3d7d22b87598ed4a5e25dddc25d1502bf2eae8f3edaa8b286",
       "prediction_files": {
         "baseline_2": "baseline_2.jsonl",
@@ -16890,67 +16890,67 @@
       },
       "source_files": [
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/scripts/run_llm.py",
+          "path": "source/scripts/run_llm.py",
           "sha256": "1aee0e1ddf31e56be5e19fd8eb236e81332f73be47873a6d24d8584975ed65b9",
           "size_bytes": 17488
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/llm.py",
+          "path": "source/src/telemetry_reasoning/models/llm.py",
           "sha256": "dccd6872ea4f6267063070885b0405a011161a3d6cfbc9ef35f6eb7f89830892",
           "size_bytes": 75932
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/prompts.py",
+          "path": "source/src/telemetry_reasoning/models/prompts.py",
           "sha256": "5aa8952b689e7cabe1c89cfb6389da11aca52615cf7d122517185ef893f9e013",
           "size_bytes": 11305
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/constrained.py",
+          "path": "source/src/telemetry_reasoning/models/constrained.py",
           "sha256": "2d249c95ac311e7db28ff161fff23c0beed46be6363f29a8393eb18206d8e4e8",
           "size_bytes": 16226
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/decoding_diagnostics.py",
+          "path": "source/src/telemetry_reasoning/models/decoding_diagnostics.py",
           "sha256": "bd1c89453a67dff8de7928401554d0d22791701d8ed9575f8e3aa5ae2d67362f",
           "size_bytes": 14343
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/prompt_serialization.py",
+          "path": "source/src/telemetry_reasoning/models/prompt_serialization.py",
           "sha256": "ce11c6c8ed0b2fa435aa9b071f403fb9e570e42d680a42774adb3734e9eccea8",
           "size_bytes": 4911
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/constrained_bytes.py",
+          "path": "source/src/telemetry_reasoning/models/constrained_bytes.py",
           "sha256": "ecd1b0770a2a72f2bd65f30ea43ca82b0d52c9efe1e99a1bcd32c3e69d4a4f1c",
           "size_bytes": 21567
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/adapters.py",
+          "path": "source/src/telemetry_reasoning/models/adapters.py",
           "sha256": "bad815cb39fe9bbbe9cd4ac537c47c82bda51fe7a1caa050abc660979f4e554f",
           "size_bytes": 25886
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/device_placement.py",
+          "path": "source/src/telemetry_reasoning/models/device_placement.py",
           "sha256": "94455ed3600297d13a7cf785fddcb50c3cfc5d50c522e5a9bcccfac7c220bad7",
           "size_bytes": 3972
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/eval/review.py",
+          "path": "source/src/telemetry_reasoning/eval/review.py",
           "sha256": "65734d7c814a764c602398744b5df99bac3e7c55033aec3b361617ecad4d8502",
           "size_bytes": 16584
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/training_data.py",
+          "path": "source/src/telemetry_reasoning/models/training_data.py",
           "sha256": "610da36eb99827d8bb62c4466027000e47ed0eefe5c1099111142fc1f3e4492a",
           "size_bytes": 28282
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/schemas.py",
+          "path": "source/src/telemetry_reasoning/schemas.py",
           "sha256": "f4162da210266febd0fdb8242e58c245acf001ada1e80e12df645281d04814d7",
           "size_bytes": 11990
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/eval/contracts.py",
+          "path": "source/src/telemetry_reasoning/eval/contracts.py",
           "sha256": "d78c446ad77dec06ad766b0b72b77140880416cee1cf55a7ede0f994b80c77c6",
           "size_bytes": 12729
         }
@@ -16958,19 +16958,19 @@
       "prompt_template_files": [
         {
           "model_variant": "baseline_2",
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/configs/prompts/failure_only.txt",
+          "path": "source/configs/prompts/failure_only.txt",
           "sha256": "6bd9b0c17d3ffa7cc8c3b1cc427fde1b8a2aef3b86c920e462f8192eccbead48",
           "size_bytes": 232
         },
         {
           "model_variant": "baseline_3",
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/configs/prompts/paired_no_divergence.txt",
+          "path": "source/configs/prompts/paired_no_divergence.txt",
           "sha256": "6bd9b0c17d3ffa7cc8c3b1cc427fde1b8a2aef3b86c920e462f8192eccbead48",
           "size_bytes": 232
         },
         {
           "model_variant": "main",
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/configs/prompts/paired_with_divergence.txt",
+          "path": "source/configs/prompts/paired_with_divergence.txt",
           "sha256": "6bd9b0c17d3ffa7cc8c3b1cc427fde1b8a2aef3b86c920e462f8192eccbead48",
           "size_bytes": 232
         }
@@ -17016,7 +17016,7 @@
         }
       ],
       "manifest_file": "run_manifest.json",
-      "source_manifest": "/home/arikger/CMSC723/final-test-20261216-r14/results/base-b2b3/transport_object/run_manifest.json",
+      "source_manifest": "results/base-b2b3/transport_object/run_manifest.json",
       "shared_with_variants": [
         "baseline_2",
         "baseline_3"
@@ -31571,511 +31571,511 @@
         "raw_text_preserved": true,
         "fenced_requests": 0
       },
-      "bt_dir": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt",
-      "output_dir": "/home/arikger/CMSC723/final-test-20261216-r14/results/base-b2b3/transport_object",
+      "bt_dir": "inputs/test/transport_object/bt",
+      "output_dir": "results/base-b2b3/transport_object",
       "input_files": [
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000000_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000000_bt.json",
           "pair_id": "000000",
           "sha256": "633d8e9588b4605e7fcb50f9c4c59f59acc32facc2c944d8d404904eb65ef18b"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000017_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000017_bt.json",
           "pair_id": "000017",
           "sha256": "bf880de8476c596ea2d7d6033164903c31d07a8bc6af10b14c37ab4312a86b67"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000034_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000034_bt.json",
           "pair_id": "000034",
           "sha256": "c8b4ac42448eacded47e5817bbce1a169d8ca8db2c350270acd6fc38848feeb1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000036_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000036_bt.json",
           "pair_id": "000036",
           "sha256": "fbf3c67934c13bc25119550057d4b31b746017adf41b3d5b023f3bda742d4041"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000042_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000042_bt.json",
           "pair_id": "000042",
           "sha256": "591048e7ef1b6e5022055d3fb273da70a2588340d2600f972ade63a2d9aa6e81"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000045_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000045_bt.json",
           "pair_id": "000045",
           "sha256": "fb73d94a3634298e9aa9db9c9d698e687c5d317c40c75181c59aa344f651f8ed"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000047_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000047_bt.json",
           "pair_id": "000047",
           "sha256": "14a344ac899496ea27ad9bf84bbcf20f9dc4a9dc5cc97ec8862fd54c213eed82"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000048_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000048_bt.json",
           "pair_id": "000048",
           "sha256": "80d6dd95a28ef65ed588b61f4d98fee7413b7a3ba1a01ccc0d7b86acca47bf4c"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000055_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000055_bt.json",
           "pair_id": "000055",
           "sha256": "6cb6df1c9df388e7caf565a5ae0a9e3ec557c5f4831d386902e5393725b25a55"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000063_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000063_bt.json",
           "pair_id": "000063",
           "sha256": "0059a4af4f296a2ad79a1ec716f9dae6ab28da03582bd9f1220c17ffe3e86f0d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000071_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000071_bt.json",
           "pair_id": "000071",
           "sha256": "bc783fef54bf8be278e8792497c748341fa2069cca32e21fc04dba51f8db7641"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000075_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000075_bt.json",
           "pair_id": "000075",
           "sha256": "f41663dad49a91a202903ad21e2331f049c53d8f98ed10d42500dfd183edbd41"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000076_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000076_bt.json",
           "pair_id": "000076",
           "sha256": "b061e6f55d93f2913bdecfd63634565e1f28c70d186610f866b3f290e4ffbaea"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000077_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000077_bt.json",
           "pair_id": "000077",
           "sha256": "51c9cf149cfa725cce7a2eb92e6dd3defdd1d96af2b43ca5c45448f760b6f4e1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000082_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000082_bt.json",
           "pair_id": "000082",
           "sha256": "ebd4a7bf6b39310f5cb77f5f7c8a68fae157e29c79bb5104faf3717e8489a894"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000085_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000085_bt.json",
           "pair_id": "000085",
           "sha256": "bfef6d97f08fc959805a1071838b7bda320d6414d49029dcd0829a273d8c7940"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000088_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000088_bt.json",
           "pair_id": "000088",
           "sha256": "4afa76ba3b7384749f2f9125255498f4b66b4225fee73a141e47cc346e5959c6"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000089_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000089_bt.json",
           "pair_id": "000089",
           "sha256": "9fcbea434c41b134d12194c1f79fbcdadc7b0dbc1ad15f396487ae66ae9962de"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000090_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000090_bt.json",
           "pair_id": "000090",
           "sha256": "6144e3554a37ccb407b507f4ec17b114ff73012fbc2b641736b04083c12e8cde"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000091_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000091_bt.json",
           "pair_id": "000091",
           "sha256": "c249d51a51851d60c2857bb10455381436d91ad7fd0938557929190a34cc4336"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000097_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000097_bt.json",
           "pair_id": "000097",
           "sha256": "d366d52fdac3176284ed533dc261ff362937e6a2c5fe4126457f80bc6253e867"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000101_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000101_bt.json",
           "pair_id": "000101",
           "sha256": "4923ea6bd02631f355922e73a813ab93d77944ec16ed116f5913f55c2dc09a25"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000110_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000110_bt.json",
           "pair_id": "000110",
           "sha256": "32f5eb79053ac369d144c901505bb83a16b139edc27ffff71c3eefe0d5f6d51b"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000111_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000111_bt.json",
           "pair_id": "000111",
           "sha256": "a852a6389dbe53704b9b4a9c633085382c57e5818ec71205a1e0418645260cee"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000114_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000114_bt.json",
           "pair_id": "000114",
           "sha256": "71fefdc15c07b7db092ca00f5cc7ce58e89785baac8d10879bd98638a44d05d0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000123_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000123_bt.json",
           "pair_id": "000123",
           "sha256": "de7c7a4409a06f7be038705b0bf2878479751a6f4295c6d98e9e8545c5d5ec47"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000127_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000127_bt.json",
           "pair_id": "000127",
           "sha256": "0c09a86cd0614ebea04719e9bc7470cf89ed41b0f08d492a4b6980e1d57092c8"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000130_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000130_bt.json",
           "pair_id": "000130",
           "sha256": "3b130fbf1616449ef2debafcc698a6e1192dc956df98435c2b3655646cfeabbf"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000135_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000135_bt.json",
           "pair_id": "000135",
           "sha256": "6bc19e4d6178880afd46dd0cbbdf4242fbb28c44940eb6b8bd404bab6cb861b1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000139_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000139_bt.json",
           "pair_id": "000139",
           "sha256": "a827a5d2265268c73024a97a58bdce74047a36a738308f6522e5f5cfeb3aaa8d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000140_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000140_bt.json",
           "pair_id": "000140",
           "sha256": "bf357c99a92297dce0c3ffc45a07b92d497ff8a5399d5d433f35c3d7ad996167"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000158_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000158_bt.json",
           "pair_id": "000158",
           "sha256": "7c1acf4dbdcd4bc159113b2d2ffbe19e70b688b2c3399052e71f5091370b79bc"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000165_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000165_bt.json",
           "pair_id": "000165",
           "sha256": "853cc4895512b989fd6bd0e98e917c8da63b6dd47985d1d442b8c30b34721bae"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000166_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000166_bt.json",
           "pair_id": "000166",
           "sha256": "328c786c9172c1362da71870ebff0dc86666261548db54af424723daf00f3edc"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000167_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000167_bt.json",
           "pair_id": "000167",
           "sha256": "ad82f0dd68ef32c49b65112eee8c51f19a382cd823cc1a20f042b8e45cd5c9f7"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000169_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000169_bt.json",
           "pair_id": "000169",
           "sha256": "f04b26da45cdc700a539bcb12e7b3b3aec5d6edc5c33c2b3cf730329c69fc550"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000175_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000175_bt.json",
           "pair_id": "000175",
           "sha256": "cd28eca16d109ceecacc83e54dabcd1703cb39cb465095701599939c87f589bc"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000176_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000176_bt.json",
           "pair_id": "000176",
           "sha256": "3bc35001bfb03227916ec334fa0a4840ee90a3f324cf59a4608a6bf75002b9d1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000177_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000177_bt.json",
           "pair_id": "000177",
           "sha256": "1c6fa961fd51266d49d22f37de94b93bf61151b81b7997fcefcdadfd22d8af60"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000178_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000178_bt.json",
           "pair_id": "000178",
           "sha256": "ca8c801f119ab38caef601bdd84a8870bc99ebb0eab2fd4f86c787baabb6cce1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000186_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000186_bt.json",
           "pair_id": "000186",
           "sha256": "7ae93712a9083a220f11835e1da591556ba5111943ba4f86d944a6a012259469"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000193_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000193_bt.json",
           "pair_id": "000193",
           "sha256": "7773ee08a62043b188cdfda325af8d14b77c8cc56ba6e302fef13b256504f59d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000213_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000213_bt.json",
           "pair_id": "000213",
           "sha256": "f9bc18c456970ff54773d3cde901cc897decb9ea58a0c0e9357c6939240349c5"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000218_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000218_bt.json",
           "pair_id": "000218",
           "sha256": "180033571b9adb36f08a0e0443c6f50729e665e7b6fc61b7b0050fdf99ab514e"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000222_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000222_bt.json",
           "pair_id": "000222",
           "sha256": "a1ceac1d10191cca90c48fcee999bd2b0b4a3b665863f7b520fb08c198a219c4"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000226_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000226_bt.json",
           "pair_id": "000226",
           "sha256": "e5522fa8eb834a1c76ec7f27a59a3272d6c88f08073472202db767085845fbd1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000228_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000228_bt.json",
           "pair_id": "000228",
           "sha256": "60f6a323f9eebe075018a281ad2c7c233c1bab94c7abaf622bb0e13b64dd5794"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000239_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000239_bt.json",
           "pair_id": "000239",
           "sha256": "3a33a25483eb7331fbd8461e028c3436a906d281646ac3dee59ff1d7ad99b475"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000242_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000242_bt.json",
           "pair_id": "000242",
           "sha256": "5136998e0496bff52e3b5c65dcff794cf6e23e569eb9a796288910176740fc3c"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000243_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000243_bt.json",
           "pair_id": "000243",
           "sha256": "300ddc5f2e9af4923e9f40edecc037d2982cb7a23de9d7c283ee27bccf728766"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000244_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000244_bt.json",
           "pair_id": "000244",
           "sha256": "def1653a815c3197d0697ba0174d1cceb8d2949f7972ee452726fbf4ece91a4d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000245_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000245_bt.json",
           "pair_id": "000245",
           "sha256": "47ddff7d7ebb7f8b097b607547a6ce28874a45ebb0aa99d06738b884ca03e3dd"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000248_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000248_bt.json",
           "pair_id": "000248",
           "sha256": "95839f8f266c72e46e06583df11bcd6e058e7b5c9eef76facfeca92f3c161f23"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000252_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000252_bt.json",
           "pair_id": "000252",
           "sha256": "d95aa1cbfc7c0e64cd49b87b4b63b472a1825f799829bbc9170c04c154a34c59"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000257_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000257_bt.json",
           "pair_id": "000257",
           "sha256": "110987bd84b6b8930fd5aafa48bbf5326a75bc3573b6278497e63bd15d8656c7"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000262_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000262_bt.json",
           "pair_id": "000262",
           "sha256": "4117e616ae2a19d981c8ed15a3bd3e00d381c19f8c532eef9aef2e3dd28ca116"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000263_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000263_bt.json",
           "pair_id": "000263",
           "sha256": "4a86bf728fe74759dd7ea701a42276a776f14842ed6abee31135be57a9d28092"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000264_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000264_bt.json",
           "pair_id": "000264",
           "sha256": "b044044a619e9bad6ab2f7946216c3daf41e72dafafbe1f3ce913dc1ab63c915"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000266_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000266_bt.json",
           "pair_id": "000266",
           "sha256": "68d3c025bb07860cda08e08a6e854a29a36b4ef0437c773d7d70c9bf4cb89fd4"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000267_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000267_bt.json",
           "pair_id": "000267",
           "sha256": "c7f323595c82d77d40a3a640106cd9ca08d6afb88313a98fbb291525b5d9b5c1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000274_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000274_bt.json",
           "pair_id": "000274",
           "sha256": "46ab9cb26fc035a45d90202e0036ebc65e80e958a77292cc6c01d1df309b949c"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000277_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000277_bt.json",
           "pair_id": "000277",
           "sha256": "ea4a3abc314c39ed4044961b1554bd2217fdc7765a794d681ec01d8e3bc96696"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000287_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000287_bt.json",
           "pair_id": "000287",
           "sha256": "3f112a11d7daf4c267bd52ded374465effcc14c04a935813fee65150b31cb0e9"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000298_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000298_bt.json",
           "pair_id": "000298",
           "sha256": "53ca8b01364819a6ee38069046e810978d524c45b090f6eb6d87237c40ca095b"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000305_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000305_bt.json",
           "pair_id": "000305",
           "sha256": "0b82d5278e0948daa9828d21459d356a2148acfb13d8b947eb91ee84ee8d93f5"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000312_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000312_bt.json",
           "pair_id": "000312",
           "sha256": "e673b75667d551bc5403a714d3ad82656695dfa76245c723e3fed6d1ba484ed7"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000322_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000322_bt.json",
           "pair_id": "000322",
           "sha256": "041ee64869004d32699eb34a576170ba6e8061e79c6db9596a6cbd66034e4a0c"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000331_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000331_bt.json",
           "pair_id": "000331",
           "sha256": "cece4ed0e7e1284c604dd072b243e578950b294b378a4a1dec8ed88d0d7173dc"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000344_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000344_bt.json",
           "pair_id": "000344",
           "sha256": "1724fb2998dec0d47b63dac860cfaa975149357102b69c0474f54ab4885825da"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000345_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000345_bt.json",
           "pair_id": "000345",
           "sha256": "61341eb02dc5bd3399e758868e18d7c47931cea77413d37b81a38a25f81fb6d6"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000348_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000348_bt.json",
           "pair_id": "000348",
           "sha256": "5ac48a5d0c6d1c877754c50c02f16ff5b2dd09b4f6ac76a594b77cdb92cba2e1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000349_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000349_bt.json",
           "pair_id": "000349",
           "sha256": "9bceaa527fee47aa974b3a953c3c2e0445a4a4c204a9a049382a3a54973993e0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000354_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000354_bt.json",
           "pair_id": "000354",
           "sha256": "a86eb742fa118f1f9b8d642e2321da9b0298f72ab72decf55f70fc93093d150d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000357_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000357_bt.json",
           "pair_id": "000357",
           "sha256": "49bfb9de96bfe3f9c4bbe9a007da3ddabf50e84b6b37e8b157994aa7cd5cfa24"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000360_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000360_bt.json",
           "pair_id": "000360",
           "sha256": "6dcca559ecb2767aca7623b352ef65dbe86a996e2aa843901e071bb1446a4cea"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000361_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000361_bt.json",
           "pair_id": "000361",
           "sha256": "ee27c6bf17243d3507e20e74b37b4ab341d658e078defdafed1ec6478798307d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000368_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000368_bt.json",
           "pair_id": "000368",
           "sha256": "4ed27b1dc05c935da08018c72f325fdb4ef151986f69f145adbc9b03bf3d4289"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000369_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000369_bt.json",
           "pair_id": "000369",
           "sha256": "ee9efe1cf6bbb8d0b4ea1ff60413f1c7dfbc7b63eb41cd685c3967e88da05ada"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000377_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000377_bt.json",
           "pair_id": "000377",
           "sha256": "47d893de737d6d7baa53e97dd5303603eca53fbbd5baa7665d9eb55af6c25f83"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000379_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000379_bt.json",
           "pair_id": "000379",
           "sha256": "d6f9cb3ec4b9f74b5c164926534f66f3659e8fdffa9cc552cbbcea1f70886047"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000380_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000380_bt.json",
           "pair_id": "000380",
           "sha256": "c267378a3c3a0ba7ccbe8f52d802a25189d1d3dfa18b9d2022b8557afb4aca8a"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000385_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000385_bt.json",
           "pair_id": "000385",
           "sha256": "c211abc7cda9a349cf19ef90b476e87a8516c8b26cc1a2d1e78c3cb042b4d2cd"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000386_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000386_bt.json",
           "pair_id": "000386",
           "sha256": "824ff18d14db91ee45cc3d226f061e5f542a78ab766bde15ed245e0b2ab5b7e5"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000394_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000394_bt.json",
           "pair_id": "000394",
           "sha256": "14c5d29bbc575678b1cdc0638031018c7f3ccea2f1f4e819099272fae4784474"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000397_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000397_bt.json",
           "pair_id": "000397",
           "sha256": "a2dd991f2a79c88956310da3e2d739f775ba2380841fae770b62eaacc02c2a99"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000399_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000399_bt.json",
           "pair_id": "000399",
           "sha256": "df5d83e110f2ee13f18e3b37672c613a02c04f904ff93f83772d6a26befc713b"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000405_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000405_bt.json",
           "pair_id": "000405",
           "sha256": "a53bdbe1141bc78399da122245afde3bda8cefc2e02ad445dcd6b8ad1160008d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000409_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000409_bt.json",
           "pair_id": "000409",
           "sha256": "e3b4b2b7a24fe24c594ad7fcfcaf71cbdbcfbaf027e9928134b97a780b57cf00"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000413_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000413_bt.json",
           "pair_id": "000413",
           "sha256": "e5cc251333d7295721fb91e4b2fe4237f91171465ef1964688a6219dd487dfbe"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000422_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000422_bt.json",
           "pair_id": "000422",
           "sha256": "0c5de235cb4316b41666cbe35113832dd66c992532465140c5d567b8afbd29cf"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000432_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000432_bt.json",
           "pair_id": "000432",
           "sha256": "eb0429e41402c73a47e1e95afe7f230c4e8951de8bc84b0830b92d5a2c934c98"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000436_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000436_bt.json",
           "pair_id": "000436",
           "sha256": "39351923b3facc7ff0ea4e3fd3fed8f7623682cdd9e1424a0701d62d147cc224"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000439_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000439_bt.json",
           "pair_id": "000439",
           "sha256": "ec7944c568c94f0e6295b163d45fd2aabc824236271ff13ba27181560388ce75"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000453_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000453_bt.json",
           "pair_id": "000453",
           "sha256": "786c433904eae44da917cbad26bb373aa6d0756e33babc3a1668c07b32be4ed0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000454_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000454_bt.json",
           "pair_id": "000454",
           "sha256": "b0a226edb1b31348d64ff45cea52c91d1482d069640d0d92789f1ffd9ce3b0f7"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000457_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000457_bt.json",
           "pair_id": "000457",
           "sha256": "c07c54478c9c00a115ae249afac2667a01ca1bcc9151ae61ab2d9ac62576ded8"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000464_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000464_bt.json",
           "pair_id": "000464",
           "sha256": "f762ec48810dfacbc9db9c4fa36f5ae87318e6b8805b62f635f1ec9bb82b7da0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000466_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000466_bt.json",
           "pair_id": "000466",
           "sha256": "5098098e9b52ebb26590ed08fd8fc43a4383b0952cedbfc1bf480d5c4371bde0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000488_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000488_bt.json",
           "pair_id": "000488",
           "sha256": "b98981e8f483709f28add87db1caecdbe9bb45de653e9f55e3a41f09b33a53dd"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000495_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000495_bt.json",
           "pair_id": "000495",
           "sha256": "a41c11f128475a321dfef10afe3a84323125d08a4bc5d65546ced291e261a0ba"
         }
       ],
-      "config_path": "/home/arikger/CMSC723/final-test-20261216-r14/source/configs/llm-dpo-pilot-49k-v1.yaml",
+      "config_path": "source/configs/llm-dpo-pilot-49k-v1.yaml",
       "config_file_sha256": "02024b32d077d8e3d7d22b87598ed4a5e25dddc25d1502bf2eae8f3edaa8b286",
       "prediction_files": {
         "baseline_2": "baseline_2.jsonl",
@@ -32092,67 +32092,67 @@
       },
       "source_files": [
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/scripts/run_llm.py",
+          "path": "source/scripts/run_llm.py",
           "sha256": "1aee0e1ddf31e56be5e19fd8eb236e81332f73be47873a6d24d8584975ed65b9",
           "size_bytes": 17488
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/llm.py",
+          "path": "source/src/telemetry_reasoning/models/llm.py",
           "sha256": "dccd6872ea4f6267063070885b0405a011161a3d6cfbc9ef35f6eb7f89830892",
           "size_bytes": 75932
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/prompts.py",
+          "path": "source/src/telemetry_reasoning/models/prompts.py",
           "sha256": "5aa8952b689e7cabe1c89cfb6389da11aca52615cf7d122517185ef893f9e013",
           "size_bytes": 11305
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/constrained.py",
+          "path": "source/src/telemetry_reasoning/models/constrained.py",
           "sha256": "2d249c95ac311e7db28ff161fff23c0beed46be6363f29a8393eb18206d8e4e8",
           "size_bytes": 16226
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/decoding_diagnostics.py",
+          "path": "source/src/telemetry_reasoning/models/decoding_diagnostics.py",
           "sha256": "bd1c89453a67dff8de7928401554d0d22791701d8ed9575f8e3aa5ae2d67362f",
           "size_bytes": 14343
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/prompt_serialization.py",
+          "path": "source/src/telemetry_reasoning/models/prompt_serialization.py",
           "sha256": "ce11c6c8ed0b2fa435aa9b071f403fb9e570e42d680a42774adb3734e9eccea8",
           "size_bytes": 4911
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/constrained_bytes.py",
+          "path": "source/src/telemetry_reasoning/models/constrained_bytes.py",
           "sha256": "ecd1b0770a2a72f2bd65f30ea43ca82b0d52c9efe1e99a1bcd32c3e69d4a4f1c",
           "size_bytes": 21567
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/adapters.py",
+          "path": "source/src/telemetry_reasoning/models/adapters.py",
           "sha256": "bad815cb39fe9bbbe9cd4ac537c47c82bda51fe7a1caa050abc660979f4e554f",
           "size_bytes": 25886
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/device_placement.py",
+          "path": "source/src/telemetry_reasoning/models/device_placement.py",
           "sha256": "94455ed3600297d13a7cf785fddcb50c3cfc5d50c522e5a9bcccfac7c220bad7",
           "size_bytes": 3972
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/eval/review.py",
+          "path": "source/src/telemetry_reasoning/eval/review.py",
           "sha256": "65734d7c814a764c602398744b5df99bac3e7c55033aec3b361617ecad4d8502",
           "size_bytes": 16584
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/training_data.py",
+          "path": "source/src/telemetry_reasoning/models/training_data.py",
           "sha256": "610da36eb99827d8bb62c4466027000e47ed0eefe5c1099111142fc1f3e4492a",
           "size_bytes": 28282
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/schemas.py",
+          "path": "source/src/telemetry_reasoning/schemas.py",
           "sha256": "f4162da210266febd0fdb8242e58c245acf001ada1e80e12df645281d04814d7",
           "size_bytes": 11990
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/eval/contracts.py",
+          "path": "source/src/telemetry_reasoning/eval/contracts.py",
           "sha256": "d78c446ad77dec06ad766b0b72b77140880416cee1cf55a7ede0f994b80c77c6",
           "size_bytes": 12729
         }
@@ -32160,19 +32160,19 @@
       "prompt_template_files": [
         {
           "model_variant": "baseline_2",
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/configs/prompts/failure_only.txt",
+          "path": "source/configs/prompts/failure_only.txt",
           "sha256": "6bd9b0c17d3ffa7cc8c3b1cc427fde1b8a2aef3b86c920e462f8192eccbead48",
           "size_bytes": 232
         },
         {
           "model_variant": "baseline_3",
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/configs/prompts/paired_no_divergence.txt",
+          "path": "source/configs/prompts/paired_no_divergence.txt",
           "sha256": "6bd9b0c17d3ffa7cc8c3b1cc427fde1b8a2aef3b86c920e462f8192eccbead48",
           "size_bytes": 232
         },
         {
           "model_variant": "main",
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/configs/prompts/paired_with_divergence.txt",
+          "path": "source/configs/prompts/paired_with_divergence.txt",
           "sha256": "6bd9b0c17d3ffa7cc8c3b1cc427fde1b8a2aef3b86c920e462f8192eccbead48",
           "size_bytes": 232
         }
@@ -32218,7 +32218,7 @@
         }
       ],
       "manifest_file": "run_manifest.json",
-      "source_manifest": "/home/arikger/CMSC723/final-test-20261216-r14/results/base-b2b3/transport_object/run_manifest.json",
+      "source_manifest": "results/base-b2b3/transport_object/run_manifest.json",
       "shared_with_variants": [
         "baseline_2",
         "baseline_3"
@@ -38965,511 +38965,511 @@
         "raw_text_preserved": true,
         "fenced_requests": 0
       },
-      "bt_dir": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt",
-      "output_dir": "/home/arikger/CMSC723/final-test-20261216-r14/results/base-main/transport_object",
+      "bt_dir": "inputs/test/transport_object/bt",
+      "output_dir": "results/base-main/transport_object",
       "input_files": [
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000000_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000000_bt.json",
           "pair_id": "000000",
           "sha256": "633d8e9588b4605e7fcb50f9c4c59f59acc32facc2c944d8d404904eb65ef18b"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000017_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000017_bt.json",
           "pair_id": "000017",
           "sha256": "bf880de8476c596ea2d7d6033164903c31d07a8bc6af10b14c37ab4312a86b67"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000034_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000034_bt.json",
           "pair_id": "000034",
           "sha256": "c8b4ac42448eacded47e5817bbce1a169d8ca8db2c350270acd6fc38848feeb1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000036_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000036_bt.json",
           "pair_id": "000036",
           "sha256": "fbf3c67934c13bc25119550057d4b31b746017adf41b3d5b023f3bda742d4041"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000042_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000042_bt.json",
           "pair_id": "000042",
           "sha256": "591048e7ef1b6e5022055d3fb273da70a2588340d2600f972ade63a2d9aa6e81"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000045_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000045_bt.json",
           "pair_id": "000045",
           "sha256": "fb73d94a3634298e9aa9db9c9d698e687c5d317c40c75181c59aa344f651f8ed"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000047_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000047_bt.json",
           "pair_id": "000047",
           "sha256": "14a344ac899496ea27ad9bf84bbcf20f9dc4a9dc5cc97ec8862fd54c213eed82"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000048_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000048_bt.json",
           "pair_id": "000048",
           "sha256": "80d6dd95a28ef65ed588b61f4d98fee7413b7a3ba1a01ccc0d7b86acca47bf4c"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000055_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000055_bt.json",
           "pair_id": "000055",
           "sha256": "6cb6df1c9df388e7caf565a5ae0a9e3ec557c5f4831d386902e5393725b25a55"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000063_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000063_bt.json",
           "pair_id": "000063",
           "sha256": "0059a4af4f296a2ad79a1ec716f9dae6ab28da03582bd9f1220c17ffe3e86f0d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000071_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000071_bt.json",
           "pair_id": "000071",
           "sha256": "bc783fef54bf8be278e8792497c748341fa2069cca32e21fc04dba51f8db7641"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000075_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000075_bt.json",
           "pair_id": "000075",
           "sha256": "f41663dad49a91a202903ad21e2331f049c53d8f98ed10d42500dfd183edbd41"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000076_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000076_bt.json",
           "pair_id": "000076",
           "sha256": "b061e6f55d93f2913bdecfd63634565e1f28c70d186610f866b3f290e4ffbaea"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000077_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000077_bt.json",
           "pair_id": "000077",
           "sha256": "51c9cf149cfa725cce7a2eb92e6dd3defdd1d96af2b43ca5c45448f760b6f4e1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000082_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000082_bt.json",
           "pair_id": "000082",
           "sha256": "ebd4a7bf6b39310f5cb77f5f7c8a68fae157e29c79bb5104faf3717e8489a894"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000085_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000085_bt.json",
           "pair_id": "000085",
           "sha256": "bfef6d97f08fc959805a1071838b7bda320d6414d49029dcd0829a273d8c7940"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000088_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000088_bt.json",
           "pair_id": "000088",
           "sha256": "4afa76ba3b7384749f2f9125255498f4b66b4225fee73a141e47cc346e5959c6"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000089_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000089_bt.json",
           "pair_id": "000089",
           "sha256": "9fcbea434c41b134d12194c1f79fbcdadc7b0dbc1ad15f396487ae66ae9962de"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000090_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000090_bt.json",
           "pair_id": "000090",
           "sha256": "6144e3554a37ccb407b507f4ec17b114ff73012fbc2b641736b04083c12e8cde"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000091_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000091_bt.json",
           "pair_id": "000091",
           "sha256": "c249d51a51851d60c2857bb10455381436d91ad7fd0938557929190a34cc4336"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000097_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000097_bt.json",
           "pair_id": "000097",
           "sha256": "d366d52fdac3176284ed533dc261ff362937e6a2c5fe4126457f80bc6253e867"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000101_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000101_bt.json",
           "pair_id": "000101",
           "sha256": "4923ea6bd02631f355922e73a813ab93d77944ec16ed116f5913f55c2dc09a25"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000110_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000110_bt.json",
           "pair_id": "000110",
           "sha256": "32f5eb79053ac369d144c901505bb83a16b139edc27ffff71c3eefe0d5f6d51b"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000111_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000111_bt.json",
           "pair_id": "000111",
           "sha256": "a852a6389dbe53704b9b4a9c633085382c57e5818ec71205a1e0418645260cee"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000114_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000114_bt.json",
           "pair_id": "000114",
           "sha256": "71fefdc15c07b7db092ca00f5cc7ce58e89785baac8d10879bd98638a44d05d0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000123_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000123_bt.json",
           "pair_id": "000123",
           "sha256": "de7c7a4409a06f7be038705b0bf2878479751a6f4295c6d98e9e8545c5d5ec47"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000127_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000127_bt.json",
           "pair_id": "000127",
           "sha256": "0c09a86cd0614ebea04719e9bc7470cf89ed41b0f08d492a4b6980e1d57092c8"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000130_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000130_bt.json",
           "pair_id": "000130",
           "sha256": "3b130fbf1616449ef2debafcc698a6e1192dc956df98435c2b3655646cfeabbf"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000135_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000135_bt.json",
           "pair_id": "000135",
           "sha256": "6bc19e4d6178880afd46dd0cbbdf4242fbb28c44940eb6b8bd404bab6cb861b1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000139_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000139_bt.json",
           "pair_id": "000139",
           "sha256": "a827a5d2265268c73024a97a58bdce74047a36a738308f6522e5f5cfeb3aaa8d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000140_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000140_bt.json",
           "pair_id": "000140",
           "sha256": "bf357c99a92297dce0c3ffc45a07b92d497ff8a5399d5d433f35c3d7ad996167"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000158_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000158_bt.json",
           "pair_id": "000158",
           "sha256": "7c1acf4dbdcd4bc159113b2d2ffbe19e70b688b2c3399052e71f5091370b79bc"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000165_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000165_bt.json",
           "pair_id": "000165",
           "sha256": "853cc4895512b989fd6bd0e98e917c8da63b6dd47985d1d442b8c30b34721bae"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000166_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000166_bt.json",
           "pair_id": "000166",
           "sha256": "328c786c9172c1362da71870ebff0dc86666261548db54af424723daf00f3edc"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000167_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000167_bt.json",
           "pair_id": "000167",
           "sha256": "ad82f0dd68ef32c49b65112eee8c51f19a382cd823cc1a20f042b8e45cd5c9f7"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000169_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000169_bt.json",
           "pair_id": "000169",
           "sha256": "f04b26da45cdc700a539bcb12e7b3b3aec5d6edc5c33c2b3cf730329c69fc550"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000175_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000175_bt.json",
           "pair_id": "000175",
           "sha256": "cd28eca16d109ceecacc83e54dabcd1703cb39cb465095701599939c87f589bc"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000176_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000176_bt.json",
           "pair_id": "000176",
           "sha256": "3bc35001bfb03227916ec334fa0a4840ee90a3f324cf59a4608a6bf75002b9d1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000177_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000177_bt.json",
           "pair_id": "000177",
           "sha256": "1c6fa961fd51266d49d22f37de94b93bf61151b81b7997fcefcdadfd22d8af60"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000178_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000178_bt.json",
           "pair_id": "000178",
           "sha256": "ca8c801f119ab38caef601bdd84a8870bc99ebb0eab2fd4f86c787baabb6cce1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000186_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000186_bt.json",
           "pair_id": "000186",
           "sha256": "7ae93712a9083a220f11835e1da591556ba5111943ba4f86d944a6a012259469"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000193_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000193_bt.json",
           "pair_id": "000193",
           "sha256": "7773ee08a62043b188cdfda325af8d14b77c8cc56ba6e302fef13b256504f59d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000213_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000213_bt.json",
           "pair_id": "000213",
           "sha256": "f9bc18c456970ff54773d3cde901cc897decb9ea58a0c0e9357c6939240349c5"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000218_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000218_bt.json",
           "pair_id": "000218",
           "sha256": "180033571b9adb36f08a0e0443c6f50729e665e7b6fc61b7b0050fdf99ab514e"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000222_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000222_bt.json",
           "pair_id": "000222",
           "sha256": "a1ceac1d10191cca90c48fcee999bd2b0b4a3b665863f7b520fb08c198a219c4"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000226_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000226_bt.json",
           "pair_id": "000226",
           "sha256": "e5522fa8eb834a1c76ec7f27a59a3272d6c88f08073472202db767085845fbd1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000228_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000228_bt.json",
           "pair_id": "000228",
           "sha256": "60f6a323f9eebe075018a281ad2c7c233c1bab94c7abaf622bb0e13b64dd5794"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000239_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000239_bt.json",
           "pair_id": "000239",
           "sha256": "3a33a25483eb7331fbd8461e028c3436a906d281646ac3dee59ff1d7ad99b475"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000242_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000242_bt.json",
           "pair_id": "000242",
           "sha256": "5136998e0496bff52e3b5c65dcff794cf6e23e569eb9a796288910176740fc3c"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000243_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000243_bt.json",
           "pair_id": "000243",
           "sha256": "300ddc5f2e9af4923e9f40edecc037d2982cb7a23de9d7c283ee27bccf728766"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000244_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000244_bt.json",
           "pair_id": "000244",
           "sha256": "def1653a815c3197d0697ba0174d1cceb8d2949f7972ee452726fbf4ece91a4d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000245_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000245_bt.json",
           "pair_id": "000245",
           "sha256": "47ddff7d7ebb7f8b097b607547a6ce28874a45ebb0aa99d06738b884ca03e3dd"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000248_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000248_bt.json",
           "pair_id": "000248",
           "sha256": "95839f8f266c72e46e06583df11bcd6e058e7b5c9eef76facfeca92f3c161f23"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000252_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000252_bt.json",
           "pair_id": "000252",
           "sha256": "d95aa1cbfc7c0e64cd49b87b4b63b472a1825f799829bbc9170c04c154a34c59"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000257_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000257_bt.json",
           "pair_id": "000257",
           "sha256": "110987bd84b6b8930fd5aafa48bbf5326a75bc3573b6278497e63bd15d8656c7"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000262_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000262_bt.json",
           "pair_id": "000262",
           "sha256": "4117e616ae2a19d981c8ed15a3bd3e00d381c19f8c532eef9aef2e3dd28ca116"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000263_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000263_bt.json",
           "pair_id": "000263",
           "sha256": "4a86bf728fe74759dd7ea701a42276a776f14842ed6abee31135be57a9d28092"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000264_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000264_bt.json",
           "pair_id": "000264",
           "sha256": "b044044a619e9bad6ab2f7946216c3daf41e72dafafbe1f3ce913dc1ab63c915"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000266_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000266_bt.json",
           "pair_id": "000266",
           "sha256": "68d3c025bb07860cda08e08a6e854a29a36b4ef0437c773d7d70c9bf4cb89fd4"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000267_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000267_bt.json",
           "pair_id": "000267",
           "sha256": "c7f323595c82d77d40a3a640106cd9ca08d6afb88313a98fbb291525b5d9b5c1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000274_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000274_bt.json",
           "pair_id": "000274",
           "sha256": "46ab9cb26fc035a45d90202e0036ebc65e80e958a77292cc6c01d1df309b949c"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000277_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000277_bt.json",
           "pair_id": "000277",
           "sha256": "ea4a3abc314c39ed4044961b1554bd2217fdc7765a794d681ec01d8e3bc96696"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000287_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000287_bt.json",
           "pair_id": "000287",
           "sha256": "3f112a11d7daf4c267bd52ded374465effcc14c04a935813fee65150b31cb0e9"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000298_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000298_bt.json",
           "pair_id": "000298",
           "sha256": "53ca8b01364819a6ee38069046e810978d524c45b090f6eb6d87237c40ca095b"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000305_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000305_bt.json",
           "pair_id": "000305",
           "sha256": "0b82d5278e0948daa9828d21459d356a2148acfb13d8b947eb91ee84ee8d93f5"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000312_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000312_bt.json",
           "pair_id": "000312",
           "sha256": "e673b75667d551bc5403a714d3ad82656695dfa76245c723e3fed6d1ba484ed7"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000322_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000322_bt.json",
           "pair_id": "000322",
           "sha256": "041ee64869004d32699eb34a576170ba6e8061e79c6db9596a6cbd66034e4a0c"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000331_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000331_bt.json",
           "pair_id": "000331",
           "sha256": "cece4ed0e7e1284c604dd072b243e578950b294b378a4a1dec8ed88d0d7173dc"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000344_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000344_bt.json",
           "pair_id": "000344",
           "sha256": "1724fb2998dec0d47b63dac860cfaa975149357102b69c0474f54ab4885825da"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000345_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000345_bt.json",
           "pair_id": "000345",
           "sha256": "61341eb02dc5bd3399e758868e18d7c47931cea77413d37b81a38a25f81fb6d6"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000348_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000348_bt.json",
           "pair_id": "000348",
           "sha256": "5ac48a5d0c6d1c877754c50c02f16ff5b2dd09b4f6ac76a594b77cdb92cba2e1"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000349_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000349_bt.json",
           "pair_id": "000349",
           "sha256": "9bceaa527fee47aa974b3a953c3c2e0445a4a4c204a9a049382a3a54973993e0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000354_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000354_bt.json",
           "pair_id": "000354",
           "sha256": "a86eb742fa118f1f9b8d642e2321da9b0298f72ab72decf55f70fc93093d150d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000357_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000357_bt.json",
           "pair_id": "000357",
           "sha256": "49bfb9de96bfe3f9c4bbe9a007da3ddabf50e84b6b37e8b157994aa7cd5cfa24"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000360_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000360_bt.json",
           "pair_id": "000360",
           "sha256": "6dcca559ecb2767aca7623b352ef65dbe86a996e2aa843901e071bb1446a4cea"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000361_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000361_bt.json",
           "pair_id": "000361",
           "sha256": "ee27c6bf17243d3507e20e74b37b4ab341d658e078defdafed1ec6478798307d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000368_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000368_bt.json",
           "pair_id": "000368",
           "sha256": "4ed27b1dc05c935da08018c72f325fdb4ef151986f69f145adbc9b03bf3d4289"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000369_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000369_bt.json",
           "pair_id": "000369",
           "sha256": "ee9efe1cf6bbb8d0b4ea1ff60413f1c7dfbc7b63eb41cd685c3967e88da05ada"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000377_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000377_bt.json",
           "pair_id": "000377",
           "sha256": "47d893de737d6d7baa53e97dd5303603eca53fbbd5baa7665d9eb55af6c25f83"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000379_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000379_bt.json",
           "pair_id": "000379",
           "sha256": "d6f9cb3ec4b9f74b5c164926534f66f3659e8fdffa9cc552cbbcea1f70886047"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000380_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000380_bt.json",
           "pair_id": "000380",
           "sha256": "c267378a3c3a0ba7ccbe8f52d802a25189d1d3dfa18b9d2022b8557afb4aca8a"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000385_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000385_bt.json",
           "pair_id": "000385",
           "sha256": "c211abc7cda9a349cf19ef90b476e87a8516c8b26cc1a2d1e78c3cb042b4d2cd"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000386_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000386_bt.json",
           "pair_id": "000386",
           "sha256": "824ff18d14db91ee45cc3d226f061e5f542a78ab766bde15ed245e0b2ab5b7e5"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000394_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000394_bt.json",
           "pair_id": "000394",
           "sha256": "14c5d29bbc575678b1cdc0638031018c7f3ccea2f1f4e819099272fae4784474"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000397_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000397_bt.json",
           "pair_id": "000397",
           "sha256": "a2dd991f2a79c88956310da3e2d739f775ba2380841fae770b62eaacc02c2a99"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000399_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000399_bt.json",
           "pair_id": "000399",
           "sha256": "df5d83e110f2ee13f18e3b37672c613a02c04f904ff93f83772d6a26befc713b"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000405_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000405_bt.json",
           "pair_id": "000405",
           "sha256": "a53bdbe1141bc78399da122245afde3bda8cefc2e02ad445dcd6b8ad1160008d"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000409_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000409_bt.json",
           "pair_id": "000409",
           "sha256": "e3b4b2b7a24fe24c594ad7fcfcaf71cbdbcfbaf027e9928134b97a780b57cf00"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000413_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000413_bt.json",
           "pair_id": "000413",
           "sha256": "e5cc251333d7295721fb91e4b2fe4237f91171465ef1964688a6219dd487dfbe"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000422_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000422_bt.json",
           "pair_id": "000422",
           "sha256": "0c5de235cb4316b41666cbe35113832dd66c992532465140c5d567b8afbd29cf"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000432_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000432_bt.json",
           "pair_id": "000432",
           "sha256": "eb0429e41402c73a47e1e95afe7f230c4e8951de8bc84b0830b92d5a2c934c98"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000436_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000436_bt.json",
           "pair_id": "000436",
           "sha256": "39351923b3facc7ff0ea4e3fd3fed8f7623682cdd9e1424a0701d62d147cc224"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000439_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000439_bt.json",
           "pair_id": "000439",
           "sha256": "ec7944c568c94f0e6295b163d45fd2aabc824236271ff13ba27181560388ce75"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000453_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000453_bt.json",
           "pair_id": "000453",
           "sha256": "786c433904eae44da917cbad26bb373aa6d0756e33babc3a1668c07b32be4ed0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000454_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000454_bt.json",
           "pair_id": "000454",
           "sha256": "b0a226edb1b31348d64ff45cea52c91d1482d069640d0d92789f1ffd9ce3b0f7"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000457_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000457_bt.json",
           "pair_id": "000457",
           "sha256": "c07c54478c9c00a115ae249afac2667a01ca1bcc9151ae61ab2d9ac62576ded8"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000464_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000464_bt.json",
           "pair_id": "000464",
           "sha256": "f762ec48810dfacbc9db9c4fa36f5ae87318e6b8805b62f635f1ec9bb82b7da0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000466_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000466_bt.json",
           "pair_id": "000466",
           "sha256": "5098098e9b52ebb26590ed08fd8fc43a4383b0952cedbfc1bf480d5c4371bde0"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000488_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000488_bt.json",
           "pair_id": "000488",
           "sha256": "b98981e8f483709f28add87db1caecdbe9bb45de653e9f55e3a41f09b33a53dd"
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/inputs/test/transport_object/bt/pair_000495_bt.json",
+          "path": "inputs/test/transport_object/bt/pair_000495_bt.json",
           "pair_id": "000495",
           "sha256": "a41c11f128475a321dfef10afe3a84323125d08a4bc5d65546ced291e261a0ba"
         }
       ],
-      "config_path": "/home/arikger/CMSC723/final-test-20261216-r14/source/configs/llm-dpo-pilot-49k-v1.yaml",
+      "config_path": "source/configs/llm-dpo-pilot-49k-v1.yaml",
       "config_file_sha256": "02024b32d077d8e3d7d22b87598ed4a5e25dddc25d1502bf2eae8f3edaa8b286",
       "prediction_files": {
         "main": "main.jsonl"
@@ -39484,67 +39484,67 @@
       },
       "source_files": [
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/scripts/run_llm.py",
+          "path": "source/scripts/run_llm.py",
           "sha256": "1aee0e1ddf31e56be5e19fd8eb236e81332f73be47873a6d24d8584975ed65b9",
           "size_bytes": 17488
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/llm.py",
+          "path": "source/src/telemetry_reasoning/models/llm.py",
           "sha256": "dccd6872ea4f6267063070885b0405a011161a3d6cfbc9ef35f6eb7f89830892",
           "size_bytes": 75932
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/prompts.py",
+          "path": "source/src/telemetry_reasoning/models/prompts.py",
           "sha256": "5aa8952b689e7cabe1c89cfb6389da11aca52615cf7d122517185ef893f9e013",
           "size_bytes": 11305
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/constrained.py",
+          "path": "source/src/telemetry_reasoning/models/constrained.py",
           "sha256": "2d249c95ac311e7db28ff161fff23c0beed46be6363f29a8393eb18206d8e4e8",
           "size_bytes": 16226
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/decoding_diagnostics.py",
+          "path": "source/src/telemetry_reasoning/models/decoding_diagnostics.py",
           "sha256": "bd1c89453a67dff8de7928401554d0d22791701d8ed9575f8e3aa5ae2d67362f",
           "size_bytes": 14343
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/prompt_serialization.py",
+          "path": "source/src/telemetry_reasoning/models/prompt_serialization.py",
           "sha256": "ce11c6c8ed0b2fa435aa9b071f403fb9e570e42d680a42774adb3734e9eccea8",
           "size_bytes": 4911
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/constrained_bytes.py",
+          "path": "source/src/telemetry_reasoning/models/constrained_bytes.py",
           "sha256": "ecd1b0770a2a72f2bd65f30ea43ca82b0d52c9efe1e99a1bcd32c3e69d4a4f1c",
           "size_bytes": 21567
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/adapters.py",
+          "path": "source/src/telemetry_reasoning/models/adapters.py",
           "sha256": "bad815cb39fe9bbbe9cd4ac537c47c82bda51fe7a1caa050abc660979f4e554f",
           "size_bytes": 25886
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/device_placement.py",
+          "path": "source/src/telemetry_reasoning/models/device_placement.py",
           "sha256": "94455ed3600297d13a7cf785fddcb50c3cfc5d50c522e5a9bcccfac7c220bad7",
           "size_bytes": 3972
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/eval/review.py",
+          "path": "source/src/telemetry_reasoning/eval/review.py",
           "sha256": "65734d7c814a764c602398744b5df99bac3e7c55033aec3b361617ecad4d8502",
           "size_bytes": 16584
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/models/training_data.py",
+          "path": "source/src/telemetry_reasoning/models/training_data.py",
           "sha256": "610da36eb99827d8bb62c4466027000e47ed0eefe5c1099111142fc1f3e4492a",
           "size_bytes": 28282
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/schemas.py",
+          "path": "source/src/telemetry_reasoning/schemas.py",
           "sha256": "f4162da210266febd0fdb8242e58c245acf001ada1e80e12df645281d04814d7",
           "size_bytes": 11990
         },
         {
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/src/telemetry_reasoning/eval/contracts.py",
+          "path": "source/src/telemetry_reasoning/eval/contracts.py",
           "sha256": "d78c446ad77dec06ad766b0b72b77140880416cee1cf55a7ede0f994b80c77c6",
           "size_bytes": 12729
         }
@@ -39552,19 +39552,19 @@
       "prompt_template_files": [
         {
           "model_variant": "baseline_2",
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/configs/prompts/failure_only.txt",
+          "path": "source/configs/prompts/failure_only.txt",
           "sha256": "6bd9b0c17d3ffa7cc8c3b1cc427fde1b8a2aef3b86c920e462f8192eccbead48",
           "size_bytes": 232
         },
         {
           "model_variant": "baseline_3",
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/configs/prompts/paired_no_divergence.txt",
+          "path": "source/configs/prompts/paired_no_divergence.txt",
           "sha256": "6bd9b0c17d3ffa7cc8c3b1cc427fde1b8a2aef3b86c920e462f8192eccbead48",
           "size_bytes": 232
         },
         {
           "model_variant": "main",
-          "path": "/home/arikger/CMSC723/final-test-20261216-r14/source/configs/prompts/paired_with_divergence.txt",
+          "path": "source/configs/prompts/paired_with_divergence.txt",
           "sha256": "6bd9b0c17d3ffa7cc8c3b1cc427fde1b8a2aef3b86c920e462f8192eccbead48",
           "size_bytes": 232
         }
@@ -39602,7 +39602,7 @@
         }
       ],
       "manifest_file": "run_manifest.json",
-      "source_manifest": "/home/arikger/CMSC723/final-test-20261216-r14/results/base-main/transport_object/run_manifest.json",
+      "source_manifest": "results/base-main/transport_object/run_manifest.json",
       "shared_with_variants": [
         "main"
       ]

@@ -2,6 +2,8 @@
 
 > **Historical project record.** This page describes the setup or status at that milestone. For the completed R14 evaluation and public verification steps, see the [submission README](../README.md).
 
+In the local commands, replace `lab-gpu` with your SSH destination (an SSH config alias or `user@host`). Start in the local checkout.
+
 **Ready for user execution.** Frozen source: `5087234c5ecbdace8dc8f30a8df3394571154c5a`. Transfer SHA-256: `31b6628a22703e2d234250d4647039ce7655f0ca91109c3c47b33039baabb7bb`, 2,739,045 bytes. Fresh extraction verifies 282 payload hashes, all 278 exact source files and the complete file set. The retry has not been launched.
 
 R06 returned a verified setup failure before any forward, backward or optimizer operation. It recorded zero CUDA OOMs. Its guard required optional `hf_device_map` metadata, which the pinned Transformers loader can omit for a single-device load. The return did not record the actual tensor placements, so R06 cannot establish whether any tensor was offloaded or whether training fits.
@@ -15,11 +17,11 @@ Reuse the successfully installed isolated R06 training environment **read-only**
 ## 1. Mac: verify and upload
 
 ```bash
-ROOT=/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
+ROOT=$(git rev-parse --show-toplevel)
 RUN="$ROOT/runs/training-capacity-20261122-r07"
 cd "$RUN/transfer"
 shasum -a 256 -c training-capacity-20261122-r07.tar.gz.sha256
-scp training-capacity-20261122-r07.tar.gz training-capacity-20261122-r07.tar.gz.sha256 a7l6@10.229.45.109:~/CMSC723/
+scp training-capacity-20261122-r07.tar.gz training-capacity-20261122-r07.tar.gz.sha256 lab-gpu:CMSC723/
 ```
 
 ## 2. Alienware: fresh extraction and execution
@@ -42,10 +44,10 @@ If a stage fails, return the diagnostic without rerunning or bypassing its guard
 ## 3. Mac: return and verify
 
 ```bash
-ROOT=/Users/arikgershman/Desktop/CMSC723/telemetry-failure-explainability
+ROOT=$(git rev-parse --show-toplevel)
 RUN="$ROOT/runs/training-capacity-20261122-r07"
 cd "$RUN/transfer"
-scp a7l6@10.229.45.109:~/CMSC723/training-capacity-results-20261122-r07.tar.gz a7l6@10.229.45.109:~/CMSC723/training-capacity-results-20261122-r07.tar.gz.sha256 .
+scp lab-gpu:CMSC723/training-capacity-results-20261122-r07.tar.gz lab-gpu:CMSC723/training-capacity-results-20261122-r07.tar.gz.sha256 .
 shasum -a 256 -c training-capacity-results-20261122-r07.tar.gz.sha256
 cd "$RUN"
 "$ROOT/.venv/bin/python" - <<'PY'

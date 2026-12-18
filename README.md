@@ -8,6 +8,19 @@ This project tests whether telemetry can identify what went wrong during a robot
 - **Dataset.** [Certified dataset v2 and CPU archive](https://github.com/arikgershman/telemetry-failure-explainability/releases/tag/dataset-v2) · [Restore and verify the dataset](results/README.md#restore-and-verify-dataset-v2)
 - **Code and methods.** [Documentation index](docs/README.md) · [Pipeline walkthrough](docs/telemetry-pipeline.md)
 
+## From the report to the code
+
+The implementation lives in `src/telemetry_reasoning/`. The [scripts](scripts/) run individual stages, [configs](configs/) holds the study settings and prompt templates, and [results](results/README.md) collects the evidence used in the report.
+
+| Report concept | Where to look |
+| --- | --- |
+| Paired robot episodes | The [MuJoCo dataset generator](src/telemetry_reasoning/sim/dataset.py) runs a successful reference and a perturbed attempt from the same initial conditions. The [split builder](src/telemetry_reasoning/sim/split_robot_dataset.py) keeps each initial-condition group in one split. |
+| Compressed behavior trees | The [compressor](src/telemetry_reasoning/parser/compressor.py) groups samples by subtask and retains endpoints, spaced observations, and samples around abrupt changes. See a [sample paired tree](data/sample/pair_000_bt.json). |
+| Explicit divergence | The parser [aligns the two traces within each subtask](src/telemetry_reasoning/parser/divergence.py) and [computes feature differences and the first threshold crossing](src/telemetry_reasoning/parser/divergence_metrics.py). |
+| Rules and LLM baselines | B1 uses [failure-only rules](src/telemetry_reasoning/models/rule_based.py). The [prompt builder](src/telemetry_reasoning/models/prompts.py) selects failure-only telemetry (B2), paired traces (B3), or paired traces with divergence (Main). |
+| Preference tuning | The [review importer](src/telemetry_reasoning/models/preference_review.py) turns human decisions into preference pairs. The [QLoRA DPO implementation](src/telemetry_reasoning/models/qlora_dpo.py) trains the adapter evaluated alongside the base model. |
+| Held-out evaluation | The [evaluator](src/telemetry_reasoning/eval/metrics.py) scores failure mode, subtask, and cited measurements. The [summary script](scripts/summarize_final_study.py) builds the report tables for all test pairs and for inputs that fit each model condition. |
+
 ## Reproduce the held-out summary
 
 These commands use Python 3.10 or newer on macOS or Linux. The CPU check uses the saved study artifacts and runs without model weights or MuJoCo assets. If you already have a checkout, start in its root and skip the first two lines.
@@ -21,7 +34,7 @@ python -m pip install -e .
 export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
 ```
 
-Run the following in the same terminal. It downloads the 453 KiB R14 archive, checks its SHA-256 digest, and rebuilds the tables from saved predictions, token counts, task metrics, and test metadata. Both diffs should be empty.
+Run the following in the same terminal. It downloads the R14 CPU archive, checks its SHA-256 digest, and rebuilds the tables from saved predictions, token counts, task metrics, and test metadata. Both diffs should be empty.
 
 ```bash
 (
@@ -30,7 +43,7 @@ Run the following in the same terminal. It downloads the 453 KiB R14 archive, ch
   asset=r14-cpu-rescore.tar.gz
   release=https://github.com/arikgershman/telemetry-failure-explainability/releases/download/dataset-v2
   curl -fsSL "$release/$asset" -o "$work/$asset"
-  (cd "$work" && echo "eaec5044a5124004d534f6487cce8a9fd83a5d944bd63fc717a072ae68bfc17b  $asset" | shasum -a 256 -c -)
+  (cd "$work" && echo "ee319b0e42120011d94dca974b242598f10269ab97adb94030f4f959c0c74b0e  $asset" | shasum -a 256 -c -)
   tar -xzf "$work/$asset" -C "$work"
   scores="$work/r14-cpu-rescore/results"
   python scripts/summarize_final_study.py --results "$scores"
